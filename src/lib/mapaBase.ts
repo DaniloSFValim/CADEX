@@ -9,10 +9,6 @@ export const MAPAS_BASE = {
     rotulo: 'Topográfico (padrão)',
     url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
   },
-  ruas: {
-    rotulo: 'Ruas',
-    url: 'https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-  },
 } as const;
 
 export type CamadaBase = keyof typeof MAPAS_BASE;

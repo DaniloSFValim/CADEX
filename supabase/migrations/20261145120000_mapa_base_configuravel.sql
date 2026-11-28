@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Mapa-base do mapa público escolhido pela Administração.
---  - Uma linha só (id = true), com a camada escolhida: 'topo' (padrão, o
---    atual) ou 'ruas'. Sem acesso direto: leitura e escrita só por função.
+--  - Uma linha só (id = true), com a camada escolhida: hoje só 'topo' (o
+--    atual, igual ao do SIGEO). Sem acesso direto: leitura e escrita só por função.
 --  - Leitura pública (anon) por mapa_base_publico(): só devolve a camada.
 --  - Escrita só por definir_mapa_base(), que confere is_administrador()
 --    (inclui aal2, o mesmo critério das demais telas da Administração).
@@ -9,7 +9,7 @@
 
 create table if not exists public.configuracao_mapa (
   id boolean primary key default true check (id),
-  camada text not null default 'topo' check (camada in ('topo', 'ruas')),
+  camada text not null default 'topo' check (camada in ('topo')),
   atualizado_em timestamptz not null default now(),
   atualizado_por uuid references auth.users (id) on delete set null
 );
@@ -39,7 +39,7 @@ begin
   if not public.is_administrador() then
     raise exception 'Sem permissão para alterar o mapa público.' using errcode = '42501';
   end if;
-  if p_camada not in ('topo', 'ruas') then
+  if p_camada not in ('topo') then
     raise exception 'Camada de mapa inválida.' using errcode = '22023';
   end if;
   update public.configuracao_mapa
