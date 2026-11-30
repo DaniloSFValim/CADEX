@@ -1,3 +1,4 @@
+import { caixaNome } from '../lib/caixaNome';
 import { AbasConsulta } from '../components/AbasConsulta';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
@@ -134,8 +135,8 @@ export default function Consulta() {
                              className="h-10 w-10 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
                       : <span className="h-10 w-10 flex-none" aria-hidden />)}
                     <div className="min-w-0">
-                      <div className="font-semibold text-tinta-900">{l.razao_social}</div>
-                      {l.nome_fantasia && <div className="text-sm text-tinta-600">{l.nome_fantasia}</div>}
+                      <div className="font-semibold text-tinta-900">{caixaNome(l.razao_social)}</div>
+                      {l.nome_fantasia && <div className="text-sm text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
                       <div className="mt-0.5 text-sm text-tinta-500">
                         {TIPO_LABEL[l.tipo]}
                       </div>
