@@ -1,3 +1,4 @@
+import { nomeLimpoParaGravar } from './empresas';
 import { supabase } from './supabase';
 import { lerCoordenada, TIPO_INTERVENCAO_LABEL, type TipoIntervencao } from './licencas';
 import type { Setor } from './empresas';
@@ -212,7 +213,7 @@ export function montarSemLicenca(f: FormSemLicenca): { linha: LinhaSemLicenca } 
     links.push({ rotulo, url });
   }
 
-  const n = (v: string) => v.trim() || null;
+  const n = (v: string) => nomeLimpoParaGravar(v);
   const imagens = f.fotos_imagens.split('\n').map((u) => u.trim()).filter(Boolean);
   if (imagens.length > 12) return { erro: 'A galeria aceita até 12 imagens por obra.' };
   const fora = imagens.find((u) => !/^https:\/\/\S+$/.test(u));

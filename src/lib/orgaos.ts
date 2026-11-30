@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { onlyDigits } from './cnpj';
+import { nomeLimpoParaGravar } from './empresas';
 import type { Setor } from './empresas';
 import type { OrigemIntervencao } from './licencas';
 
@@ -65,7 +66,7 @@ export async function listarOrgaos(): Promise<Orgao[]> {
 
 export async function salvarOrgao(input: OrgaoInput, id?: string): Promise<void> {
   const linha = {
-    nome: input.nome.trim(),
+    nome: nomeLimpoParaGravar(input.nome) ?? '',
     sigla: input.sigla?.trim() || null,
     esfera: input.esfera,
     natureza: input.natureza,

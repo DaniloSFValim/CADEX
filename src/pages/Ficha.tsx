@@ -1,3 +1,4 @@
+import { caixaNome } from '../lib/caixaNome';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ErrorNote, Spinner } from '../components/ui';
@@ -105,8 +106,8 @@ export default function Ficha() {
                  className="h-20 w-20 flex-none rounded-sm border border-tinta-200 object-contain p-1" />
           )}
           <div className="flex-1">
-            <h1 className="text-xl font-semibold">{e.razao_social}</h1>
-            {e.nome_fantasia && <div className="text-tinta-600">{e.nome_fantasia}</div>}
+            <h1 className="text-xl font-semibold">{caixaNome(e.razao_social)}</h1>
+            {e.nome_fantasia && <div className="text-tinta-600">{caixaNome(e.nome_fantasia)}</div>}
             <div className="tabular mt-1 font-semibold text-tinta-700">{e.codigo_cadex}</div>
           </div>
           <div className="text-right">
