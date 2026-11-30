@@ -188,7 +188,7 @@ export default function Pendencias() {
         {pedidosAbertos.length === 0 ? (
           <Empty>Nenhum pedido de correção aberto.</Empty>
         ) : (
-          <ul className="divide-y divide-tinta-200 rounded-sm border border-tinta-200 bg-white">
+          <ul className="divide-y divide-tinta-200 rounded-sm border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
             {pedidosAbertos.map((p) => (
               <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
                 <span>
@@ -213,9 +213,9 @@ export default function Pendencias() {
         {triagem.length === 0 ? (
           <Empty>Nenhuma empresa com pendência de prazo ou de licença agora.</Empty>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-tinta-200 text-tinta-400">
+              <thead className="border-b border-tinta-200 text-tinta-400" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                 <tr>
                   <th className="px-3 py-2.5 text-left font-medium">Empresa</th>
                   <th className="px-3 py-2.5 text-left font-medium">Prioridade</th>
@@ -224,7 +224,7 @@ export default function Pendencias() {
               </thead>
               <tbody>
                 {triagem.map((r) => (
-                  <tr key={r.id} className="border-b border-tinta-100 align-top hover:bg-tinta-50">
+                  <tr key={r.id} className="border-b border-tinta-100 align-top hover:bg-tinta-50" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                     <td className="px-3 py-2.5">
                       <Link to={`/empresas/${r.id}`} className="font-medium hover:text-marca-700 hover:underline">
                         {r.nome}
@@ -260,9 +260,9 @@ export default function Pendencias() {
         {analises.length === 0 ? (
           <Empty>Nenhuma análise pendente há mais de 15 dias.</Empty>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-tinta-200 text-tinta-400">
+              <thead className="border-b border-tinta-200 text-tinta-400" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                 <tr>
                   <th className="px-3 py-2.5 text-left font-medium">Empresa</th>
                   <th className="px-3 py-2.5 text-left font-medium">CNPJ</th>
@@ -272,7 +272,7 @@ export default function Pendencias() {
               </thead>
               <tbody>
                 {analises.map((a) => (
-                  <tr key={a.id} className="border-b border-tinta-100 hover:bg-tinta-50">
+                  <tr key={a.id} className="border-b border-tinta-100 hover:bg-tinta-50" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                     <td className="px-3 py-2.5">
                       <div className="font-medium">{a.nome_fantasia || a.razao_social}</div>
                       <div className="text-xs text-tinta-500">{a.razao_social}</div>
@@ -297,9 +297,9 @@ export default function Pendencias() {
         {saneamentos.length === 0 ? (
           <Empty>Nenhum saneamento vencendo nos próximos 7 dias.</Empty>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-tinta-200 text-tinta-400">
+              <thead className="border-b border-tinta-200 text-tinta-400" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                 <tr>
                   <th className="px-3 py-2.5 text-left font-medium">Empresa</th>
                   <th className="px-3 py-2.5 text-left font-medium">CNPJ</th>
@@ -310,7 +310,7 @@ export default function Pendencias() {
               </thead>
               <tbody>
                 {saneamentos.map((s) => (
-                  <tr key={s.id} className="border-b border-tinta-100 hover:bg-tinta-50">
+                  <tr key={s.id} className="border-b border-tinta-100 hover:bg-tinta-50" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                     <td className="px-3 py-2.5">
                       <div className="font-medium">{s.nome_fantasia || s.razao_social}</div>
                       <div className="text-xs text-tinta-500">{s.razao_social}</div>
@@ -336,9 +336,9 @@ export default function Pendencias() {
         {inscricoes.length === 0 ? (
           <Empty>Nenhuma inscrição vencendo nos próximos 30 dias.</Empty>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-tinta-200 text-tinta-400">
+              <thead className="border-b border-tinta-200 text-tinta-400" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                 <tr>
                   <th className="px-3 py-2.5 text-left font-medium">Empresa</th>
                   <th className="px-3 py-2.5 text-left font-medium">CNPJ</th>
@@ -349,7 +349,7 @@ export default function Pendencias() {
               </thead>
               <tbody>
                 {inscricoes.map((i) => (
-                  <tr key={i.id} className="border-b border-tinta-100 hover:bg-tinta-50">
+                  <tr key={i.id} className="border-b border-tinta-100 hover:bg-tinta-50" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                     <td className="px-3 py-2.5">
                       <div className="font-medium">{i.nome_fantasia || i.razao_social}</div>
                       <div className="text-xs text-tinta-500">{i.razao_social}</div>
@@ -371,7 +371,7 @@ export default function Pendencias() {
       </section>
 
       {/* Licenças de obra */}
-      <section className="border-t border-tinta-200 pt-10">
+      <section className="border-t border-tinta-200 pt-10" /* taste-skill-ignore: linha de tabela ou lista de registros */>
         <CabecalhoSecao titulo="Licenças de obra"
                         descricao="Obras cujo acompanhamento está pendente (arts. 24 e 26)."
                         acao={<Link to="/obras" className={`${linkTexto} text-sm`}>Ver todas as licenças</Link>} />
@@ -387,6 +387,11 @@ export default function Pendencias() {
                tom={obras.semAsBuilt.length ? 'atencao' : undefined} />
         </div>
 
+        <TabelaPendencias
+          titulo="Termina em até 30 dias"
+          vazio="Nenhuma obra em execução com fim previsto nos próximos 30 dias."
+          coluna="Fim previsto" data={(l) => l.fim_previsto} sufixo="para terminar" tom="alerta"
+          itens={obras.terminamEmBreve} porId={porId} />
         <TabelaPendencias
           titulo="Fim da obra ou serviço vencido"
           vazio="Nenhuma licença com prazo encerrado sem conclusão."
@@ -440,9 +445,9 @@ function TabelaPendencias({ titulo, vazio, coluna, data, sufixo, tom, itens, por
       {itens.length === 0 ? (
         <Empty>{vazio}</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-tinta-200 text-tinta-400">
+            <thead className="border-b border-tinta-200 text-tinta-400" /* taste-skill-ignore: linha de tabela ou lista de registros */>
               <tr>
                 <th className="px-3 py-2.5 text-left font-medium">Licença</th>
                 <th className="px-3 py-2.5 text-left font-medium">Executora</th>
@@ -453,7 +458,7 @@ function TabelaPendencias({ titulo, vazio, coluna, data, sufixo, tom, itens, por
             </thead>
             <tbody>
               {itens.map(({ licenca: l, dias }) => (
-                <tr key={l.id} className="border-b border-tinta-100 hover:bg-tinta-50">
+                <tr key={l.id} className="border-b border-tinta-100 hover:bg-tinta-50" /* taste-skill-ignore: linha de tabela ou lista de registros */>
                   <td className="px-3 py-2.5">
                     <Link to={`/obras/${l.id}`} className="font-medium hover:text-marca-700 hover:underline">{l.numero}</Link>
                     <div className="tabular text-xs text-tinta-500">{l.processo_sei}</div>

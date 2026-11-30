@@ -96,6 +96,16 @@ describe('pendências do painel', () => {
     l({ id: 'g', situacao: 'cancelada' }),                              // cancelada: fora
     l({ id: 'h', concluida_em: '2026-09-15', as_built_sei: '1', recomposicao_data: '2026-09-18' }), // recomposta: fora
   ], hoje);
+  it('lista obras em execução que terminam em até 30 dias, os mais próximos primeiro', () => {
+    const r2 = pendenciasLicencas([
+      l({ id: 'p', fim_previsto: '2026-10-10', validade_ate: '2026-10-10' }), // faltam 9 dias
+      l({ id: 'q', fim_previsto: '2026-10-31', validade_ate: '2026-10-31' }), // faltam 30 dias
+      l({ id: 'r', fim_previsto: '2026-11-01', validade_ate: '2026-11-01' }), // faltam 31 dias: fora
+      l({ id: 's', fim_previsto: '2026-09-30', validade_ate: '2026-09-30' }), // já encerrou: fora desta lista
+      l({ id: 't', fim_previsto: '2026-10-05', validade_ate: '2026-10-05', anterior_resolucao: true }), // histórica: fora
+    ], hoje);
+    expect(r2.terminamEmBreve.map((p) => [p.licenca.id, p.dias])).toEqual([['p', 9], ['q', 30]]);
+  });
   it('lista prazo encerrado e sem As Built, mais atrasados primeiro', () => {
     expect(r.prazoEncerrado.map((p) => [p.licenca.id, p.dias])).toEqual([['a', 11], ['b', 1]]);
     expect(r.semAsBuilt.map((p) => [p.licenca.id, p.dias])).toEqual([['c', 16]]);

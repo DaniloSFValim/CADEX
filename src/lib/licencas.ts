@@ -479,10 +479,14 @@ export interface PendenciaLicenca { licenca: LicencaComTrechos; dias: number }
  * anteriores (registro histórico) só são contadas, porque costumam vir
  * sem dados de conclusão e encheriam o painel.
  */
+/** Obras em execução cujo fim previsto cai nos próximos dias (padrão: 30). */
+export const JANELA_TERMINO_DIAS = 30;
+
 export function pendenciasLicencas(licencas: LicencaComTrechos[], hoje: string) {
   const prazoEncerrado: PendenciaLicenca[] = [];
   const semAsBuilt: PendenciaLicenca[] = [];
   const semRecomposicao: PendenciaLicenca[] = [];
+  const terminamEmBreve: PendenciaLicenca[] = [];
   let historicasEmAberto = 0;
   for (const l of licencas) {
     // Obra concluída sem a recomposição do pavimento registrada (exceto histórica).
@@ -490,6 +494,11 @@ export function pendenciasLicencas(licencas: LicencaComTrechos[], hoje: string) 
       semRecomposicao.push({ licenca: l, dias: diasEntre(l.concluida_em, hoje) });
     }
     const e = estadoLicenca(l, hoje);
+    // Em execução, com fim previsto na janela: aviso antes de o prazo encerrar.
+    if (!l.anterior_resolucao && e === 'em_execucao' && l.fim_previsto && l.fim_previsto >= hoje) {
+      const faltam = diasEntre(hoje, l.fim_previsto);
+      if (faltam <= JANELA_TERMINO_DIAS) terminamEmBreve.push({ licenca: l, dias: faltam });
+    }
     if (e !== 'prazo_encerrado' && e !== 'concluida_sem_as_built') continue;
     if (l.anterior_resolucao) { historicasEmAberto++; continue; }
     if (e === 'prazo_encerrado') prazoEncerrado.push({ licenca: l, dias: diasEntre(l.fim_previsto!, hoje) });
@@ -499,7 +508,9 @@ export function pendenciasLicencas(licencas: LicencaComTrechos[], hoje: string) 
   prazoEncerrado.sort((a, b) => b.dias - a.dias);
   semAsBuilt.sort((a, b) => b.dias - a.dias);
   semRecomposicao.sort((a, b) => b.dias - a.dias);
-  return { prazoEncerrado, semAsBuilt, semRecomposicao, historicasEmAberto };
+  // Os que terminam primeiro vêm primeiro.
+  terminamEmBreve.sort((a, b) => a.dias - b.dias);
+  return { prazoEncerrado, semAsBuilt, semRecomposicao, terminamEmBreve, historicasEmAberto };
 }
 
 // ---------------------------------------------------------------------
