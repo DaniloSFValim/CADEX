@@ -470,7 +470,7 @@ function LogoEmpresa({
           <div className="flex flex-wrap items-center gap-2">
             <input key={inputKey} type="file" aria-label="Logo da empresa" disabled={busy}
                    accept={TIPOS_LOGO.join(',')}
-                   className="block max-w-full text-sm text-tinta-600 file:mr-2 file:rounded-sm file:border-0 file:bg-tinta-100 file:px-2 file:py-1 file:text-sm"
+                   className="block w-full max-w-full text-sm text-tinta-600 sm:w-72 file:mr-2 file:rounded-sm file:border-0 file:bg-tinta-100 file:px-2 file:py-1 file:text-sm"
                    onChange={(e) => {
                      const f = e.target.files?.[0];
                      if (f) void agir(() => enviarLogo(empresa, f));
