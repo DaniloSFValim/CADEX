@@ -62,6 +62,8 @@ export interface SinaisTriagem {
   prazoEncerrado: { executora_id: string | null; numero: string | null; dias: number }[];
   /** Obras concluídas sem As Built (pendenciasLicencas). */
   semAsBuilt: { executora_id: string | null; numero: string | null; dias: number }[];
+  /** Obras em execução cuja executora não está habilitada hoje (art. 3º). Opcional: sem ele, nada muda. */
+  obrasSemHabilitacao?: { executora_id: string | null; numero: string | null }[];
 }
 
 const dia = (n: number) => (n === 1 ? 'dia' : 'dias');
@@ -111,6 +113,13 @@ export function triagemRisco(empresas: Empresa[], sinais: SinaisTriagem, hoje: s
     registrar(l.executora_id, {
       nivel: 'critico', urgencia: l.dias,
       texto: `Licença ${l.numero ?? 'sem número'} com prazo encerrado há ${l.dias} ${dia(l.dias)}`,
+    });
+  }
+  // Crítico: obra em execução com executora que não pode atuar (art. 3º).
+  for (const l of sinais.obrasSemHabilitacao ?? []) {
+    registrar(l.executora_id, {
+      nivel: 'critico', urgencia: 100,
+      texto: `Obra ${l.numero ?? 'sem número'} em execução com executora não habilitada`,
     });
   }
   // Atenção: inscrição a vencer em até 30 dias.

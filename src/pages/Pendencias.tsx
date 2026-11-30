@@ -7,9 +7,9 @@ import { useAuth } from '../lib/auth';
 import { formatCnpj } from '../lib/cnpj';
 import { supabase } from '../lib/supabase';
 import { contarPedidosPorLicenca, diasAberto, listarPedidosAbertos, type PedidoCorrecao } from '../lib/suspensoes';
-import { hojeISO, listarEmpresas, type Empresa, type SituacaoEfetiva } from '../lib/empresas';
+import { hojeISO, listarEmpresas, podeAtuar, situacaoEfetiva, type Empresa, type SituacaoEfetiva } from '../lib/empresas';
 import {
-  listarLicencas, nomeExecutora, pendenciasLicencas, type LicencaComTrechos, type PendenciaLicenca,
+  estadoLicenca, listarLicencas, nomeExecutora, pendenciasLicencas, type LicencaComTrechos, type PendenciaLicenca,
 } from '../lib/licencas';
 import { NIVEL_LABEL, NIVEL_TOM, triagemRisco } from '../lib/triagem';
 
@@ -116,7 +116,14 @@ export default function Pendencias() {
     saneamentos: saneamentos.map((s) => ({ id: s.id, dias_restantes: s.dias_restantes })),
     prazoEncerrado: obras.prazoEncerrado.map(({ licenca: l, dias }) => ({ executora_id: l.executora_id, numero: l.numero, dias })),
     semAsBuilt: obras.semAsBuilt.map(({ licenca: l, dias }) => ({ executora_id: l.executora_id, numero: l.numero, dias })),
-  }, hojeISO()), [empresas, inscricoes, saneamentos, obras]);
+    obrasSemHabilitacao: licencas
+      .filter((l) => !l.anterior_resolucao && estadoLicenca(l, hojeISO()) === 'em_execucao')
+      .filter((l) => {
+        const exec = l.executora_id ? porId.get(l.executora_id) : undefined;
+        return !!exec && !podeAtuar(situacaoEfetiva(exec, hojeISO()));
+      })
+      .map((l) => ({ executora_id: l.executora_id, numero: l.numero })),
+  }, hojeISO()), [empresas, inscricoes, saneamentos, obras, licencas, porId]);
 
   if (!podeEditar) {
     return <Empty>Acesso negado: apenas o gestor tem acesso ao dashboard.</Empty>;

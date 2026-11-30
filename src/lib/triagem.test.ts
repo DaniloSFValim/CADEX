@@ -34,6 +34,14 @@ describe('triagemRisco', () => {
     expect(r).toEqual([]);
   });
 
+  it('marca obra em execução com executora não habilitada como crítico', () => {
+    const empresas = [emp('a', { situacao: 'inapta' })];
+    const r = triagemRisco(empresas, { ...vazio, obrasSemHabilitacao: [{ executora_id: 'a', numero: '012/2026' }] }, HOJE);
+    expect(r).toHaveLength(1);
+    expect(r[0].nivel).toBe('critico');
+    expect(r[0].motivos[0].texto).toBe('Obra 012/2026 em execução com executora não habilitada');
+  });
+
   it('reúne vários motivos da mesma empresa numa linha só', () => {
     const empresas = [emp('a', { situacao: 'apta', validade_ate: '2026-09-23' })];
     const sinais: SinaisTriagem = {
