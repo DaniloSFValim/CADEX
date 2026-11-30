@@ -358,12 +358,12 @@ function DesempenhoCard({ d }: { d: Desempenho }) {
     <Card title="Desempenho em obras"
           action={<Badge tom={n.tom}>{n.rotulo}</Badge>}>
       <div className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
-        <Kpi rotulo="Obras (sob a Resolução)" valor={d.obras} detalhe={`${d.concluidas} concluída${d.concluidas === 1 ? '' : 's'}`} />
-        <Kpi rotulo="Concluídas no prazo" valor={pct(d.noPrazo, d.concluidas)} detalhe="até o fim da obra ou serviço"
+        <Kpi semRegua rotulo="Obras (sob a Resolução)" valor={d.obras} detalhe={`${d.concluidas} concluída${d.concluidas === 1 ? '' : 's'}`} />
+        <Kpi semRegua rotulo="Concluídas no prazo" valor={pct(d.noPrazo, d.concluidas)} detalhe="até o fim da obra ou serviço"
              tom={d.concluidas && d.noPrazo < d.concluidas ? 'baixa' : undefined} />
-        <Kpi rotulo="Pavimento recomposto" valor={pct(d.recompostas, d.concluidas)} detalhe="das obras concluídas"
+        <Kpi semRegua rotulo="Pavimento recomposto" valor={pct(d.recompostas, d.concluidas)} detalhe="das obras concluídas"
              tom={d.concluidas && d.recompostas < d.concluidas ? 'baixa' : undefined} />
-        <Kpi rotulo="As Built entregue" valor={pct(d.comAsBuilt, d.concluidas)} detalhe="art. 26"
+        <Kpi semRegua rotulo="As Built entregue" valor={pct(d.comAsBuilt, d.concluidas)} detalhe="art. 26"
              tom={d.concluidas && d.comAsBuilt < d.concluidas ? 'baixa' : undefined} />
       </div>
       {d.atrasadas > 0 && (

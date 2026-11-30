@@ -62,15 +62,15 @@ export function Inscricao({
   return (
     <Card title="Inscrição no CADEX" action={<SituacaoBadge s={efetiva} />}>
       <dl className="mb-4 grid gap-3 text-sm sm:grid-cols-4">
-        <div><dt className="text-xs text-tinta-500">Portaria</dt><dd>{empresa.portaria_numero ?? '—'}</dd></div>
-        <div><dt className="text-xs text-tinta-500">Publicada em</dt><dd>{dataBR(empresa.portaria_data)}</dd></div>
+        <div><dt className="text-xs text-tinta-500">Portaria</dt><dd>{empresa.portaria_numero ?? <span className="text-tinta-500">Ainda não publicada</span>}</dd></div>
+        <div><dt className="text-xs text-tinta-500">Publicada em</dt><dd>{empresa.portaria_data ? dataBR(empresa.portaria_data) : <span className="text-tinta-500">Ainda não publicada</span>}</dd></div>
         <div>
           <dt className="text-xs text-tinta-500">Válida até</dt>
           <dd className={efetiva === 'vencida' ? 'font-medium text-baixa' : ''}>{dataBR(empresa.validade_ate)}</dd>
         </div>
         <div>
           <dt className="text-xs text-tinta-500">Fim do prazo de saneamento</dt>
-          <dd>{empresa.situacao === 'em_saneamento' ? dataBR(fimSaneamento) : '—'}</dd>
+          <dd>{empresa.situacao === 'em_saneamento' ? dataBR(fimSaneamento) : <span className="text-tinta-500">Não está em saneamento</span>}</dd>
         </div>
       </dl>
 
