@@ -388,6 +388,11 @@ export default function Pendencias() {
         </div>
 
         <TabelaPendencias
+          titulo="Termina em até 30 dias"
+          vazio="Nenhuma obra em execução com fim previsto nos próximos 30 dias."
+          coluna="Fim previsto" data={(l) => l.fim_previsto} sufixo="para terminar" tom="alerta"
+          itens={obras.terminamEmBreve} porId={porId} />
+        <TabelaPendencias
           titulo="Fim da obra ou serviço vencido"
           vazio="Nenhuma licença com prazo encerrado sem conclusão."
           coluna="Prazo terminou em" data={(l) => l.fim_previsto} sufixo="de atraso" tom="ruim"
