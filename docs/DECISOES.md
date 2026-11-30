@@ -13,6 +13,19 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 
 ## Decididas
 
+### Plano de evolução integral (30/11/2026)
+- **Validade da inscrição: 12 meses.** Confirma o README e a tela de Administração.
+  A menção a 24 meses em documentos de trabalho fica descartada.
+- **Escopo: obras públicas entram.** A proibição de "gestão genérica de obras" vale
+  para o que fica fora do cadastro de intervenções em via pública.
+- **Testes não são removidos nem reduzidos.** Se uma alteração quebra teste existente,
+  corrige-se o código, não o teste.
+- **Mapa público: só o topográfico.** A base é a mesma do SIGEO (ArcGIS World_Topo_Map).
+  Não se usa o OpenStreetMap raster em produção: a política de uso dos tiles da OSM não
+  permite tráfego de site público. A opção "Ruas" foi retirada.
+- **Exclusões de comunicações e de intervenções sem licença são auditadas** (gatilho
+  `zz_auditoria_exclusao`). A regra de quem pode excluir não mudou.
+
 ### Painel administrativo (13/10/2026)
 - A gestão de contas já existia (`admin_*` e a Edge Function `admin-contas`) e foi
   **aproveitada**: nenhuma conta, senha ou perfil foi recriado. Ela passou a ser
