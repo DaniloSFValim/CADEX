@@ -7,6 +7,7 @@ import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { ErrorNote, Spinner, Titulo, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
+import { caixaNome } from '../lib/caixaNome';
 import { DIAS_JANELA, buscarComunicacoesPublicas, filtrarComunicacoes, hojeNiteroi, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { buscarIntervencoesPublicas, filtrarIntervencoes, type IntervencaoPublica } from '../lib/intervencoesPublicas';
 import { ORIGEM_LABEL, TIPO_INTERVENCAO_LABEL, origemPublica } from '../lib/licencas';
@@ -282,8 +283,8 @@ function detalhesDaObra(o: ObraPublica, rotulos: Record<string, string>): Detalh
   const tipo = `${rotuloTipos(o.tipos_obra, rotulos)} · ${TIPO_INTERVENCAO_LABEL[o.tipo_intervencao]}`
     + (origemPublica(o.origem) ? ` pública · ${ORIGEM_LABEL[o.origem].toLowerCase()}` : '');
   return [
-    o.executora ? { rotulo: 'Executora', valor: o.executora } : null,
-    o.contratante ? { rotulo: 'Contratante', valor: nomeLimpo(o.contratante) } : null,
+    o.executora ? { rotulo: 'Executora', valor: caixaNome(nomeLimpo(o.executora)) } : null,
+    o.contratante ? { rotulo: 'Contratante', valor: caixaNome(nomeLimpo(o.contratante)) } : null,
     { rotulo: 'Período', valor: periodo },
     { rotulo: 'Tipo', valor: tipo },
     temLocalizacao(o) ? null : { rotulo: 'Mapa', valor: 'Sem localização, não aparece no mapa' },
