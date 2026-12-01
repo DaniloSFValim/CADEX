@@ -66,7 +66,7 @@ export default function FichaIntervencao({ dados, onFechar, lateral = false }: {
     <article
       aria-label="Ficha da obra sem licença selecionada"
       className={lateral
-        ? "p-5 text-xs"
+        ? "w-full border-t-2 text-xs"
         : "absolute inset-x-2 bottom-2 z-10 overflow-hidden rounded-lg border-2 bg-white text-xs shadow-lg sm:inset-x-auto sm:bottom-3 sm:left-3 sm:w-[min(52rem,calc(100%-1.5rem))]"}
       style={{ borderColor: cor }}
     >
