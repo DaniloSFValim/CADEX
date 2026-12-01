@@ -29,6 +29,12 @@ export default function ConsultaEmpresa() {
     void supabase.rpc('responsaveis_tecnicos_publicos', { p_codigo_cadex: codigo })
       .then(({ data, error: erro }) => setResponsaveis(erro ? [] : (data as typeof responsaveis) ?? []));
   }, [codigo]);
+  const [representante, setRepresentante] = useState<string | null>(null);
+  useEffect(() => {
+    if (!codigo) return;
+    void supabase.rpc('representante_legal_publico', { p_codigo_cadex: codigo })
+      .then(({ data, error: erro }) => setRepresentante(erro ? null : (typeof data === 'string' ? data : null)));
+  }, [codigo]);
   const [atuacao, setAtuacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
   const [contratacao, setContratacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
 
@@ -83,6 +89,7 @@ export default function ConsultaEmpresa() {
 
               <dl className="grid gap-x-8 gap-y-4 border-t border-tinta-100 p-5 text-sm sm:grid-cols-2">
                 <div><dt className="text-tinta-500">Situação</dt><dd className="font-semibold text-tinta-900">{SITUACAO_LABEL[l.situacao]}</dd></div>
+                {representante && <div><dt className="text-tinta-500">Representante legal</dt><dd className="text-tinta-900">{representante}</dd></div>}
                 <div><dt className="text-tinta-500">Código CADEX</dt><dd className="tabular font-semibold text-tinta-900">{l.codigo_cadex}</dd></div>
                 <div><dt className="text-tinta-500">CNPJ</dt><dd className="tabular text-tinta-900">{formatCnpj(l.cnpj)}</dd></div>
                 <div><dt className="text-tinta-500">Válida até</dt><dd className={`tabular ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-900'}`}>{l.validade_ate ? dataBR(l.validade_ate) : 'Não informada'}</dd></div>
