@@ -35,8 +35,8 @@ function fotoSegura(url: string | undefined): string | null {
  * Cartão da obra ou serviço sem licença selecionado no mapa. Fica no mesmo canto do cartão da
  * licença, com faixa colorida no topo, os números de transparência e a prévia das fotos.
  */
-export default function FichaIntervencao({ dados, onFechar }: {
-  dados: Record<string, string>; onFechar: () => void;
+export default function FichaIntervencao({ dados, onFechar, lateral = false }: {
+  dados: Record<string, string>; onFechar: () => void; lateral?: boolean;
 }) {
   const publica = dados.categoria === 'publica';
   const cor = publica ? COR_OBRA_PUBLICA : '#eab308';
@@ -65,7 +65,9 @@ export default function FichaIntervencao({ dados, onFechar }: {
   return (
     <article
       aria-label="Ficha da obra sem licença selecionada"
-      className="absolute inset-x-2 bottom-2 z-10 overflow-hidden rounded-lg border-2 bg-white text-xs shadow-lg sm:inset-x-auto sm:bottom-3 sm:left-3 sm:w-[min(52rem,calc(100%-1.5rem))]"
+      className={lateral
+        ? "p-5 text-xs"
+        : "absolute inset-x-2 bottom-2 z-10 overflow-hidden rounded-lg border-2 bg-white text-xs shadow-lg sm:inset-x-auto sm:bottom-3 sm:left-3 sm:w-[min(52rem,calc(100%-1.5rem))]"}
       style={{ borderColor: cor }}
     >
       <div className="flex items-center justify-between gap-3 px-3 py-1.5 text-white" style={{ background: cor }}>

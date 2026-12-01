@@ -155,10 +155,11 @@ const SEM_COMUNICACOES: ComunicacaoPublica[] = [];
 const SEM_REDES: string[] = [];
 const SEM_INTERVENCOES: IntervencaoPublica[] = [];
 
-export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, intervencoes = SEM_INTERVENCOES, foco, destaque, modo = 'pontos', bairro, onSelecionar, onBairro, onDestacar, onGrupo, onIntervencao, intervencaoFoco = null, redesAtivas = SEM_REDES }: {
+export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, intervencoes = SEM_INTERVENCOES, foco, destaque, modo = 'pontos', bairro, onSelecionar, onBairro, onDestacar, onGrupo, onIntervencao, intervencaoFoco = null, redesAtivas = SEM_REDES, cheia = false }: {
   obras: ObraPublica[]; comunicacoes?: ComunicacaoPublica[]; intervencoes?: IntervencaoPublica[]; foco?: string | null; destaque?: string | null; modo?: 'pontos' | 'calor';
   /** Camadas de redes do SIGEO marcadas na caixa de camadas (ids de REDES_SIGEO). */
   redesAtivas?: string[];
+  cheia?: boolean;
   bairro?: string | null; onSelecionar?: (codigo: string) => void; onBairro?: (bairro: string) => void;
   onDestacar?: (codigo: string | null) => void;
   /** Clique num agrupamento: códigos das obras dentro dele. Quem recebe destaca essas obras, sem esconder as outras. */
@@ -908,8 +909,8 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
   const desenhados = obrasParaGeoJSON(obras).features.length;
 
   return (
-    <div className="relative" data-trechos={desenhados}>
-      <div ref={caixa} className="h-[calc(100svh-12rem)] min-h-[420px] w-full overflow-hidden rounded-sm border border-tinta-200 bg-tinta-50"
+    <div className={cheia ? 'relative h-full' : 'relative'} data-trechos={desenhados}>
+      <div ref={caixa} className={`${cheia ? "h-full min-h-[420px]" : "h-[calc(100svh-12rem)] min-h-[420px]"} w-full overflow-hidden rounded-sm border border-tinta-200 bg-tinta-50`}
            role="region" aria-label="Mapa das obras licenciadas em Niterói" />
       {modo === 'calor' && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-tinta-600">
