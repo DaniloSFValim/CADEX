@@ -24,6 +24,7 @@ async function varrer(page: Page) {
 /** Telas públicas: sem sessão. */
 const PUBLICAS: { nome: string; caminho: string; cenario?: Partial<Cenario> }[] = [
   { nome: 'consulta de obras', caminho: '/consulta/obras', cenario: { licencas: [] } },
+  { nome: 'mapa de obras (tela cheia)', caminho: '/consulta/mapa', cenario: { licencas: [] } },
   { nome: 'consulta (empresas)', caminho: '/consulta' },
   { nome: 'entrada na área restrita', caminho: '/entrar' },
 ];
