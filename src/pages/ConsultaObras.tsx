@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AbasConsulta } from '../components/AbasConsulta';
 import FichaObra, { type DetalheObra } from '../components/FichaObra';
 import FichaIntervencao from '../components/FichaIntervencao';
@@ -50,7 +50,9 @@ const MENSAGEM_VAZIO: Record<Categoria, string> = {
 };
 
 /** Consulta pública: obras licenciadas pela SECONSER, no mapa e em lista. */
-export default function ConsultaObras() {
+/** Modo "tela-cheia": a página do mapa sozinho, com controles e ficha em colunas laterais. */
+export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | 'tela-cheia' } = {}) {
+  const cheia = tela === 'tela-cheia';
   const [obras, setObras] = useState<ObraPublica[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [foco, setFoco] = useState<string | null>(null);
@@ -130,6 +132,161 @@ export default function ConsultaObras() {
   const intervencoesNoMapa = categoria === 'todas' || categoria === 'sem_licenca' ? obrasPublicasSemLicenca : [];
   const semRegistro = obrasNoMapa.length + comunicacoesNoMapa.length + intervencoesNoMapa.length === 0;
 
+  const kpis = obras && estat ? (
+    <dl className="grid grid-cols-3 gap-3 sm:gap-8 lg:grid-cols-1 lg:gap-3">
+      {[
+        { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
+        { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
+        { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+      ].map((k) => (
+        <div key={k.rotulo} className="pt-2 sm:pt-3 lg:flex lg:items-baseline lg:justify-between lg:gap-3 lg:pt-0">
+          <dt className="flex min-h-[3lh] items-start text-xs font-medium leading-snug text-tinta-600 sm:min-h-0 sm:text-sm lg:min-h-0">{k.rotulo}</dt>
+          <dd className="tabular mt-1 text-xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-3xl lg:mt-0 lg:text-2xl">{k.valor}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
+
+  // Categoria primeiro; as situações das licenciadas aparecem só quando "Licenciadas" está escolhida.
+  const filtros = (
+    <>
+      <div role="group" aria-label="Categoria no mapa" className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 lg:mx-0 lg:flex-wrap lg:px-0">
+        {CATEGORIAS.map((c) => (
+          <button key={c.valor} type="button" aria-pressed={categoria === c.valor}
+                  onClick={() => { setCategoria(c.valor); setSituacaoFiltro('todas'); }}
+                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${categoria === c.valor
+                    ? 'border-tinta-900 bg-tinta-900 text-white'
+                    : 'border-tinta-300 bg-white text-tinta-800 hover:border-tinta-500'}`}>
+            {c.cor && <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor }} />}
+            {c.rotulo}
+          </button>
+        ))}
+      </div>
+      {categoria === 'licenciadas' && (
+        <div role="group" aria-label="Situação das licenciadas" className="mt-3 flex flex-wrap items-center gap-2">
+          {SITUACOES_FILTRO.map((t) => (
+            <button key={t.valor} type="button" aria-pressed={situacaoFiltro === t.valor} onClick={() => setSituacaoFiltro(t.valor)}
+                    className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${situacaoFiltro === t.valor
+                      ? 'border-tinta-700 bg-tinta-700 text-white'
+                      : 'border-tinta-300 bg-white text-tinta-700 hover:border-tinta-500'}`}>
+              {t.cor && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: t.cor }} />}
+              {t.rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  const camadas = (
+    <details className={cheia
+      ? 'rounded-lg border border-tinta-200 bg-white text-xs text-tinta-800'
+      : 'absolute left-3 top-16 z-10 max-h-[calc(100%-5rem)] max-w-[min(18rem,calc(100%-1.5rem))] overflow-y-auto lg:left-auto lg:right-3 lg:top-16 lg:max-w-[16rem] lg:max-h-[calc(100%-5rem)] lg:overflow-y-auto rounded-lg border border-tinta-200 bg-white/95 text-xs text-tinta-800 shadow-sm'}>
+      <summary className="cursor-pointer select-none px-3 py-2 font-semibold">
+        Camadas de redes{redesAtivas.length > 0 ? ` (${redesAtivas.length})` : ''}
+      </summary>
+      <div className="space-y-1.5 border-t border-tinta-200 px-3 py-2">
+        {REDES_SIGEO.map((r) => (
+          <label key={r.id} className="flex cursor-pointer items-center gap-2">
+            <input type="checkbox" className="accent-marca-700"
+                   checked={redesAtivas.includes(r.id)}
+                   onChange={(e) => setRedesAtivas((atual) => e.target.checked
+                     ? [...atual, r.id]
+                     : atual.filter((x) => x !== r.id))} />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: r.cor }} />
+            {r.rotulo}
+          </label>
+        ))}
+        <p className="pt-1 text-tinta-500">As redes aparecem a partir do zoom {ZOOM_MINIMO_REDES}. {ATRIBUICAO_REDES}.</p>
+      </div>
+    </details>
+  );
+
+  const mapa = (
+    <Suspense fallback={<div className={`${cheia ? 'h-full' : 'h-[60vh] min-h-[360px] rounded-xl border border-tinta-200 bg-tinta-50'}`} />}>
+      <div ref={mapaRef} className={`relative scroll-mt-4 overflow-hidden ${cheia ? 'h-full' : 'rounded-xl border border-tinta-200 shadow-xs'}`}>
+        {/* Modo do mapa sobre o próprio mapa, para não ocupar uma linha acima dele. */}
+        {/* taste-skill-ignore: controle flutuante sobre o mapa */}<div role="group" aria-label="Visualização do mapa" className="absolute left-3 top-3 z-10 inline-flex lg:left-auto lg:right-16 rounded-full border border-tinta-200 bg-white/95 p-0.5 text-xs font-semibold shadow-sm">
+          {(['pontos', 'calor'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={modo === m} onClick={() => setModo(m)}
+                    className={`rounded-full px-3 py-1 ${modo === m ? 'bg-marca-700 text-white' : 'text-tinta-600 hover:text-tinta-900'}`}>
+              {m === 'pontos' ? 'Obras' : 'Mapa de calor'}
+            </button>
+          ))}
+        </div>
+        {/* Na página padrão, a caixa de camadas flutua sobre o mapa; na tela cheia ela fica na barra lateral. */}
+        {!cheia && camadas}
+        <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoesNoMapa}
+                   foco={foco} destaque={destaque} modo={modo} bairro={bairro} redesAtivas={redesAtivas}
+                   onSelecionar={(c) => { setIntervencaoSel(null); setFoco(c); }}
+                   onIntervencao={(d) => { setFoco(null); setIntervencaoSel(d); setDestaqueIntervencao(d.id ?? null); }}
+                   intervencaoFoco={destaqueIntervencao}
+                   onBairro={setBairro} onDestacar={setDestaque} onGrupo={setGrupo} cheia={cheia} />
+        {!cheia && !selecionada && intervencaoSel && (
+          <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} />
+        )}
+        {!cheia && selecionada && (
+          <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} />
+        )}
+      </div>
+    </Suspense>
+  );
+
+  const avisoVazio = semRegistro && (
+    <p role="status" className="mb-3 text-sm text-tinta-600">
+      {MENSAGEM_VAZIO[categoria]}
+    </p>
+  );
+
+  const linkDados = (
+    <p className="text-xs text-tinta-600">
+      <button type="button" className={linkTexto} disabled={baixando} onClick={() => void baixarGeojson()}>
+        {baixando ? 'Preparando…' : 'Dados abertos: baixar GeoJSON'}
+      </button>
+      <span className="text-tinta-400">. Todas as obras licenciadas, para uso livre.</span>
+    </p>
+  );
+
+  if (cheia) {
+    // Tela cheia: controles à esquerda, mapa ao centro e a ficha da obra selecionada à direita.
+    return (
+      <div className="flex min-h-svh flex-col bg-tinta-50">
+        <Cabecalho />
+        <main id="conteudo" tabIndex={-1} className="flex min-h-0 w-full flex-1 flex-col lg:h-[calc(100svh-6rem)] lg:flex-row">
+          <aside aria-label="Controles do mapa" className="order-2 flex flex-col gap-5 border-t border-tinta-200 bg-white p-4 lg:order-none lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-t-0">
+            <Link to="/consulta/obras" className={`${linkTexto} text-sm`}>← Consulta pública</Link>
+            {kpis}
+            {filtros}
+            {avisoVazio}
+            {camadas}
+            <div className="flex flex-col gap-2">
+              <Legenda />
+              <LegendaComunicacoes />
+            </div>
+            {comunicacoes.length > 0 && (
+              <FiltroComunicacoes ampliado={ampliarComunicacoes} onMudar={setAmpliarComunicacoes}
+                                  visiveis={comunicacoesVisiveis.length} total={comunicacoes.length} />
+            )}
+            {linkDados}
+          </aside>
+          <section aria-label="Mapa" className="relative order-1 h-[70svh] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
+            <div className="absolute inset-0">{mapa}</div>
+          </section>
+          <aside aria-label="Detalhes da seleção" className="order-3 border-t border-tinta-200 bg-white lg:order-none lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
+            {selecionada ? (
+              <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
+            ) : intervencaoSel ? (
+              <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
+            ) : (
+              <p className="p-5 text-sm text-tinta-600">Selecione uma obra no mapa para ver a executora, o período e a licença.</p>
+            )}
+          </aside>
+        </main>
+        <Rodape />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-svh flex-col bg-tinta-50">
       <Cabecalho />
@@ -150,112 +307,24 @@ export default function ConsultaObras() {
         {obras && (
           <div className="mt-6 flex flex-col gap-6">
             <div className="min-w-0">
-            {/* Mapa em largura total; a ficha da obra selecionada fica sobre ele. */}
             <div>
-              {/* Painel: no celular fica acima do mapa; no desktop flutua sobre ele, à esquerda. */}
-              <div className="relative">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-tinta-600">Veja o mapa sem outros painéis sobre ele.</p>
+                <Link to="/consulta/mapa" className={`${linkTexto} text-sm`}>Abrir o mapa em tela cheia</Link>
+              </div>
+              <div className="relative mt-4">
+                {/* Painel: no celular fica acima do mapa; no desktop flutua sobre ele, à esquerda. */}
                 {/* taste-skill-ignore: painel flutuante sobre o mapa */}<div className="lg:absolute lg:left-4 lg:top-4 lg:z-20 lg:flex lg:w-[18rem] lg:flex-col lg:gap-4 lg:rounded-xl lg:border lg:border-tinta-200 lg:bg-white/95 lg:p-4 lg:shadow-md lg:backdrop-blur-sm">
-                  {obras && estat && (
-                    <dl className="mb-4 mt-6 grid grid-cols-3 gap-3 sm:gap-8 lg:mb-0 lg:mt-0 lg:grid-cols-1 lg:gap-3">
-                      {[
-                        { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
-                        { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
-                        { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
-                      ].map((k) => (
-                        <div key={k.rotulo} className="pt-2 sm:pt-3 lg:flex lg:items-baseline lg:justify-between lg:gap-3 lg:pt-0">
-                          <dt className="flex min-h-[3lh] items-start text-xs font-medium leading-snug text-tinta-600 sm:min-h-0 sm:text-sm lg:min-h-0">{k.rotulo}</dt>
-                          <dd className="tabular mt-1 text-xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-3xl lg:mt-0 lg:text-2xl">{k.valor}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-              {/* Categoria primeiro; as situações das licenciadas aparecem só quando "Licenciadas" está escolhida. */}
-              <div role="group" aria-label="Categoria no mapa" className="-mx-4 mb-3 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-                {CATEGORIAS.map((c) => (
-                  <button key={c.valor} type="button" aria-pressed={categoria === c.valor}
-                          onClick={() => { setCategoria(c.valor); setSituacaoFiltro('todas'); }}
-                          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${categoria === c.valor
-                            ? 'border-tinta-900 bg-tinta-900 text-white'
-                            : 'border-tinta-300 bg-white text-tinta-800 hover:border-tinta-500'}`}>
-                    {c.cor && <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor }} />}
-                    {c.rotulo}
-                  </button>
-                ))}
-              </div>
-              {categoria === 'licenciadas' && (
-                <div role="group" aria-label="Situação das licenciadas" className="-mx-4 mb-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-                  {SITUACOES_FILTRO.map((t) => (
-                    <button key={t.valor} type="button" aria-pressed={situacaoFiltro === t.valor} onClick={() => setSituacaoFiltro(t.valor)}
-                            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${situacaoFiltro === t.valor
-                              ? 'border-tinta-700 bg-tinta-700 text-white'
-                              : 'border-tinta-300 bg-white text-tinta-700 hover:border-tinta-500'}`}>
-                      {t.cor && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: t.cor }} />}
-                      {t.rotulo}
-                    </button>
-                  ))}
-                </div>
-              )}
+                  {kpis && <div className="mb-4 mt-6 lg:mb-0 lg:mt-0">{kpis}</div>}
+                  <div className="mb-3">{filtros}</div>
                 </div>
               </div>
-              {semRegistro && (
-                <p role="status" className="mb-3 text-sm text-tinta-600">
-                  {MENSAGEM_VAZIO[categoria]}
-                </p>
-              )}
+              {avisoVazio}
 
-              <Suspense fallback={<div className="h-[60vh] min-h-[360px] rounded-xl border border-tinta-200 bg-tinta-50" />}>
-                <div ref={mapaRef} className="relative scroll-mt-4 overflow-hidden rounded-xl border border-tinta-200 shadow-xs">
-                  {/* Modo do mapa sobre o próprio mapa, para não ocupar uma linha acima dele. */}
-                  {/* taste-skill-ignore: controle flutuante sobre o mapa */}<div role="group" aria-label="Visualização do mapa" className="absolute left-3 top-3 z-10 inline-flex lg:left-auto lg:right-16 rounded-full border border-tinta-200 bg-white/95 p-0.5 text-xs font-semibold shadow-sm">
-                    {(['pontos', 'calor'] as const).map((m) => (
-                      <button key={m} type="button" aria-pressed={modo === m} onClick={() => setModo(m)}
-                              className={`rounded-full px-3 py-1 ${modo === m ? 'bg-marca-700 text-white' : 'text-tinta-600 hover:text-tinta-900'}`}>
-                        {m === 'pontos' ? 'Obras' : 'Mapa de calor'}
-                      </button>
-                    ))}
-                  </div>
-                  {/* Caixa de camadas: fechada por padrão, para o mapa não ficar carregado de linhas. */}
-                  {/* taste-skill-ignore: caixa flutuante sobre o mapa */}<details className="absolute left-3 top-16 z-10 max-h-[calc(100%-5rem)] max-w-[min(18rem,calc(100%-1.5rem))] overflow-y-auto lg:left-auto lg:right-3 lg:top-16 lg:max-w-[16rem] lg:max-h-[calc(100%-5rem)] lg:overflow-y-auto rounded-lg border border-tinta-200 bg-white/95 text-xs text-tinta-800 shadow-sm">
-                    <summary className="cursor-pointer select-none px-3 py-2 font-semibold">
-                      Camadas de redes{redesAtivas.length > 0 ? ` (${redesAtivas.length})` : ''}
-                    </summary>
-                    <div className="space-y-1.5 border-t border-tinta-200 px-3 py-2">
-                      {REDES_SIGEO.map((r) => (
-                        <label key={r.id} className="flex cursor-pointer items-center gap-2">
-                          <input type="checkbox" className="accent-marca-700"
-                                 checked={redesAtivas.includes(r.id)}
-                                 onChange={(e) => setRedesAtivas((atual) => e.target.checked
-                                   ? [...atual, r.id]
-                                   : atual.filter((x) => x !== r.id))} />
-                          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: r.cor }} />
-                          {r.rotulo}
-                        </label>
-                      ))}
-                      <p className="pt-1 text-tinta-500">As redes aparecem a partir do zoom {ZOOM_MINIMO_REDES}. {ATRIBUICAO_REDES}.</p>
-                    </div>
-                  </details>
-                  <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoesNoMapa}
-                             foco={foco} destaque={destaque} modo={modo} bairro={bairro} redesAtivas={redesAtivas}
-                             onSelecionar={(c) => { setIntervencaoSel(null); setFoco(c); }}
-                             onIntervencao={(d) => { setFoco(null); setIntervencaoSel(d); setDestaqueIntervencao(d.id ?? null); }}
-                             intervencaoFoco={destaqueIntervencao}
-                             onBairro={setBairro} onDestacar={setDestaque} onGrupo={setGrupo} />
-                  {!selecionada && intervencaoSel && (
-                    <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} />
-                  )}
-                  {selecionada && (
-                    <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} />
-                  )}
-                </div>
-              </Suspense>
+              {mapa}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
                 <Legenda />
-                <p className="text-xs text-tinta-600">
-                  <button type="button" className={linkTexto} disabled={baixando} onClick={() => void baixarGeojson()}>
-                    {baixando ? 'Preparando…' : 'Dados abertos: baixar GeoJSON'}
-                  </button>
-                  <span className="text-tinta-400">. Todas as obras licenciadas, para uso livre.</span>
-                </p>
+                {linkDados}
               </div>
               {comunicacoes.length > 0 && (
                 <FiltroComunicacoes ampliado={ampliarComunicacoes} onMudar={setAmpliarComunicacoes}

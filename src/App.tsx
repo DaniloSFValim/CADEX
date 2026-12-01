@@ -51,6 +51,7 @@ export function App() {
       {/* Consulta pública: aberta, com ou sem login (art. 7º, § 2º). */}
       <Route path="consulta" element={<Consulta />} />
       <Route path="consulta/obras" element={<ConsultaObras />} />
+      <Route path="consulta/mapa" element={<ConsultaObras tela="tela-cheia" />} />
       <Route path="consulta/obras/concessionaria/:nome" element={<ObrasDe tipo="concessionaria" />} />
       <Route path="consulta/obras/executora/:nome" element={<ObrasDe tipo="executora" />} />
       {/* Página da placa do canteiro (art. 14): aberta pelo QR Code, sem login. */}
