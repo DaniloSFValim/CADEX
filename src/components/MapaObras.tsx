@@ -388,6 +388,23 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
         attributionControl: { compact: true }, cooperativeGestures: true, locale: MAPA_LOCALE,
       });
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      // Localização: o botão mostra a posição do usuário. Ao abrir, centraliza sozinho, mas só se o
+      // ponto estiver em Niterói; fora da cidade (ou sem permissão) o mapa fica como está.
+      const localizacao = new maplibregl.GeolocateControl({
+        positionOptions: { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+        showUserLocation: true, trackUserLocation: false, showAccuracyCircle: true,
+      });
+      m.addControl(localizacao, 'top-right');
+      m.once('load', () => {
+        if (!vivo || !navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition((p) => {
+          if (!vivo) return;
+          const [[oeste, sul], [leste, norte]] = NITEROI as [[number, number], [number, number]];
+          const { latitude: lat, longitude: lng } = p.coords;
+          if (lng >= oeste && lng <= leste && lat >= sul && lat <= norte) localizacao.trigger();
+        }, () => { /* sem permissão ou sem sinal: o mapa segue na visão padrão */ },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+      });
       // Bloco do mapa-base que falha não impede o uso; só avisa se o estilo nem carregou.
       m.on('error', (e: maplibregl.ErrorEvent) => {
         if (vivo && !m.isStyleLoaded()) setErro(e.error?.message ?? 'Falha ao carregar o mapa.');
