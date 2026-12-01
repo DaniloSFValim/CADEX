@@ -151,6 +151,7 @@ export default function Consulta() {
                     <dt className="sr-only">CNPJ</dt>
                     <dd className="text-tinta-600">{formatCnpj(l.cnpj)}</dd>
                   </dl>
+                  <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-2 inline-block text-sm`}>Ver ficha da empresa</Link>
 
                   <div className="text-sm text-tinta-600">
                     {l.portaria_numero && <>{l.portaria_numero}<div className="text-xs text-tinta-500">publicada em {dataBR(l.portaria_data)}</div></>}
