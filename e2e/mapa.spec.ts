@@ -18,7 +18,7 @@ test.describe('mapa de consulta', () => {
         licenca({ origem_intervencao: 'municipio', orgao_contratante_id: 'pref', contratante_id: null, escopo: 'Pavimentação' }),
       ],
     });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
   });
 
@@ -30,7 +30,7 @@ test.describe('mapa de consulta', () => {
         licenca({ inicio_previsto: dia(-90), fim_previsto: dia(-60), concluida_em: dia(-62) }),
       ],
     });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
   });
 
@@ -41,14 +41,14 @@ test.describe('mapa de consulta', () => {
     await instalarBackend(page, {
       licencas: [licenca({}), licenca({ situacao: 'cancelada', inicio_previsto: null, fim_previsto: null })],
     });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
     await expect(noMapa(page)).toBeVisible();
     expect(erros).toEqual([]);
   });
 
   test('licença sem localização fica fora do mapa', async ({ page }) => {
     await instalarBackend(page, { licencas: [licenca({}), licenca({ licenca_trechos: [] })] });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '1');
   });
 
@@ -72,7 +72,7 @@ test.describe('mapa de consulta', () => {
       await page.getByRole('button', { name: 'Criar licença' }).click();
       await expect.poll(() => backend.de('rpc/salvar_licenca').length).toBe(tipo === 'obra' ? 1 : 2);
     }
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '2');
 
     // O que o banco devolve a mais (a licença nova) chega ao mapa ao recarregar; a troca de coordenada

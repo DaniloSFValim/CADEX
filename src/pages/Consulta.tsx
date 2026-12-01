@@ -117,7 +117,7 @@ export default function Consulta() {
             <ul className="cartao divide-y divide-tinta-100 overflow-hidden"> {/* taste-skill-ignore: lista tabular de empresas */}
               {filtradas.map((l) => (
                 <li key={l.codigo_cadex}
-                    className={`grid gap-x-6 gap-y-2 border-l-[6px] px-5 py-4 lg:grid-cols-[160px_minmax(0,1fr)_200px_200px] ${BARRA[l.situacao]} ${FUNDO_CARTAO[l.situacao]}`}>
+                    className={`grid gap-x-6 gap-y-2 border-l-[6px] px-5 py-4 lg:grid-cols-[170px_1fr_190px_220px] ${BARRA[l.situacao]} ${FUNDO_CARTAO[l.situacao]}`}>
                   <div>
                     <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-bold text-white ${SELO_CARTAO[l.situacao]}`}>
                       {SITUACAO_LABEL[l.situacao]}
@@ -151,7 +151,6 @@ export default function Consulta() {
                     <dt className="sr-only">CNPJ</dt>
                     <dd className="text-tinta-600">{formatCnpj(l.cnpj)}</dd>
                   </dl>
-                  <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-2 inline-block text-sm`}>Ver ficha da empresa</Link>
 
                   <div className="text-sm text-tinta-600">
                     {l.portaria_numero && <>{l.portaria_numero}<div className="text-xs text-tinta-500">publicada em {dataBR(l.portaria_data)}</div></>}
@@ -174,31 +173,21 @@ function OQueFaz({ linha: l, atuacao, contratou }: {
   const chave = encodeURIComponent(chaveNome(nomeNoMapa(l)));
   const impedida = !SITUACOES_HABILITADAS.includes(l.situacao);
   const obras = (n: number) => `${n} obra${n === 1 ? '' : 's'}`;
-  const ligada = !impedida && l.tipo === 'terceirizada' && l.contratantes.length > 0;
-  const executou = atuacao && atuacao.total > 0;
-  const contratouObras = contratou && contratou.total > 0;
-  // A atuação fica recolhida: a linha só mostra o que a empresa precisa saber de imediato.
-  const temAtuacao = ligada || executou || contratouObras;
   return (
-    <div className="mt-1.5 space-y-1 text-sm text-tinta-700">
+    <div className="mt-1.5 space-y-0.5 text-sm text-tinta-700">
       {impedida && <p className="text-baixa">{oQueAEmpresaFaz(l)}</p>}
-      {temAtuacao && (
-        <details>
-          <summary className="cursor-pointer select-none text-sm font-medium text-marca-700 hover:underline">Atuação nas obras</summary>
-          <div className="mt-1 space-y-0.5 border-l-2 border-tinta-200 pl-3">
-            {ligada && <p>Ligada a {listaComE(l.contratantes)}</p>}
-            {executou && (
-              <p>
-                Executou {obras(atuacao.total)} · <Link to={`/consulta/obras/executora/${chave}`} className={linkTexto}>Ver obras</Link>
-              </p>
-            )}
-            {contratouObras && (
-              <p>
-                Contratou {obras(contratou.total)} · <Link to={`/consulta/obras/concessionaria/${chave}`} className={linkTexto}>Ver obras contratadas</Link>
-              </p>
-            )}
-          </div>
-        </details>
+      {!impedida && l.tipo === 'terceirizada' && l.contratantes.length > 0 && (
+        <p>Ligada a {listaComE(l.contratantes)}</p>
+      )}
+      {atuacao && atuacao.total > 0 && (
+        <p>
+          Executou {obras(atuacao.total)} · <Link to={`/consulta/obras/executora/${chave}`} className={linkTexto}>Ver obras</Link>
+        </p>
+      )}
+      {contratou && contratou.total > 0 && (
+        <p>
+          Contratou {obras(contratou.total)} · <Link to={`/consulta/obras/concessionaria/${chave}`} className={linkTexto}>Ver obras contratadas</Link>
+        </p>
       )}
     </div>
   );

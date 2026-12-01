@@ -27,7 +27,7 @@ test.describe('comunicações ao CISP na consulta pública', () => {
         },
       ],
     });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
 
     const legenda = page.getByRole('list', { name: 'Legenda das comunicações ao CISP' });
     await expect(legenda).toContainText('Emergência (ligação ao CISP antes de agir)');
@@ -41,7 +41,7 @@ test.describe('comunicações ao CISP na consulta pública', () => {
 
   test('sem comunicações, a legenda continua visível e o filtro não aparece', async ({ page }) => {
     await instalarBackend(page, { comunicacoes: [] });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/obras');
     await expect(page.getByRole('list', { name: 'Legenda das comunicações ao CISP' })).toContainText('Obra pública sem licença');
     await expect(page.locator('section[aria-label="Filtro das comunicações ao CISP"]')).toHaveCount(0);
   });

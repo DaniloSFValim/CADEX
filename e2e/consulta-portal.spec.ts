@@ -4,7 +4,7 @@ import { licenca } from './apoio/dados';
 
 test('a consulta pública mostra o mapa, sem lista de obras', async ({ page }) => {
   await instalarBackend(page, { licencas: [licenca({ numero: '801/2026' })] });
-  await page.goto('/consulta/mapa');
+  await page.goto('/consulta/obras');
   await expect(page.getByRole('region', { name: 'Mapa das obras licenciadas em Niterói' })).toBeVisible();
   await expect(page.getByText('Lista de obras e serviços')).toHaveCount(0);
   await expect(page.getByRole('region', { name: /Lista das obras/ })).toHaveCount(0);

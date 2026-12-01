@@ -52,9 +52,7 @@ const MENSAGEM_VAZIO: Record<Categoria, string> = {
 /** Consulta pública: obras licenciadas pela SECONSER, no mapa e em lista. */
 /** Modo "tela-cheia": a página do mapa sozinho, com controles e ficha em colunas laterais. */
 export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | 'tela-cheia' } = {}) {
-  // Com ?obra=, o link vindo da licença cai direto no mapa completo, onde a obra é destacada.
-  const [paramsUrl] = useSearchParams();
-  const cheia = tela === 'tela-cheia' || paramsUrl.has('obra');
+  const cheia = tela === 'tela-cheia';
   const [obras, setObras] = useState<ObraPublica[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [foco, setFoco] = useState<string | null>(null);
@@ -271,18 +269,16 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
             )}
             {linkDados}
           </aside>
-          <section aria-label="Mapa" className="relative order-1 h-[70svh] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
-            <div className="absolute inset-0">{mapa}</div>
+          <section aria-label="Mapa" className="relative order-1 flex h-[70svh] min-w-0 flex-1 flex-col lg:h-auto lg:shrink">
+            <div className="relative min-h-0 flex-1">{mapa}</div>
+            {/* A ficha da seleção fica embaixo do mapa, em largura total, para os campos caberem. Sem seleção, não aparece nada. */}
+            {selecionada && (
+              <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
+            )}
+            {!selecionada && intervencaoSel && (
+              <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
+            )}
           </section>
-          {(selecionada || intervencaoSel) && (
-            <aside aria-label="Detalhes da seleção" className="order-3 border-t border-tinta-200 bg-white lg:order-none lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
-              {selecionada ? (
-                <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
-              ) : intervencaoSel ? (
-                <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
-              ) : null}
-            </aside>
-          )}
         </main>
         <Rodape />
       </div>
@@ -297,28 +293,45 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
         <Titulo
           trilha="Consulta pública"
           titulo="Obras licenciadas em Niterói"
-          descricao="Quem executa obras nas vias da cidade, onde e até quando."
+          descricao="Veja no mapa as obras licenciadas nas vias da cidade: quem executa, onde e até quando."
         />
 
         <AbasConsulta />
+
 
         <ErrorNote error={error} />
         {!obras && !error && <Spinner label="Carregando as obras…" />}
 
         {obras && (
-          <section aria-label="Mapa de obras licenciadas" className="mt-8 grid gap-6 rounded-xl border border-tinta-200 bg-white p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8">
+          <div className="mt-6 flex flex-col gap-6">
             <div className="min-w-0">
-              <h2 className="font-display text-xl font-bold text-tinta-900">Mapa de obras licenciadas</h2>
-              <p className="mt-2 max-w-prose text-sm text-tinta-700">
-                Veja no mapa onde estão as obras, quem executa e até quando. Filtre por categoria, veja as comunicações ao CISP e as obras públicas sem licença.
-              </p>
-              {kpis && <div className="mt-6">{kpis}</div>}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-tinta-600">Veja o mapa sem outros painéis sobre ele.</p>
+                <Link to="/consulta/mapa" className={`${linkTexto} text-sm`}>Abrir o mapa em tela cheia</Link>
+              </div>
+              <div className="relative mt-4">
+                {/* Painel: no celular fica acima do mapa; no desktop flutua sobre ele, à esquerda. */}
+                {/* taste-skill-ignore: painel flutuante sobre o mapa */}<div className="lg:absolute lg:left-4 lg:top-4 lg:z-20 lg:flex lg:w-[18rem] lg:flex-col lg:gap-4 lg:rounded-xl lg:border lg:border-tinta-200 lg:bg-white/95 lg:p-4 lg:shadow-md lg:backdrop-blur-sm">
+                  {kpis && <div className="mb-4 mt-6 lg:mb-0 lg:mt-0">{kpis}</div>}
+                  <div className="mb-3">{filtros}</div>
+                </div>
+              </div>
+              {avisoVazio}
+
+              {mapa}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <Legenda />
+                {linkDados}
+              </div>
+              {comunicacoes.length > 0 && (
+                <FiltroComunicacoes ampliado={ampliarComunicacoes} onMudar={setAmpliarComunicacoes}
+                                    visiveis={comunicacoesVisiveis.length} total={comunicacoes.length} />
+              )}
+              <LegendaComunicacoes />
             </div>
-            <Link to="/consulta/mapa"
-                  className="inline-flex items-center justify-center rounded-lg bg-marca-700 px-6 py-3 text-sm font-semibold text-white hover:bg-marca-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700">
-              Abrir o mapa de obras
-            </Link>
-          </section>
+            </div>
+          </div>
         )}
       </main>
       <Rodape />
