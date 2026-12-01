@@ -21,6 +21,10 @@ import { MAPAS_BASE, lerMapaBase, type CamadaBase } from '../lib/mapaBase';
 
 /** Niterói, com folga. */
 const NITEROI: maplibregl.LngLatBoundsLike = [[-43.135, -22.995], [-42.955, -22.865]];
+// Caixa envolvente dos bairros de Niterói (com folga de 0,002°): o mapa não sai dela.
+const LIMITE_CIDADE: maplibregl.LngLatBoundsLike = [[-43.1405, -22.9917], [-42.9411, -22.8523]];
+// Área fora do contorno da cidade: o mapa é coberto por ela, de modo que só o município aparece nítido.
+const RETANGULO_EXTERNO: [number, number][] = [[-43.5, -23.2], [-42.6, -23.2], [-42.6, -22.6], [-43.5, -22.6], [-43.5, -23.2]];
 const ATRIBUICAO = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores do OpenStreetMap</a>';
 
 let protocoloRegistrado = false;
@@ -211,6 +215,8 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           'calor-pontos': { type: 'geojson', data: pontosDeCalor([]) },
           // Limites oficiais dos bairros (desenhados por baixo das obras).
           bairros: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+          // Máscara do que está fora da cidade: o retângulo externo com os contornos dos bairros como buracos.
+          'fora-cidade': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
           // Anel sobre a obra escolhida (o ponto de destaque ao voar até ela). Vazio sem obra escolhida.
           'foco-obra': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
           // Obra sem licença aberta no cartão: trecho destacado e ponto que pulsa.
@@ -224,6 +230,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
         },
         layers: [
           ...base.layers,
+          { id: 'fora-cidade-mascara', type: 'fill', source: 'fora-cidade', paint: { 'fill-color': '#eef2f3', 'fill-opacity': 0.92 } },
           { id: 'bairros-area', type: 'fill', source: 'bairros', paint: { 'fill-color': '#0f766e', 'fill-opacity': 0.035 } },
           { id: 'bairros-linha', type: 'line', source: 'bairros', paint: { 'line-color': '#0f766e', 'line-width': 1, 'line-opacity': 0.5 } },
           { id: 'bairros-escolhido', type: 'fill', source: 'bairros', filter: ['==', ['get', 'nome'], '__nenhum__'], paint: { 'fill-color': '#0f766e', 'fill-opacity': 0.2 } },
@@ -384,10 +391,27 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
         ],
       };
       const m = new maplibregl.Map({
-        container: caixa.current, style, bounds: NITEROI, maxBounds: [[-43.4, -23.2], [-42.7, -22.6]],
+        container: caixa.current, style, bounds: NITEROI, maxBounds: LIMITE_CIDADE,
         attributionControl: { compact: true }, cooperativeGestures: true, locale: MAPA_LOCALE,
       });
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      // Localização: o botão mostra a posição do usuário. Ao abrir, centraliza sozinho, mas só se o
+      // ponto estiver em Niterói; fora da cidade (ou sem permissão) o mapa fica como está.
+      const localizacao = new maplibregl.GeolocateControl({
+        positionOptions: { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+        showUserLocation: true, trackUserLocation: false, showAccuracyCircle: true,
+      });
+      m.addControl(localizacao, 'top-right');
+      m.once('load', () => {
+        if (!vivo || !navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition((p) => {
+          if (!vivo) return;
+          const [[oeste, sul], [leste, norte]] = NITEROI as [[number, number], [number, number]];
+          const { latitude: lat, longitude: lng } = p.coords;
+          if (lng >= oeste && lng <= leste && lat >= sul && lat <= norte) localizacao.trigger();
+        }, () => { /* sem permissão ou sem sinal: o mapa segue na visão padrão */ },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+      });
       // Bloco do mapa-base que falha não impede o uso; só avisa se o estilo nem carregou.
       m.on('error', (e: maplibregl.ErrorEvent) => {
         if (vivo && !m.isStyleLoaded()) setErro(e.error?.message ?? 'Falha ao carregar o mapa.');
@@ -533,6 +557,16 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           const fc = g as unknown as GeoJSON.FeatureCollection;
           bairrosRef.current = fc;
           (m.getSource('bairros') as maplibregl.GeoJSONSource | undefined)?.setData(fc);
+          const buracos: GeoJSON.Position[][] = [];
+          for (const f of fc.features) {
+            const g = f.geometry;
+            if (g.type === 'Polygon') buracos.push(g.coordinates[0]);
+            else if (g.type === 'MultiPolygon') for (const p of g.coordinates) buracos.push(p[0]);
+          }
+          (m.getSource('fora-cidade') as maplibregl.GeoJSONSource | undefined)?.setData({
+            type: 'FeatureCollection',
+            features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [RETANGULO_EXTERNO, ...buracos] } }],
+          });
         }).catch(() => { /* sem os limites, o mapa segue só com as obras */ });
       });
       // Se uma parte do mapa falhou no começo e o mapa carregou depois, o aviso de erro sai.
