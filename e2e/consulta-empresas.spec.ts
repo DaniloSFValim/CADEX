@@ -22,10 +22,13 @@ test('a lista de empresas mostra o que já executou e contratou, e só explica q
 
   // Contratante: a OpUm contratou a obra do cenário.
   const opum = page.locator('li', { hasText: 'Operadora Um S.A.' });
+  // A atuação fica recolhida na lista: abre o bloco antes de conferir os links.
+  await opum.getByText('Atuação nas obras').click();
   await expect(opum).toContainText('Contratou 1 obra');
   await expect(opum.getByRole('link', { name: 'Ver obras contratadas' }))
     .toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
 
+  await terceirizada.getByText('Atuação nas obras').click();
   await terceirizada.getByRole('link', { name: 'Ver obras' }).click();
   await expect(page).toHaveURL(/\/consulta\/obras\/executora\/terceirizada/);
 });
