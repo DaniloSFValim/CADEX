@@ -2,15 +2,17 @@ import { expect, test } from '@playwright/test';
 import { instalarBackend } from './apoio/backend';
 import { licenca } from './apoio/dados';
 
-test('a lista de empresas mostra o que já executou e contratou, e só explica quem está impedida', async ({ page }) => {
+test('a lista mostra tipo e situação; a ficha da empresa mostra o que já executou e contratou', async ({ page }) => {
   await instalarBackend(page, { licencas: [licenca({ contratante_id: 'op1' })] });
   await page.goto('/consulta');
 
+  // Na lista: tipo numa coluna própria; sem repetir a atuação (ela fica na ficha).
   const terceirizada = page.locator('li', { hasText: 'Terceirizada Alfa Ltda.' });
-  await expect(terceirizada).toContainText('Executou 1 obra');
+  await expect(terceirizada).toContainText('Terceirizada');
+  await expect(terceirizada).not.toContainText('Executou');
   await expect(terceirizada).not.toContainText('Sem validade em curso');
 
-  // Empresa inapta: inscrita, mas sem poder atuar agora.
+  // Empresa inapta: a lista mostra o impedimento, que é informação de risco.
   const inapta = page.locator('li', { hasText: 'Operadora Inapta S.A.' });
   await expect(inapta).toContainText('Inscrita para: Telecomunicações');
   await expect(inapta).toContainText('Não pode atuar agora');
@@ -20,15 +22,19 @@ test('a lista de empresas mostra o que já executou e contratou, e só explica q
   await expect(page.locator('li', { hasText: 'Operadora Dois S.A.' })).not.toContainText('regularidade junto à Anatel');
   await expect(page.getByText('Nenhuma obra licenciada no CADEX como executora')).toHaveCount(0);
 
-  // Contratante: a OpUm contratou a obra do cenário.
-  const opum = page.locator('li', { hasText: 'Operadora Um S.A.' });
-  // A atuação fica recolhida na lista: abre o bloco antes de conferir os links.
-  await opum.getByText('Atuação nas obras').click();
-  await expect(opum).toContainText('Contratou 1 obra');
-  await expect(opum.getByRole('link', { name: 'Ver obras contratadas' }))
-    .toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
-
-  await terceirizada.getByText('Atuação nas obras').click();
-  await terceirizada.getByRole('link', { name: 'Ver obras' }).click();
+  // Ficha da terceirizada: a atuação aparece lá, com o link para as obras.
+  await terceirizada.getByRole('link', { name: 'Ver ficha da empresa' }).click();
+  await expect(page).toHaveURL(/\/consulta\/empresa\//);
+  await expect(page.getByText('Executou 1 obra')).toBeVisible();
+  await page.getByRole('link', { name: 'Ver obras' }).click();
   await expect(page).toHaveURL(/\/consulta\/obras\/executora\/terceirizada/);
+});
+
+test('a ficha da contratante mostra as obras que contratou', async ({ page }) => {
+  await instalarBackend(page, { licencas: [licenca({ contratante_id: 'op1' })] });
+  await page.goto('/consulta');
+  await page.locator('li', { hasText: 'Operadora Um S.A.' }).getByRole('link', { name: 'Ver ficha da empresa' }).click();
+  await expect(page.getByText('Contratou 1 obra')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver obras contratadas' }))
+    .toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
 });
