@@ -66,7 +66,7 @@ test.describe('exclusão de licenças', () => {
     await page.goto('/dashboard');
     await expect(page.locator('section[aria-label="Indicadores"] button, section[aria-label="Indicadores"] > div > div').filter({ hasText: 'Licenças registradas' }).first())
       .toHaveText(/Licenças registradas\s*1/);
-    await page.goto('/consulta/obras');
+    await page.goto('/consulta/mapa');
     await expect(page.locator('[data-trechos]')).toHaveAttribute('data-trechos', '1');
   });
 
