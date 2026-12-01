@@ -2,7 +2,7 @@
 -- Responsável técnico na ficha pública da empresa (LGPD: minimização).
 -- Expõe só nome, conselho, número do registro e UF. CPF, telefone, e-mail,
 -- ART/RRT e demais dados ficam de fora. Só responsáveis ativos, e só de
--- empresas inscritas na consulta pública (mesmo critério da consulta).
+-- empresas habilitadas, com o mesmo critério da consulta_publica.
 -- NÃO aplicada em produção: aguarda autorização.
 -- =====================================================================
 
