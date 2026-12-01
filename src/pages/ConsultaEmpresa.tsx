@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { ErrorNote, Spinner, Titulo, linkTexto } from '../components/ui';
@@ -21,6 +22,13 @@ export default function ConsultaEmpresa() {
   const { codigo = '' } = useParams();
   const [linhas, setLinhas] = useState<LinhaPublica[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [responsaveis, setResponsaveis] = useState<{ nome: string; conselho: string; registro_numero: string; registro_uf: string | null }[]>([]);
+  useEffect(() => {
+    if (!codigo) return;
+    // Só nome, conselho e registro. Se falhar, a ficha segue sem a seção.
+    void supabase.rpc('responsaveis_tecnicos_publicos', { p_codigo_cadex: codigo })
+      .then(({ data, error: erro }) => setResponsaveis(erro ? [] : (data as typeof responsaveis) ?? []));
+  }, [codigo]);
   const [atuacao, setAtuacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
   const [contratacao, setContratacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
 
@@ -64,10 +72,7 @@ export default function ConsultaEmpresa() {
                   <img src={urlLogo(l.logo_arquivo)} alt="" className="h-14 w-14 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-1" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <span className="inline-flex items-center rounded-full bg-tinta-900 px-3 py-1 text-sm font-bold text-white">
-                    {SITUACAO_LABEL[l.situacao]}
-                  </span>
-                  <p className="mt-2 text-sm text-tinta-700">{TIPO_LABEL[l.tipo]} · {l.setores.map((s) => SETOR_LABEL[s]).join(', ') || 'Sem setor informado'}</p>
+                  <p className="text-sm text-tinta-700">{TIPO_LABEL[l.tipo]} · {l.setores.map((s) => SETOR_LABEL[s]).join(', ') || 'Sem setor informado'}</p>
                 </div>
               </div>
 
@@ -77,6 +82,7 @@ export default function ConsultaEmpresa() {
               </div>
 
               <dl className="grid gap-x-8 gap-y-4 border-t border-tinta-100 p-5 text-sm sm:grid-cols-2">
+                <div><dt className="text-tinta-500">Situação</dt><dd className="font-semibold text-tinta-900">{SITUACAO_LABEL[l.situacao]}</dd></div>
                 <div><dt className="text-tinta-500">Código CADEX</dt><dd className="tabular font-semibold text-tinta-900">{l.codigo_cadex}</dd></div>
                 <div><dt className="text-tinta-500">CNPJ</dt><dd className="tabular text-tinta-900">{formatCnpj(l.cnpj)}</dd></div>
                 <div><dt className="text-tinta-500">Válida até</dt><dd className={`tabular ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-900'}`}>{l.validade_ate ? dataBR(l.validade_ate) : 'Não informada'}</dd></div>
@@ -85,6 +91,19 @@ export default function ConsultaEmpresa() {
                   <div className="sm:col-span-2"><dt className="text-tinta-500">Ligada a</dt><dd className="text-tinta-900">{listaComE(l.contratantes)}</dd></div>
                 )}
               </dl>
+
+              {responsaveis.length > 0 && (
+                <div className="border-t border-tinta-100 p-5 text-sm text-tinta-800">
+                  <p className="font-semibold text-tinta-900">Responsável técnico</p>
+                  <ul className="mt-2 space-y-1">
+                    {responsaveis.map((r) => (
+                      <li key={`${r.conselho}-${r.registro_numero}-${r.nome}`}>
+                        {r.nome} · {r.conselho} {r.registro_numero}{r.registro_uf ? `/${r.registro_uf.trim()}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {(atua?.total || contrata?.total) ? (
                 <div className="border-t border-tinta-100 p-5 text-sm text-tinta-800">
