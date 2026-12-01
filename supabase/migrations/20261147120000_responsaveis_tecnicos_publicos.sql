@@ -15,6 +15,10 @@ set search_path = public as $$
     join public.empresas e on e.id = rt.empresa_id
    where e.codigo_cadex = p_codigo_cadex
      and rt.ativo
+     -- Mesmo critério da consulta_publica: empresa ativa, fora de teste, habilitada hoje.
+     and e.ativa
+     and not e.teste
+     and public.situacao_efetiva(e.situacao, e.validade_ate) in ('deferida', 'apta')
    order by rt.nome;
 $$;
 
