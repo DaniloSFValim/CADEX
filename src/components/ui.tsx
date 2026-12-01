@@ -111,12 +111,12 @@ export const tabela = {
 };
 
 /** Indicador no desenho do NETRANK: fio escuro no topo, rótulo, número grande e detalhe. */
-export function Kpi({ rotulo, valor, detalhe, tom }: {
-  rotulo: string; valor: ReactNode; detalhe?: ReactNode; tom?: 'alta' | 'baixa' | 'atencao';
+export function Kpi({ rotulo, valor, detalhe, tom, semRegua = false }: {
+  rotulo: string; valor: ReactNode; detalhe?: ReactNode; tom?: 'alta' | 'baixa' | 'atencao'; semRegua?: boolean;
 }) {
   const cor = tom ? { alta: 'text-alta', baixa: 'text-baixa', atencao: 'text-atencao' }[tom] : 'text-tinta-900';
   return (
-    <div className="border-t-2 border-tinta-900 pt-3">
+    <div className={semRegua ? 'pt-1' : 'border-t-2 border-tinta-900 pt-3'}>
       <div className="text-sm font-medium text-tinta-600">{rotulo}</div>
       <div className={`tabular mt-1 text-3xl font-semibold tracking-[-0.02em] ${cor}`}>{valor}</div>
       {detalhe && <div className="mt-1 text-sm text-tinta-400">{detalhe}</div>}

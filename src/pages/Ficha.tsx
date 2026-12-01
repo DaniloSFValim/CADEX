@@ -213,7 +213,7 @@ function Grade({ itens }: { itens: readonly (readonly [string, string | null | u
       {itens.map(([k, v]) => (
         <div key={k}>
           <dt className="text-xs text-tinta-500">{k}</dt>
-          <dd>{v || '—'}</dd>
+          <dd>{v || <span className="text-tinta-500">Não informado</span>}</dd>
         </div>
       ))}
     </dl>
