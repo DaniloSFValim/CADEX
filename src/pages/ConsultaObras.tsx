@@ -272,15 +272,15 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
           <section aria-label="Mapa" className="relative order-1 h-[70svh] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
             <div className="absolute inset-0">{mapa}</div>
           </section>
-          <aside aria-label="Detalhes da seleção" className="order-3 border-t border-tinta-200 bg-white lg:order-none lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
-            {selecionada ? (
-              <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
-            ) : intervencaoSel ? (
-              <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
-            ) : (
-              <p className="p-5 text-sm text-tinta-600">Selecione uma obra no mapa para ver a executora, o período e a licença.</p>
-            )}
-          </aside>
+          {(selecionada || intervencaoSel) && (
+            <aside aria-label="Detalhes da seleção" className="order-3 border-t border-tinta-200 bg-white lg:order-none lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
+              {selecionada ? (
+                <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
+              ) : intervencaoSel ? (
+                <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
+              ) : null}
+            </aside>
+          )}
         </main>
         <Rodape />
       </div>
