@@ -3,6 +3,9 @@
 @page { size: A4; margin: 15mm; }
 
 @theme {
+  /* Raios por papel: controles (botões, campos) ficam em rounded-sm; superfícies de dados usam o token abaixo. */
+  --radius-superficie: 0.5rem;
+
   --font-sans:
     'Public Sans Variable', Public Sans, ui-sans-serif, system-ui, Segoe UI,
     Roboto, Helvetica, Arial, sans-serif;
@@ -82,7 +85,7 @@
 
 @utility cartao {
   /* Superfície de dados: fundo branco e uma linha fina, sem sombra. */
-  @apply rounded-xl border border-tinta-200 bg-white;
+  @apply rounded-superficie border border-tinta-200 bg-white;
 }
 
 @utility tabular {
