@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AbasConsulta } from '../components/AbasConsulta';
 import FichaObra, { type DetalheObra } from '../components/FichaObra';
 import FichaIntervencao from '../components/FichaIntervencao';
@@ -8,6 +8,7 @@ import { Rodape } from '../components/Rodape';
 import { ErrorNote, Spinner, Titulo, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
+import { carregarBairrosGeo, chaveBairro } from '../lib/bairros';
 import { DIAS_JANELA, buscarComunicacoesPublicas, filtrarComunicacoes, hojeNiteroi, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { buscarIntervencoesPublicas, filtrarIntervencoes, type IntervencaoPublica } from '../lib/intervencoesPublicas';
 import { ORIGEM_LABEL, TIPO_INTERVENCAO_LABEL, origemPublica } from '../lib/licencas';
@@ -69,6 +70,11 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
   // Categoria inicial vinda do atalho da entrada (?categoria=...). Valor desconhecido cai em "todas".
   const [categoria, setCategoria] = useState<Categoria>('todas');
   // Atalho da entrada: a categoria acompanha o ?categoria= mesmo quando a página já estava aberta.
+  // Busca por bairro: ?bairro=CHAVE destaca o contorno e enquadra no mapa.
+  useEffect(() => {
+    const b = paramsUrl.get('bairro');
+    if (b) setBairro(b);
+  }, [paramsUrl]);
   useEffect(() => {
     const valor = paramsUrl.get('categoria');
     if (CATEGORIAS.some((c) => c.valor === valor)) { setCategoria(valor as Categoria); setSituacaoFiltro('todas'); }
@@ -120,6 +126,18 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
     finally { setBaixando(false); }
   }
 
+  const [nomesBairros, setNomesBairros] = useState<string[]>([]);
+  useEffect(() => {
+    carregarBairrosGeo()
+      .then((g) => setNomesBairros(((g as unknown as GeoJSON.FeatureCollection).features ?? []).map((f) => String(f.properties?.nome ?? '')).filter(Boolean)))
+      .catch(() => setNomesBairros([]));
+  }, []);
+  const [buscaTexto, setBuscaTexto] = useState('');
+  const [buscaMensagem, setBuscaMensagem] = useState('');
+  const [proximas, setProximas] = useState<{ obra: ObraPublica; km: number }[] | null>(null);
+  const [localizando, setLocalizando] = useState(false);
+  const [erroLocal, setErroLocal] = useState('');
+  const navegar = useNavigate();
   const todas = useMemo(() => obras ?? [], [obras]);
   const listadas = useMemo(() => todas.filter((o) => SITUACOES_NO_MAPA.includes(o.situacao)), [todas]);
   const selecionada = useMemo(() => (obras ?? []).find((o) => o.codigo === foco) ?? null, [obras, foco]);
@@ -255,6 +273,49 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
     </p>
   );
 
+  function buscar(e: React.FormEvent) {
+    e.preventDefault();
+    const termo = buscaTexto.trim();
+    if (!termo) return;
+    const chave = chaveBairro(termo);
+    const bairroExato = nomesBairros.find((n) => chaveBairro(n) === chave);
+    if (bairroExato) { setBuscaMensagem(''); navegar(`/consulta/mapa?bairro=${chaveBairro(bairroExato)}`); return; }
+    const termoBaixo = termo.toLowerCase();
+    const obra = listadas.find((o) => (o.trechos[0]?.logradouro ?? '').toLowerCase().includes(termoBaixo));
+    if (obra) { setBuscaMensagem(''); navegar(`/consulta/mapa?obra=${encodeURIComponent(obra.codigo)}`); return; }
+    setBuscaMensagem('Não encontramos esse bairro ou rua. Tente o nome do bairro ou parte do nome da rua.');
+  }
+
+  function localizar() {
+    setErroLocal('');
+    if (!navigator.geolocation) { setErroLocal('Seu navegador não informa a localização.'); return; }
+    setLocalizando(true);
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      const dist = (lon: number, la: number) => {
+        const R = 6371; const toRad = (x: number) => (x * Math.PI) / 180;
+        const dLat = toRad(la - lat); const dLon = toRad(lon - lng);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(la)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(a));
+      };
+      const lista = listadas
+        .filter((o) => o.trechos[0]?.inicio)
+        .map((o) => ({ obra: o, km: dist(o.trechos[0].inicio[0], o.trechos[0].inicio[1]) }))
+        .sort((x, y) => x.km - y.km)
+        .slice(0, 5);
+      setProximas(lista);
+      setLocalizando(false);
+    }, () => {
+      setErroLocal('Não foi possível obter sua localização. Você pode buscar pelo bairro ou pela rua.');
+      setLocalizando(false);
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }
+
+  const ultimaComunicacao = useMemo(
+    () => comunicacoes.reduce<string | null>((m, c) => (c.comunicado_em && (!m || c.comunicado_em > m) ? c.comunicado_em : m), null),
+    [comunicacoes],
+  );
+
   if (cheia) {
     // Tela cheia: controles à esquerda, mapa ao centro e a ficha da obra selecionada à direita.
     return (
@@ -311,6 +372,47 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
 
         {obras && (
           <div className="mt-8 flex flex-col gap-10">
+            {/* Encontre: busca por bairro ou rua e as obras perto de você. */}
+            <section aria-labelledby="encontre-titulo" className="flex flex-col gap-4 rounded-xl border border-tinta-200 bg-white p-6">
+              <h2 id="encontre-titulo" className="font-display text-xl font-bold text-tinta-900">Encontre obras na sua região</h2>
+              <form onSubmit={buscar} role="search" className="flex flex-col gap-3 sm:flex-row">
+                <label htmlFor="busca-bairro" className="sr-only">Bairro ou rua</label>
+                <input id="busca-bairro" list="bairros-lista" value={buscaTexto} onChange={(e) => setBuscaTexto(e.target.value)}
+                       placeholder="Digite o bairro ou a rua" className="min-w-0 flex-1 rounded-lg border border-tinta-300 bg-white px-4 py-2.5 text-sm text-tinta-900" />
+                <datalist id="bairros-lista">
+                  {nomesBairros.map((n) => <option key={n} value={n} />)}
+                </datalist>
+                <button type="submit" className="rounded-lg bg-marca-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-marca-800">Buscar no mapa</button>
+              </form>
+              {buscaMensagem && <p role="status" className="text-sm text-baixa">{buscaMensagem}</p>}
+              <div className="flex flex-col gap-3 border-t border-tinta-100 pt-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={localizar} disabled={localizando}
+                          className="rounded-lg border border-tinta-300 bg-white px-4 py-2 text-sm font-semibold text-tinta-800 hover:border-tinta-500 disabled:opacity-60">
+                    {localizando ? 'Localizando…' : 'Perto de você: usar minha localização'}
+                  </button>
+                  {erroLocal && <p role="status" className="text-sm text-baixa">{erroLocal}</p>}
+                </div>
+                {proximas && (
+                  proximas.length === 0 ? (
+                    <p className="text-sm text-tinta-600">Nenhuma obra licenciada com localização informada.</p>
+                  ) : (
+                    <ul className="grid gap-2 md:grid-cols-2">
+                      {proximas.map(({ obra, km }) => (
+                        <li key={obra.codigo} className="flex items-center justify-between gap-3 rounded-lg bg-tinta-50 p-3 text-sm">
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-tinta-900">{obra.trechos[0]?.logradouro ?? 'Local não informado'}</span>
+                            <span className="text-tinta-600">a {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`} · {SITUACAO_PUBLICA_LABEL[obra.situacao]}</span>
+                          </span>
+                          <Link to={`/consulta/mapa?obra=${encodeURIComponent(obra.codigo)}`} className={`${linkTexto} shrink-0`}>Ver no mapa</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                )}
+              </div>
+            </section>
+
             <nav aria-label="Atalhos do mapa" className="flex flex-wrap gap-2">
               {CATEGORIAS.map((c) => (
                 <Link key={c.valor} to={c.valor === 'todas' ? '/consulta/mapa' : `/consulta/mapa?categoria=${c.valor}`}
@@ -324,7 +426,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
             <section aria-labelledby="agora-titulo" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 id="agora-titulo" className="font-display text-xl font-bold text-tinta-900">Agora na cidade</h2>
-                <p className="text-sm text-tinta-600">Números de hoje, em Niterói.</p>
+                <p className="text-sm text-tinta-600">{ultimaComunicacao ? `Última comunicação publicada em ${dataBR(ultimaComunicacao.slice(0, 10))}.` : 'Números de hoje, em Niterói.'}</p>
               </div>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
@@ -379,7 +481,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
             {/* Panorama de longo prazo (contagens do banco). */}
             {estat && (
               <section aria-labelledby="panorama-titulo" className="flex flex-col gap-4">
-                <h2 id="panorama-titulo" className="font-display text-xl font-bold text-tinta-900">Panorama</h2>
+                <h2 id="panorama-titulo" className="font-display text-xl font-bold text-tinta-900">Números da cidade</h2>
                 <dl className="grid gap-4 sm:grid-cols-3">
                   {[
                     { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
@@ -419,11 +521,11 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
             {/* Dados abertos e a regra de privacidade, lado a lado. */}
             <section aria-labelledby="dados-titulo" className="grid gap-6 md:grid-cols-2">
               <div className="flex flex-col gap-3 rounded-xl border border-tinta-200 bg-white p-6">
-                <h2 id="dados-titulo" className="font-display text-lg font-bold text-tinta-900">Dados abertos</h2>
+                <h2 id="dados-titulo" className="font-display text-lg font-bold text-tinta-900">Baixe os dados</h2>
                 <p className="text-sm text-tinta-700">Baixe todas as obras licenciadas em formato GeoJSON, para uso livre.</p>
                 <p className="text-sm">
                   <button type="button" className={linkTexto} disabled={baixando} onClick={() => void baixarGeojson()}>
-                    {baixando ? 'Preparando…' : 'Baixar as obras (GeoJSON)'}
+                    {baixando ? 'Preparando…' : 'Baixar as obras licenciadas (GeoJSON)'}
                   </button>
                 </p>
               </div>
