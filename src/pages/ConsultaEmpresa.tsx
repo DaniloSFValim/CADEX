@@ -135,13 +135,9 @@ export default function ConsultaEmpresa() {
               )}
 
               <dl className="grid gap-x-8 gap-y-4 border-t border-tinta-100 p-5 text-sm sm:grid-cols-2">
-                <div><dt className="text-tinta-500">Situação</dt><dd className="font-semibold text-tinta-900">{emCaixaNormal(SITUACAO_LABEL[l.situacao])}</dd></div>
                 {representante && <div><dt className="text-tinta-500">Representante legal</dt><dd className="text-tinta-900">{caixaNome(representante)}</dd></div>}
                 <div><dt className="text-tinta-500">Código CADEX</dt><dd className="tabular font-semibold text-tinta-900">{l.codigo_cadex}</dd></div>
                 <div><dt className="text-tinta-500">CNPJ</dt><dd className="tabular text-tinta-900">{formatCnpj(l.cnpj)}</dd></div>
-                {l.validade_ate && (
-                  <div><dt className="text-tinta-500">Válida até</dt><dd className={`tabular ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-900'}`}>{dataBR(l.validade_ate)}</dd></div>
-                )}
                 {inscricao?.processo_numero && (
                   <div><dt className="text-tinta-500">Processo de inscrição</dt><dd className="tabular text-tinta-900">{inscricao.processo_numero}{inscricao.data_requerimento ? `, requerido em ${dataBR(inscricao.data_requerimento)}` : ''}</dd></div>
                 )}
