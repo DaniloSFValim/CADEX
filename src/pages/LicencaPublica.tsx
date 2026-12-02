@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
-import { ErrorNote, Spinner, linkTexto } from '../components/ui';
+import { ErrorNote, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { SETOR_LABEL, consultaPublica, oQueAEmpresaFaz, type LinhaPublica } from '../lib/empresas';
 import { chaveNome, nomeNoMapa } from '../lib/obras';
@@ -58,7 +58,16 @@ export default function LicencaPublica() {
         </p>
         <ErrorNote error={error} />
         {d && <h1 className="sr-only">Licença nº {d.numero}</h1>}
-        {d === undefined && !error && <Spinner label="Consultando a licença…" />}
+        {d === undefined && !error && (
+          <div aria-busy="true" aria-label="Consultando a licença" className="mt-4 motion-safe:animate-pulse">
+            <div className="rounded-2xl border border-tinta-200 bg-white p-5 sm:p-6">
+              <div className="h-3 w-1/3 rounded-sm bg-tinta-200" />
+              <div className="mt-4 h-7 w-2/3 rounded-sm bg-tinta-200" />
+              <div className="mt-3 h-4 w-1/2 rounded-sm bg-tinta-200" />
+            </div>
+            <div className="mt-4 h-24 rounded-2xl bg-tinta-200/60" />
+          </div>
+        )}
         {d === null && (
           <div className="mt-4 rounded-2xl border border-baixa bg-baixa/6 p-5 sm:p-6">
             <h1 className="font-display text-2xl font-bold text-baixa">Licença não encontrada</h1>
