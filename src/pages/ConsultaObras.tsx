@@ -434,7 +434,11 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
               </ul>
               {estat && (
                 <p className="text-sm text-tinta-600">
-                  {estat.autorizadas_12m} licenças nos últimos 12 meses · {estat.concluidas_5a} obras concluídas nos últimos 5 anos · {estat.executoras} {estat.executoras === 1 ? 'empresa executora' : 'empresas executoras'}
+                  <span>Licenças autorizadas nos últimos 12 meses: <strong className="tabular font-semibold text-tinta-900">{estat.autorizadas_12m}</strong></span>
+                  <span className="mx-2 text-tinta-400">·</span>
+                  <span>Obras concluídas nos últimos 5 anos: <strong className="tabular font-semibold text-tinta-900">{estat.concluidas_5a}</strong></span>
+                  <span className="mx-2 text-tinta-400">·</span>
+                  <span>{estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras'}: <strong className="tabular font-semibold text-tinta-900">{estat.executoras}</strong></span>
                 </p>
               )}
             </section>
