@@ -46,7 +46,6 @@ export default function Consulta() {
           || (qDig.length >= 3 && l.cnpj.includes(qDig))));
   }, [linhas, busca, situacao, setor]);
 
-  const temLogo = filtradas.some((l) => l.logo_arquivo);
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -91,9 +90,9 @@ export default function Consulta() {
         <section className="mt-8" aria-live="polite">
           <ErrorNote error={error} />
           {!linhas && !error && (
-            <div aria-busy="true" aria-label="Carregando empresas" className="divide-y divide-tinta-200 rounded-xl border border-tinta-200 bg-white motion-safe:animate-pulse">
-              {[0, 1, 2, 3].map((k) => <div key={k} className="h-24 bg-tinta-50" />)}
-            </div>
+            <ul aria-busy="true" aria-label="Carregando empresas" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 motion-safe:animate-pulse">
+              {[0, 1, 2, 3, 4, 5].map((k) => <li key={k} className="h-44 rounded-superficie bg-tinta-200/60" />)}
+            </ul>
           )}
           {/* Sem filtro, a linha não aparece. */}
           {linhas && filtradas.length !== linhas.length && (
@@ -110,47 +109,38 @@ export default function Consulta() {
           )}
 
           {filtradas.length > 0 && (
-            <ul className="divide-y divide-tinta-200 border-y border-tinta-200"> {/* taste-skill-ignore: lista tabular de empresas */}
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filtradas.map((l) => (
-                <li key={l.codigo_cadex}
-                    className="grid gap-x-6 gap-y-2 py-5 lg:grid-cols-[170px_minmax(0,1fr)_160px_200px]">
-                  <div>
+                <li key={l.codigo_cadex} className="flex flex-col rounded-superficie border border-tinta-200 bg-white p-5">
+                  <div className="flex items-start justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-tinta-800">
                       <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${PONTO_SITUACAO[l.situacao]}`} />
                       {SITUACAO_LABEL[l.situacao]}
                     </span>
-                    {l.validade_ate && (
-                      <div className={`tabular mt-1.5 text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>
-                        Válida até {dataBR(l.validade_ate)}
-                      </div>
+                    {l.logo_arquivo && (
+                      <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy"
+                           className="h-10 w-10 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
                     )}
                   </div>
-
-                  <div className="flex min-w-0 gap-3">
-                    {temLogo && (l.logo_arquivo
-                      ? <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy"
-                             className="h-10 w-10 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
-                      : <span className="h-10 w-10 flex-none" aria-hidden />)}
-                    <div className="min-w-0">
-                      <div className="font-semibold text-tinta-900">{caixaNome(l.razao_social)}</div>
-                      {l.nome_fantasia && <div className="text-sm text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
-                      {!SITUACOES_HABILITADAS.includes(l.situacao) && (
-                        <p className="mt-1 text-sm text-baixa">{oQueAEmpresaFaz(l)}</p>
-                      )}
+                  {l.validade_ate && (
+                    <div className={`tabular mt-1.5 text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>
+                      Válida até {dataBR(l.validade_ate)}
                     </div>
-                  </div>
+                  )}
 
-                  {/* Tipo da empresa numa coluna própria. As obras ficam na ficha da empresa. */}
-                  <div className="text-sm font-medium text-tinta-700">{TIPO_LABEL[l.tipo]}</div>
+                  <h3 className="mt-4 text-base font-semibold leading-snug text-tinta-900 text-pretty">{caixaNome(l.razao_social)}</h3>
+                  {l.nome_fantasia && <div className="text-sm text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
+                  <div className="mt-2 text-sm font-medium text-tinta-700">{TIPO_LABEL[l.tipo]}</div>
+                  {!SITUACOES_HABILITADAS.includes(l.situacao) && (
+                    <p className="mt-2 text-sm text-baixa">{oQueAEmpresaFaz(l)}</p>
+                  )}
 
-                  <div>
-                    <dl className="tabular text-sm">
-                      <dt className="sr-only">Código CADEX</dt>
-                      <dd className="font-semibold text-tinta-800">{l.codigo_cadex}</dd>
-                      <dt className="sr-only">CNPJ</dt>
-                      <dd className="text-tinta-600">{formatCnpj(l.cnpj)}</dd>
+                  <div className="mt-auto pt-4">
+                    <dl className="tabular flex gap-4 text-xs text-tinta-600">
+                      <div><dt className="sr-only">Código CADEX</dt><dd className="font-semibold text-tinta-800">{l.codigo_cadex}</dd></div>
+                      <div><dt className="sr-only">CNPJ</dt><dd>{formatCnpj(l.cnpj)}</dd></div>
                     </dl>
-                    <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-2 inline-block text-sm`}>Ver ficha da empresa</Link>
+                    <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-3 inline-block text-sm`}>Ver ficha da empresa</Link>
                   </div>
                 </li>
               ))}
