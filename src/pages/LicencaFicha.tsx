@@ -213,7 +213,7 @@ export default function LicencaFicha() {
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="mt-6 break-inside-avoid">
-      <h3 className="mb-2 border-b border-tinta-100 pb-1 text-xs font-semibold uppercase tracking-wide text-tinta-500">{titulo}</h3>
+      <h3 className="mb-2 border-b border-tinta-100 pb-1 text-sm font-semibold text-tinta-600">{titulo}</h3>
       {children}
     </section>
   );

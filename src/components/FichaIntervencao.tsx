@@ -71,7 +71,7 @@ export default function FichaIntervencao({ dados, onFechar, lateral = false }: {
       style={{ borderColor: cor }}
     >
       <div className="flex items-center justify-between gap-3 px-3 py-1.5 text-white" style={{ background: cor }}>
-        <span className="text-[11px] font-extrabold uppercase tracking-wide">{dados.rotulo}</span>
+        <span className="text-xs font-bold">{dados.rotulo}</span>
         <button type="button" onClick={onFechar} className="rounded px-2 py-0.5 text-xs font-bold text-white/90 hover:bg-white/20">
           Fechar
         </button>
@@ -79,7 +79,7 @@ export default function FichaIntervencao({ dados, onFechar, lateral = false }: {
       <div className="flex flex-col md:flex-row">
         {visiveis.length > 0 && (
           <section className="shrink-0 border-b border-tinta-200 bg-tinta-50 p-2 md:w-40 md:border-b-0 md:border-r" aria-label="Galeria de fotos da obra">
-            <div className="mb-1 text-[10px] font-semibold uppercase text-tinta-600">Fotos ({visiveis.length})</div>
+            <div className="mb-1 text-xs font-semibold text-tinta-600">Fotos ({visiveis.length})</div>
             <div className="grid grid-cols-4 gap-1 md:grid-cols-3">
               {visiveis.map((url) => (
                 <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded bg-tinta-100">
@@ -94,7 +94,7 @@ export default function FichaIntervencao({ dados, onFechar, lateral = false }: {
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-1.5 p-3 lg:grid-cols-4">
           {linhas.map(([rotulo, valor]) => (
             <div key={rotulo} className={rotulo === 'Serviço' || rotulo === 'Descrição' || rotulo === 'Local' ? 'col-span-2 lg:col-span-4' : ''}>
-              <dt className="text-[10px] font-semibold uppercase text-tinta-500">{rotulo}</dt>
+              <dt className="text-xs font-semibold text-tinta-500">{rotulo}</dt>
               <dd className="leading-snug text-tinta-900 [overflow-wrap:anywhere]">{valor}</dd>
             </div>
           ))}
