@@ -91,7 +91,7 @@ export default function AdminAuditoria() {
       <ErrorNote error={erro} />
       {!eventos && <Spinner />}
       {eventos && eventos.length === 0 && !erro && (
-        <div className="cartao"><Empty>{filtrando ? 'Nenhum evento com estes filtros.' : 'Nenhum evento registrado ainda.'}</Empty></div>
+        <Empty>{filtrando ? 'Nenhum evento com estes filtros.' : 'Nenhum evento registrado ainda.'}</Empty>
       )}
 
       {eventos && eventos.length > 0 && (

@@ -120,7 +120,7 @@ export default function Painel({ aba = 'visao' }: { aba?: 'visao' | 'registros' 
   if (dados.licencas.length === 0) {
     return (
       <>{Cabeca}
-        <div className="cartao"><Empty>Nenhuma licença registrada ainda. O painel passa a mostrar os números assim que houver licenças no CADEX.</Empty></div>
+        <Empty>Nenhuma licença registrada ainda. O painel passa a mostrar os números assim que houver licenças no CADEX.</Empty>
       </>
     );
   }

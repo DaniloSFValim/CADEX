@@ -102,13 +102,11 @@ export default function Consulta() {
             </p>
           )}
           {linhas && filtradas.length === 0 && (
-            <div className="cartao">
-              <Empty>
-                {linhas.length === 0
-                  ? 'Nenhuma empresa inscrita até o momento.'
-                  : 'Nenhuma empresa corresponde à busca. Confira o CNPJ ou o código CADEX.'}
-              </Empty>
-            </div>
+            <Empty>
+              {linhas.length === 0
+                ? 'Nenhuma empresa inscrita até o momento.'
+                : 'Nenhuma empresa corresponde à busca. Confira o CNPJ ou o código CADEX.'}
+            </Empty>
           )}
 
           {filtradas.length > 0 && (
