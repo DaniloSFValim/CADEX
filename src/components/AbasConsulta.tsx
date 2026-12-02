@@ -10,7 +10,7 @@ export function AbasConsulta() {
     <nav className="mt-5" aria-label="Consulta pública">
       <ul className="inline-flex w-full gap-1 rounded-lg bg-tinta-200/70 p-1 sm:w-auto">
         <li className="flex flex-1 sm:flex-none"><NavLink to="/consulta" end className={aba}>Empresas</NavLink></li>
-        <li className="flex flex-1 sm:flex-none"><NavLink to="/consulta/obras" className={aba}>Obras licenciadas</NavLink></li>
+        <li className="flex flex-1 sm:flex-none"><NavLink to="/consulta/obras" className={aba}>Obras</NavLink></li>
       </ul>
     </nav>
   );
