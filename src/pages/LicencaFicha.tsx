@@ -114,7 +114,7 @@ export default function LicencaFicha() {
         </p>
       )}
 
-      <article id="ficha-impressa" className="rounded-xl border border-tinta-200 bg-white p-8 text-sm text-tinta-900 shadow-xs print:border-0 print:shadow-none">
+      <article id="ficha-impressa" className="rounded-xl border border-tinta-200 bg-white p-8 text-sm text-tinta-900 print:border-0">
         <header className="border-b border-tinta-200 pb-4">
           <div className="text-center">
             <p className="text-sm font-bold text-tinta-900">PREFEITURA MUNICIPAL DE NITERÓI</p>

@@ -159,7 +159,7 @@ function DossieEmpresa({ empresa }: { empresa: Empresa }) {
       <div className="mb-3 text-sm text-tinta-400">
         <Link to="/empresas" className="hover:text-marca-700 hover:underline">Empresas</Link> / {empresa.codigo_cadex}
       </div>
-      <section className="overflow-hidden rounded-2xl bg-marca-900 text-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl bg-marca-900 text-white">
         <div className="flex flex-wrap items-start gap-5 p-6">
           {empresa.logo_arquivo ? (
             <img src={urlLogo(empresa.logo_arquivo)} alt=""
