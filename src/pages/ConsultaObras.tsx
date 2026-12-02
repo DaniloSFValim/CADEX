@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AbasConsulta } from '../components/AbasConsulta';
 import FichaObra, { type DetalheObra } from '../components/FichaObra';
-import FichaIntervencao from '../components/FichaIntervencao';
+import FichaIntervencao, { COR_OBRA_PUBLICA } from '../components/FichaIntervencao';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { ErrorNote, Titulo, linkTexto } from '../components/ui';
@@ -147,6 +147,43 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
   const comunicacoesManutencao = useMemo(() => comunicacoesVisiveis.filter((c) => c.tipo === 'programado'), [comunicacoesVisiveis]);
   // Obras públicas sem licença: as que cadastramos por conta própria. As de empresa sem licença não entram no público.
   const obrasPublicasSemLicenca = useMemo(() => intervencoesVisiveis.filter((i) => i.categoria === 'publica'), [intervencoesVisiveis]);
+
+  // Entrada: tudo o que acontece agora, numa lista só. Categorias vazias não aparecem.
+  const agora = useMemo<ItemAgora[]>(() => {
+    const periodo = (ini: string | null, fim: string | null) =>
+      ini || fim ? `${ini ? dataBR(ini) : '—'} a ${fim ? dataBR(fim) : '—'}` : 'Sem período informado';
+    const emExecucao = listadas.filter((o) => o.situacao === 'vigente');
+    const programadas = listadas.filter((o) => o.situacao === 'aguardando_inicio');
+    const daObra = (o: ObraPublica, categoria: string, cor: string): ItemAgora => ({
+      chave: `o-${o.codigo}`, categoria, cor,
+      local: o.trechos[0]?.logradouro ?? 'Local não informado',
+      descricao: o.escopo,
+      meta: `Licença ${o.numero} · ${periodo(o.inicio_previsto, o.fim_previsto)}`,
+      mapa: `/consulta/mapa?obra=${encodeURIComponent(o.codigo)}`,
+      licenca: `/licenca/${o.codigo}`,
+    });
+    return [
+      ...comunicacoesEmergencia.map((c): ItemAgora => ({
+        chave: `c-${c.id}`, categoria: 'Emergência', cor: '#b3372c',
+        local: c.local_servico, descricao: c.descricao, meta: caixaNome(nomeLimpo(c.razao_social)),
+        mapa: '/consulta/mapa?categoria=emergencia',
+      })),
+      ...emExecucao.map((o) => daObra(o, 'Obra licenciada em execução', COR_SITUACAO.vigente)),
+      ...obrasPublicasSemLicenca.map((i): ItemAgora => ({
+        chave: `i-${i.id}`, categoria: 'Obra pública sem licença', cor: COR_OBRA_PUBLICA,
+        local: [i.logradouro, i.bairro].filter(Boolean).join(', '), descricao: i.escopo,
+        meta: i.executora ? caixaNome(nomeLimpo(i.executora)) : periodo(i.inicio_previsto, i.fim_previsto),
+        mapa: '/consulta/mapa?categoria=sem_licenca',
+      })),
+      ...programadas.map((o) => daObra(o, 'Obra licenciada programada', '#0e7482')),
+    ];
+  }, [listadas, comunicacoesEmergencia, obrasPublicasSemLicenca]);
+  const resumoAgora = [
+    { rotulo: 'em execução', valor: listadas.filter((o) => o.situacao === 'vigente').length },
+    { rotulo: listadas.filter((o) => o.situacao === 'aguardando_inicio').length === 1 ? 'programada' : 'programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length },
+    { rotulo: comunicacoesEmergencia.length === 1 ? 'emergência' : 'emergências', valor: comunicacoesEmergencia.length },
+    { rotulo: obrasPublicasSemLicenca.length === 1 ? 'obra pública sem licença' : 'obras públicas sem licença', valor: obrasPublicasSemLicenca.length },
+  ].filter((r) => r.valor > 0);
   // O que vai para o mapa. "Todas" mantém o comportamento de sempre.
   const licenciadasNoMapa = categoria === 'todas' || categoria === 'licenciadas';
   const obrasNoMapa = !licenciadasNoMapa ? []
@@ -311,11 +348,6 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
 
-  const ultimaComunicacao = useMemo(
-    () => comunicacoes.reduce<string | null>((m, c) => (c.comunicado_em && (!m || c.comunicado_em > m) ? c.comunicado_em : m), null),
-    [comunicacoes],
-  );
-
   if (cheia) {
     // Tela cheia: controles à esquerda, mapa ao centro e a ficha da obra selecionada à direita.
     return (
@@ -417,79 +449,69 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
               )}
             </section>
 
-            {/* 2 e 4: uma só faixa de números; a categoria principal ganha destaque e os demais ficam discretos. */}
+            {/* O que está acontecendo agora, numa lista só: obras licenciadas, emergências e obras públicas sem licença.
+                Categorias sem nada não ocupam espaço. */}
             <section aria-labelledby="agora-titulo" className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="agora-titulo" className="font-display text-lg font-bold text-tinta-900">Agora na cidade</h2>
-                <p className="text-sm text-tinta-600">{ultimaComunicacao ? `Última comunicação em ${dataBR(ultimaComunicacao.slice(0, 10))}` : 'Números de hoje'}</p>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 id="agora-titulo" className="font-display text-2xl font-bold tracking-tight text-tinta-900">Agora na cidade</h2>
+                  <p className="mt-1 text-sm text-tinta-600">
+                    {agora.length === 0
+                      ? 'Nenhuma obra ou ocorrência registrada neste momento.'
+                      : resumoAgora.map((r, i) => (
+                          <span key={r.rotulo}>{i > 0 && <span className="mx-2 text-tinta-400">·</span>}<strong className="tabular font-semibold text-tinta-900">{r.valor}</strong> {r.rotulo}</span>
+                        ))}
+                  </p>
+                </div>
+                <Link to="/consulta/mapa"
+                      className="inline-flex items-center justify-center rounded-lg bg-marca-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-marca-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700">
+                  Abrir o mapa
+                </Link>
               </div>
-              <ul className="grid grid-cols-2 divide-x divide-tinta-200 rounded-xl border border-tinta-200 bg-white lg:grid-cols-4">
-                {[
-                  { rotulo: 'Em execução', valor: listadas.filter((o) => o.situacao === 'vigente').length, to: '/consulta/mapa?categoria=licenciadas', destaque: true },
-                  { rotulo: 'Programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length, to: '/consulta/mapa?categoria=licenciadas', destaque: false },
-                  { rotulo: 'Emergências', valor: comunicacoesVisiveis.filter((c) => c.tipo === 'emergencia').length, to: '/consulta/mapa?categoria=emergencia', destaque: false },
-                  { rotulo: 'Obras públicas sem licença', valor: intervencoesVisiveis.filter((i) => i.categoria === 'publica').length, to: '/consulta/mapa?categoria=sem_licenca', destaque: false },
-                ].map((k) => (
-                  <li key={k.rotulo} className="border-b border-tinta-200 last:border-b-0 lg:border-b-0">
-                    <Link to={k.to} className="flex h-full flex-col gap-1 px-5 py-5 transition-colors hover:bg-tinta-50">
-                      <span className="text-sm font-medium text-tinta-600">{k.rotulo}</span>
-                      <span className={`tabular font-semibold tracking-[-0.02em] text-tinta-900 ${k.destaque ? 'text-5xl' : 'text-3xl'}`}>{k.valor}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {estat && (
-                <p className="text-sm text-tinta-600">
-                  <span>Licenças autorizadas nos últimos 12 meses: <strong className="tabular font-semibold text-tinta-900">{estat.autorizadas_12m}</strong></span>
-                  <span className="mx-2 text-tinta-400">·</span>
-                  <span>Obras concluídas nos últimos 5 anos: <strong className="tabular font-semibold text-tinta-900">{estat.concluidas_5a}</strong></span>
-                  <span className="mx-2 text-tinta-400">·</span>
-                  <span>{estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras'}: <strong className="tabular font-semibold text-tinta-900">{estat.executoras}</strong></span>
-                </p>
+              {agora.length > 0 && (
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {agora.slice(0, 8).map((a) => (
+                    <li key={a.chave} className="flex flex-col rounded-superficie border border-tinta-200 bg-white p-5">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-tinta-700">
+                        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: a.cor }} />
+                        {a.categoria}
+                      </span>
+                      <p className="mt-2 font-semibold leading-snug text-tinta-900">{a.local}</p>
+                      <p className="mt-1 line-clamp-2 text-sm text-tinta-700">{a.descricao}</p>
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-sm">
+                        <span className="text-xs text-tinta-500">{a.meta}</span>
+                        <span className="flex gap-4 font-semibold">
+                          <Link to={a.mapa} className={linkTexto}>Ver no mapa</Link>
+                          {a.licenca && <Link to={a.licenca} className="text-tinta-700 hover:underline">Ver licença</Link>}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {agora.length > 8 && (
+                <Link to="/consulta/mapa" className={`${linkTexto} self-start text-sm`}>Ver as {agora.length} no mapa</Link>
               )}
             </section>
 
-            {/* 5: a lista ocupa a largura toda, em linhas; funciona com um item ou com vários. */}
-            <section aria-labelledby="execucao-titulo" className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="execucao-titulo" className="font-display text-lg font-bold text-tinta-900">Em execução agora</h2>
-                <Link to="/consulta/mapa?categoria=licenciadas" className={`${linkTexto} text-sm`}>Ver todas no mapa</Link>
-              </div>
-              {(() => {
-                const emExecucao = listadas.filter((o) => o.situacao === 'vigente').slice(0, 6);
-                return emExecucao.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-tinta-300 bg-white p-5 text-sm text-tinta-600">Nenhuma obra licenciada em execução neste momento.</p>
-                ) : (
-                  <ul className="divide-y divide-tinta-200 rounded-xl border border-tinta-200 bg-white">
-                    {emExecucao.map((o) => (
-                      <li key={o.codigo} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-tinta-900">{o.trechos[0]?.logradouro ?? 'Local não informado'}</p>
-                          <p className="line-clamp-2 text-sm text-tinta-700">{o.escopo}</p>
-                          <p className="mt-1 text-xs text-tinta-500">Licença {o.numero}</p>
-                        </div>
-                        <div className="flex gap-4 text-sm font-semibold">
-                          <Link to={`/consulta/mapa?obra=${encodeURIComponent(o.codigo)}`} className={linkTexto}>Ver no mapa</Link>
-                          <Link to={`/licenca/${o.codigo}`} className="text-tinta-700 hover:underline">Ver licença</Link>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                );
-              })()}
-            </section>
-
-            {/* Mapa: o único bloco com cor forte da página. A legenda fica no próprio mapa. */}
-            <section aria-labelledby="mapa-titulo" className="flex flex-col gap-4 rounded-xl bg-marca-700 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-              <div className="min-w-0">
-                <h2 id="mapa-titulo" className="font-display text-xl font-bold">Ver tudo no mapa</h2>
-                <p className="mt-1 max-w-prose text-sm text-white/90">Filtre por categoria, abra a ficha de cada obra e veja as comunicações ao CISP.</p>
-              </div>
-              <Link to="/consulta/mapa"
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-marca-800 transition-colors hover:bg-tinta-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                Abrir o mapa
-              </Link>
-            </section>
+            {/* O histórico é o que dá dimensão ao cadastro: estes números ganham o tamanho grande. */}
+            {estat && (
+              <section aria-labelledby="historico-titulo" className="border-t border-tinta-200 pt-8">
+                <h2 id="historico-titulo" className="text-sm font-semibold text-tinta-600">No registro do CADEX</h2>
+                <dl className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-3">
+                  {[
+                    { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
+                    { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
+                    { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+                  ].map((k) => (
+                    <div key={k.rotulo} className="flex flex-col gap-1">
+                      <dt className="text-sm text-tinta-600">{k.rotulo}</dt>
+                      <dd className="order-first tabular font-display text-5xl font-bold tracking-[-0.03em] text-tinta-900">{k.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
 
             <p className="text-sm text-tinta-600">
               <button type="button" className={linkTexto} disabled={baixando} onClick={() => void baixarGeojson()}>
@@ -510,6 +532,10 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
 
 /** Vigente ou aguardando início: as obras que a lista mostra por padrão. */
 /** Posição da obra na lista inteira (bairros na ordem mostrada), ou -1 se não estiver nela. */
+interface ItemAgora {
+  chave: string; categoria: string; cor: string; local: string; descricao: string; meta: string; mapa: string; licenca?: string;
+}
+
 function detalhesDaObra(o: ObraPublica, rotulos: Record<string, string>): DetalheObra[] {
   const periodo = o.inicio_previsto || o.fim_previsto
     ? `${o.inicio_previsto ? dataBR(o.inicio_previsto) : '—'} a ${o.fim_previsto ? dataBR(o.fim_previsto) : '—'}`
