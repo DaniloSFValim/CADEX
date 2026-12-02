@@ -111,7 +111,7 @@ export default function Consulta() {
           {filtradas.length > 0 && (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filtradas.map((l) => (
-                <li key={l.codigo_cadex} className="flex flex-col rounded-superficie border border-tinta-200 bg-white p-5">
+                <li key={l.codigo_cadex} className="relative flex flex-col rounded-superficie border border-tinta-200 bg-white p-5 transition-colors hover:border-marca-500 hover:bg-marca-50/40 focus-within:border-marca-500">
                   <div className="flex items-start justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-tinta-800">
                       <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${PONTO_SITUACAO[l.situacao]}`} />
@@ -140,7 +140,7 @@ export default function Consulta() {
                       <div><dt className="sr-only">Código CADEX</dt><dd className="font-semibold text-tinta-800">{l.codigo_cadex}</dd></div>
                       <div><dt className="sr-only">CNPJ</dt><dd>{formatCnpj(l.cnpj)}</dd></div>
                     </dl>
-                    <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-3 inline-block text-sm`}>Ver ficha da empresa</Link>
+                    <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-3 inline-block text-sm after:absolute after:inset-0 after:rounded-superficie after:content-['']`}>Ver ficha da empresa</Link>
                   </div>
                 </li>
               ))}

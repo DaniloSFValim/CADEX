@@ -471,7 +471,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
               {agora.length > 0 && (
                 <ul className="grid gap-3 md:grid-cols-2">
                   {agora.slice(0, 8).map((a) => (
-                    <li key={a.chave} className="flex flex-col rounded-superficie border border-tinta-200 bg-white p-5">
+                    <li key={a.chave} className="relative flex flex-col rounded-superficie border border-tinta-200 bg-white p-5 transition-colors hover:border-marca-500 hover:bg-marca-50/40 focus-within:border-marca-500">
                       <span className="inline-flex items-center gap-2 text-xs font-semibold text-tinta-700">
                         <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: a.cor }} />
                         {a.categoria}
@@ -481,8 +481,8 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-sm">
                         <span className="text-xs text-tinta-500">{a.meta}</span>
                         <span className="flex gap-4 font-semibold">
-                          <Link to={a.mapa} className={linkTexto}>Ver no mapa</Link>
-                          {a.licenca && <Link to={a.licenca} className="text-tinta-700 hover:underline">Ver licença</Link>}
+                          <Link to={a.mapa} className={`${linkTexto} after:absolute after:inset-0 after:rounded-superficie after:content-['']`}>Ver no mapa</Link>
+                          {a.licenca && <Link to={a.licenca} className="relative z-10 text-tinta-700 hover:underline">Ver licença</Link>}
                         </span>
                       </div>
                     </li>
