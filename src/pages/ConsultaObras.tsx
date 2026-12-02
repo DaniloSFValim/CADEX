@@ -8,6 +8,7 @@ import { Rodape } from '../components/Rodape';
 import { ErrorNote, Titulo, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
+import { consultaPublica } from '../lib/empresas';
 import { carregarBairrosGeo, chaveBairro } from '../lib/bairros';
 import { DIAS_JANELA, buscarComunicacoesPublicas, filtrarComunicacoes, hojeNiteroi, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { buscarIntervencoesPublicas, filtrarIntervencoes, type IntervencaoPublica } from '../lib/intervencoesPublicas';
@@ -15,7 +16,7 @@ import { ORIGEM_LABEL, TIPO_INTERVENCAO_LABEL, origemPublica } from '../lib/lice
 import { ATRIBUICAO_REDES, REDES_SIGEO, ZOOM_MINIMO_REDES } from '../lib/redesSigeo';
 import { listarTipos, mapaRotulosTipos, rotuloDoTipo } from '../lib/tiposIntervencao';
 import {
-  COR_SITUACAO, SITUACAO_PUBLICA_LABEL, SITUACOES_NO_MAPA, baixarObrasGeojson, buscarEstatisticasPublicas, buscarObrasPublicas, nomeLimpo, temLocalizacao,
+  COR_SITUACAO, SITUACAO_PUBLICA_LABEL, SITUACOES_NO_MAPA, baixarObrasGeojson, chaveNome, nomeNoMapa, buscarEstatisticasPublicas, buscarObrasPublicas, nomeLimpo, temLocalizacao,
   type EstatisticasPublicas,
   type ObraPublica,
 } from '../lib/obras';
@@ -93,6 +94,13 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
   useEffect(() => { buscarObrasPublicas().then(setObras).catch(setError); }, []);
   // Números gerais (contagens do banco). Se falhar, o mapa e a lista continuam.
   const [estat, setEstat] = useState<EstatisticasPublicas | null>(null);
+  // Nome da empresa (como aparece nas obras) → código CADEX, para ligar o cartão à ficha da empresa.
+  const [codigoPorNome, setCodigoPorNome] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    consultaPublica()
+      .then((ls) => setCodigoPorNome(new Map(ls.flatMap((x) => [[chaveNome(nomeNoMapa(x)), x.codigo_cadex], [chaveNome(x.razao_social), x.codigo_cadex]] as [string, string][]))))
+      .catch(() => setCodigoPorNome(new Map()));
+  }, []);
   useEffect(() => { void buscarEstatisticasPublicas().then(setEstat); }, []);
   // Comunicações ao CISP no mapa. Se falhar, o mapa de obras continua sem elas.
   const [comunicacoes, setComunicacoes] = useState<ComunicacaoPublica[]>([]);
@@ -154,10 +162,15 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
       ini || fim ? `${ini ? dataBR(ini) : '—'} a ${fim ? dataBR(fim) : '—'}` : 'Sem período informado';
     const emExecucao = listadas.filter((o) => o.situacao === 'vigente');
     const programadas = listadas.filter((o) => o.situacao === 'aguardando_inicio');
+    const empresa = (nome: string | null | undefined, codigo?: string | null) => {
+      if (!nome || !nomeLimpo(nome)) return undefined;
+      return { nome: caixaNome(nomeLimpo(nome)), codigo: codigo ?? codigoPorNome.get(chaveNome(nome)) };
+    };
     const daObra = (o: ObraPublica, categoria: string, cor: string): ItemAgora => ({
       chave: `o-${o.codigo}`, categoria, cor,
       local: o.trechos[0]?.logradouro ?? 'Local não informado',
       descricao: o.escopo,
+      empresa: empresa(o.executora),
       meta: `Licença ${o.numero} · ${periodo(o.inicio_previsto, o.fim_previsto)}`,
       mapa: `/consulta/mapa?obra=${encodeURIComponent(o.codigo)}`,
       licenca: `/licenca/${o.codigo}`,
@@ -165,19 +178,21 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
     return [
       ...comunicacoesEmergencia.map((c): ItemAgora => ({
         chave: `c-${c.id}`, categoria: 'Emergência', cor: '#b3372c',
-        local: c.local_servico, descricao: c.descricao, meta: caixaNome(nomeLimpo(c.razao_social)),
+        local: c.local_servico, descricao: c.descricao, empresa: empresa(c.razao_social, c.codigo_cadex),
+        meta: c.ocorrido_em ? `Ocorrida em ${dataBR(c.ocorrido_em.slice(0, 10))}` : `Prevista para ${dataBR(c.inicio_previsto.slice(0, 10))}`,
         mapa: '/consulta/mapa?categoria=emergencia',
       })),
       ...emExecucao.map((o) => daObra(o, 'Obra licenciada em execução', COR_SITUACAO.vigente)),
       ...obrasPublicasSemLicenca.map((i): ItemAgora => ({
         chave: `i-${i.id}`, categoria: 'Obra pública sem licença', cor: COR_OBRA_PUBLICA,
         local: [i.logradouro, i.bairro].filter(Boolean).join(', '), descricao: i.escopo,
-        meta: i.executora ? caixaNome(nomeLimpo(i.executora)) : periodo(i.inicio_previsto, i.fim_previsto),
+        empresa: empresa(i.executora),
+        meta: periodo(i.inicio_previsto, i.fim_previsto),
         mapa: '/consulta/mapa?categoria=sem_licenca',
       })),
       ...programadas.map((o) => daObra(o, 'Obra licenciada programada', '#0e7482')),
     ];
-  }, [listadas, comunicacoesEmergencia, obrasPublicasSemLicenca]);
+  }, [listadas, comunicacoesEmergencia, obrasPublicasSemLicenca, codigoPorNome]);
   const resumoAgora = [
     { rotulo: 'em execução', valor: listadas.filter((o) => o.situacao === 'vigente').length },
     { rotulo: listadas.filter((o) => o.situacao === 'aguardando_inicio').length === 1 ? 'programada' : 'programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length },
@@ -393,7 +408,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-12">
         <Titulo
           trilha="Consulta pública"
-          titulo="Obras licenciadas em Niterói"
+          titulo="Obras nas vias de Niterói"
           descricao="Quem executa obras nas vias da cidade, onde e até quando."
         />
 
@@ -478,6 +493,14 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                       </span>
                       <p className="mt-2 font-semibold leading-snug text-tinta-900">{a.local}</p>
                       <p className="mt-1 line-clamp-2 text-sm text-tinta-700">{a.descricao}</p>
+                      {a.empresa && (
+                        <p className="mt-2 text-sm text-tinta-700">
+                          <span className="text-tinta-500">Empresa: </span>
+                          {a.empresa.codigo
+                            ? <Link to={`/consulta/empresa/${encodeURIComponent(a.empresa.codigo)}`} className={`${linkTexto} relative z-10`}>{a.empresa.nome}</Link>
+                            : <span className="font-medium text-tinta-900">{a.empresa.nome}</span>}
+                        </p>
+                      )}
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-sm">
                         <span className="text-xs text-tinta-500">{a.meta}</span>
                         <span className="flex gap-4 font-semibold">
@@ -534,6 +557,8 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
 /** Posição da obra na lista inteira (bairros na ordem mostrada), ou -1 se não estiver nela. */
 interface ItemAgora {
   chave: string; categoria: string; cor: string; local: string; descricao: string; meta: string; mapa: string; licenca?: string;
+  /** Executora (ou quem comunicou a emergência); com código, liga à ficha pública da empresa. */
+  empresa?: { nome: string; codigo?: string };
 }
 
 function detalhesDaObra(o: ObraPublica, rotulos: Record<string, string>): DetalheObra[] {
