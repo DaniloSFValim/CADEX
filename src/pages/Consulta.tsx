@@ -6,18 +6,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Empty, ErrorNote, Titulo, inputClass, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
-import { SITUACAO_LABEL, type SituacaoEfetiva } from '../lib/empresas';
+import { formatCnpj, onlyDigits } from '../lib/cnpj';
+import {
+  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACAO_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
+  type LinhaPublica, type Setor, type SituacaoEfetiva,
+} from '../lib/empresas';
 
 /** A cor fica só no ponto da situação: o texto diz a situação sem depender da cor. */
 const PONTO_SITUACAO: Record<SituacaoEfetiva, string> = {
   deferida: 'bg-alta', apta: 'bg-alta', em_saneamento: 'bg-alta',
   em_analise: 'bg-atencao', inapta: 'bg-baixa', vencida: 'bg-baixa',
 };
-import { formatCnpj, onlyDigits } from '../lib/cnpj';
-import {
-  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
-  type LinhaPublica, type Setor,
-} from '../lib/empresas';
 
 /**
  * Consulta pública do CADEX (art. 7º, § 2º): aberta, sem login. Mostra só
