@@ -310,7 +310,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
         {!obras && !error && <Spinner label="Carregando as obras…" />}
 
         {obras && (
-          <section aria-label="Resumo e mapa de obras" className="mt-8 flex flex-col gap-6">
+          <div className="mt-8 flex flex-col gap-10">
             <nav aria-label="Atalhos do mapa" className="flex flex-wrap gap-2">
               {CATEGORIAS.map((c) => (
                 <Link key={c.valor} to={c.valor === 'todas' ? '/consulta/mapa' : `/consulta/mapa?categoria=${c.valor}`}
@@ -320,33 +320,122 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                 </Link>
               ))}
             </nav>
-            {estat && (
-              <dl className="grid gap-4 sm:grid-cols-3">
+            {/* Agora na cidade: contagens do que acontece hoje. Cada bloco leva ao mapa já filtrado. */}
+            <section aria-labelledby="agora-titulo" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="agora-titulo" className="font-display text-xl font-bold text-tinta-900">Agora na cidade</h2>
+                <p className="text-sm text-tinta-600">Números de hoje, em Niterói.</p>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
-                  { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
-                  { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
-                  { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+                  { rotulo: 'Obras em execução', valor: listadas.filter((o) => o.situacao === 'vigente').length, to: '/consulta/mapa?categoria=licenciadas', cor: COR_SITUACAO.vigente },
+                  { rotulo: 'Obras programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length, to: '/consulta/mapa?categoria=licenciadas', cor: '#16a34a' },
+                  { rotulo: 'Emergências comunicadas', valor: comunicacoesVisiveis.filter((c) => c.tipo === 'emergencia').length, to: '/consulta/mapa?categoria=emergencia', cor: '#b91c1c' },
+                  { rotulo: 'Obras públicas sem licença', valor: intervencoesVisiveis.filter((i) => i.categoria === 'publica').length, to: '/consulta/mapa?categoria=sem_licenca', cor: '#db2777' },
                 ].map((k) => (
-                  <div key={k.rotulo} className="rounded-xl border border-tinta-200 bg-white p-5">
-                    <dt className="text-sm font-medium text-tinta-600">{k.rotulo}</dt>
-                    <dd className="tabular mt-2 text-4xl font-semibold tracking-[-0.02em] text-tinta-900">{k.valor}</dd>
-                  </div>
+                  <li key={k.rotulo}>
+                    <Link to={k.to} className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-tinta-200 bg-white p-5 hover:border-tinta-400">
+                      <span className="inline-flex items-center gap-2 text-sm font-medium text-tinta-700">
+                        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: k.cor }} />
+                        {k.rotulo}
+                      </span>
+                      <span className="tabular text-4xl font-semibold tracking-[-0.02em] text-tinta-900">{k.valor}</span>
+                    </Link>
+                  </li>
                 ))}
-              </dl>
+              </ul>
+            </section>
+
+            {/* Em execução: as obras licenciadas em andamento, com o caminho até o mapa e à licença. */}
+            <section aria-labelledby="execucao-titulo" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="execucao-titulo" className="font-display text-xl font-bold text-tinta-900">Em execução agora</h2>
+                <Link to="/consulta/mapa?categoria=licenciadas" className={`${linkTexto} text-sm`}>Ver todas no mapa</Link>
+              </div>
+              {(() => {
+                const emExecucao = listadas.filter((o) => o.situacao === 'vigente').slice(0, 6);
+                return emExecucao.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-tinta-300 bg-white p-5 text-sm text-tinta-600">Nenhuma obra licenciada em execução neste momento.</p>
+                ) : (
+                  <ul className="grid gap-3 md:grid-cols-2">
+                    {emExecucao.map((o) => (
+                      <li key={o.codigo} className="flex flex-col gap-3 rounded-xl border border-tinta-200 bg-white p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="font-semibold text-tinta-900">{o.trechos[0]?.logradouro ?? 'Local não informado'}</p>
+                          <span className="shrink-0 text-xs font-medium text-tinta-500">Licença {o.numero}</span>
+                        </div>
+                        <p className="line-clamp-2 text-sm text-tinta-700">{o.escopo}</p>
+                        <div className="mt-auto flex flex-wrap gap-4 text-sm font-semibold">
+                          <Link to={`/consulta/mapa?obra=${encodeURIComponent(o.codigo)}`} className={linkTexto}>Ver no mapa</Link>
+                          <Link to={`/licenca/${o.codigo}`} className="text-tinta-700 hover:underline">Ver licença</Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                );
+              })()}
+            </section>
+
+            {/* Panorama de longo prazo (contagens do banco). */}
+            {estat && (
+              <section aria-labelledby="panorama-titulo" className="flex flex-col gap-4">
+                <h2 id="panorama-titulo" className="font-display text-xl font-bold text-tinta-900">Panorama</h2>
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  {[
+                    { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
+                    { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
+                    { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+                  ].map((k) => (
+                    <div key={k.rotulo} className="rounded-xl border border-tinta-200 bg-white p-5">
+                      <dt className="text-sm font-medium text-tinta-600">{k.rotulo}</dt>
+                      <dd className="tabular mt-2 text-3xl font-semibold tracking-[-0.02em] text-tinta-900">{k.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             )}
-            <div className="flex flex-col gap-5 rounded-xl bg-marca-700 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-              <div className="min-w-0">
-                <h2 className="font-display text-xl font-bold">Mapa de obras licenciadas</h2>
-                <p className="mt-2 max-w-prose text-sm text-white/90">
-                  Veja onde estão as obras, quem executa e até quando. Filtre por categoria e veja as comunicações ao CISP e as obras públicas sem licença.
+
+            {/* Mapa: o destino principal, com a legenda ao lado para quem ainda não conhece os símbolos. */}
+            <section aria-labelledby="mapa-titulo" className="grid gap-6 rounded-xl bg-marca-700 p-6 text-white sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+              <div className="flex flex-col gap-4">
+                <h2 id="mapa-titulo" className="font-display text-2xl font-bold">Mapa de obras</h2>
+                <p className="max-w-prose text-sm text-white/90">
+                  Veja onde estão as obras, quem executa e até quando. Filtre por categoria, abra a ficha de cada obra e veja as comunicações ao CISP.
+                </p>
+                <div>
+                  <Link to="/consulta/mapa"
+                        className="inline-flex items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-marca-800 hover:bg-tinta-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    Abrir o mapa em tela cheia
+                  </Link>
+                </div>
+              </div>
+              <div className="rounded-lg bg-white p-5 text-tinta-900">
+                <p className="mb-3 text-sm font-semibold">Como ler o mapa</p>
+                <Legenda />
+                <div className="mt-3"><LegendaComunicacoes /></div>
+              </div>
+            </section>
+
+            {/* Dados abertos e a regra de privacidade, lado a lado. */}
+            <section aria-labelledby="dados-titulo" className="grid gap-6 md:grid-cols-2">
+              <div className="flex flex-col gap-3 rounded-xl border border-tinta-200 bg-white p-6">
+                <h2 id="dados-titulo" className="font-display text-lg font-bold text-tinta-900">Dados abertos</h2>
+                <p className="text-sm text-tinta-700">Baixe todas as obras licenciadas em formato GeoJSON, para uso livre.</p>
+                <p className="text-sm">
+                  <button type="button" className={linkTexto} disabled={baixando} onClick={() => void baixarGeojson()}>
+                    {baixando ? 'Preparando…' : 'Baixar as obras (GeoJSON)'}
+                  </button>
                 </p>
               </div>
-              <Link to="/consulta/mapa"
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-marca-800 hover:bg-tinta-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                Abrir o mapa de obras
-              </Link>
-            </div>
-          </section>
+              <div className="flex flex-col gap-3 rounded-xl border border-tinta-200 bg-white p-6">
+                <h2 className="font-display text-lg font-bold text-tinta-900">O que aparece aqui</h2>
+                <p className="text-sm text-tinta-700">
+                  Só dados da empresa e das obras licenciadas: nome, executora, local, período e situação.
+                  Nada de contatos, pessoas físicas, veículos ou documentos. Os dados seguem a Lei Geral de Proteção de Dados (LGPD).
+                </p>
+              </div>
+            </section>
+          </div>
         )}
       </main>
       <Rodape />
