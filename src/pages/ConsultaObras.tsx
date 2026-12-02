@@ -5,7 +5,7 @@ import FichaObra, { type DetalheObra } from '../components/FichaObra';
 import FichaIntervencao from '../components/FichaIntervencao';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
-import { ErrorNote, Spinner, Titulo, linkTexto } from '../components/ui';
+import { ErrorNote, Titulo, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { carregarBairrosGeo, chaveBairro } from '../lib/bairros';
@@ -368,37 +368,43 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
         <AbasConsulta />
 
         <ErrorNote error={error} />
-        {!obras && !error && <Spinner label="Carregando as obras…" />}
+        {!obras && !error && (
+          <div aria-busy="true" aria-label="Carregando as obras" className="mt-8 flex flex-col gap-10 motion-safe:animate-pulse">
+            <div className="h-40 rounded-xl bg-tinta-200/60" />
+            <div className="grid grid-cols-2 gap-px rounded-xl bg-tinta-200/60 lg:grid-cols-4"><div className="h-28 bg-white" /><div className="h-28 bg-white" /><div className="h-28 bg-white" /><div className="h-28 bg-white" /></div>
+            <div className="h-48 rounded-xl bg-tinta-200/60" />
+          </div>
+        )}
 
         {obras && (
-          <div className="mt-8 flex flex-col gap-8">
-            {/* Encontre: o principal da página. */}
-            <section aria-labelledby="encontre-titulo" className="flex flex-col gap-4 rounded-xl border border-tinta-200 bg-white p-6">
-              <h2 id="encontre-titulo" className="font-display text-lg font-bold text-tinta-900">Encontre obras na sua região</h2>
+          <div className="mt-8 flex flex-col gap-10">
+            {/* 1 e 3: a busca é o principal da página, sem caixa: um campo grande e a resposta logo abaixo. */}
+            <section aria-labelledby="encontre-titulo" className="flex flex-col gap-4 border-b border-tinta-200 pb-8">
+              <h2 id="encontre-titulo" className="font-display text-2xl font-bold tracking-tight text-tinta-900">O que está acontecendo na sua região?</h2>
               <form onSubmit={buscar} role="search" className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="busca-bairro" className="sr-only">Bairro ou rua</label>
                 <input id="busca-bairro" list="bairros-lista" value={buscaTexto} onChange={(e) => setBuscaTexto(e.target.value)}
-                       placeholder="Digite o bairro ou a rua" className="min-w-0 flex-1 rounded-lg border border-tinta-300 bg-white px-4 py-2.5 text-sm text-tinta-900" />
+                       placeholder="Digite o bairro ou a rua" className="min-w-0 flex-1 rounded-lg border border-tinta-300 bg-white px-4 py-3 text-base text-tinta-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700" />
                 <datalist id="bairros-lista">
                   {nomesBairros.map((n) => <option key={n} value={n} />)}
                 </datalist>
-                <button type="submit" className="rounded-lg bg-marca-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-marca-800">Buscar no mapa</button>
+                <button type="submit" className="rounded-lg bg-marca-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-marca-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700">Buscar no mapa</button>
               </form>
               {buscaMensagem && <p role="status" className="text-sm text-baixa">{buscaMensagem}</p>}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                 <button type="button" onClick={localizar} disabled={localizando}
-                        className="rounded-lg border border-tinta-300 bg-white px-4 py-2 text-sm font-semibold text-tinta-800 hover:border-tinta-500 disabled:opacity-60">
+                        className="font-semibold text-marca-700 underline decoration-marca-700/40 underline-offset-4 transition-colors hover:decoration-marca-700 disabled:opacity-60">
                   {localizando ? 'Localizando…' : 'Usar minha localização'}
                 </button>
-                {erroLocal && <p role="status" className="text-sm text-baixa">{erroLocal}</p>}
+                {erroLocal && <span role="status" className="text-baixa">{erroLocal}</span>}
               </div>
               {proximas && (
                 proximas.length === 0 ? (
                   <p className="text-sm text-tinta-600">Nenhuma obra licenciada com localização informada.</p>
                 ) : (
-                  <ul className="grid gap-2 md:grid-cols-2">
+                  <ul className="divide-y divide-tinta-200 rounded-lg border border-tinta-200 bg-white">
                     {proximas.map(({ obra, km }) => (
-                      <li key={obra.codigo} className="flex items-center justify-between gap-3 rounded-lg bg-tinta-50 p-3 text-sm">
+                      <li key={obra.codigo} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                         <span className="min-w-0">
                           <span className="block truncate font-semibold text-tinta-900">{obra.trechos[0]?.logradouro ?? 'Local não informado'}</span>
                           <span className="text-tinta-600">a {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</span>
@@ -411,23 +417,23 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
               )}
             </section>
 
-            {/* Agora na cidade: quatro números, cada um leva ao mapa filtrado. */}
-            <section aria-labelledby="agora-titulo" className="flex flex-col gap-3">
+            {/* 2 e 4: uma só faixa de números; a categoria principal ganha destaque e os demais ficam discretos. */}
+            <section aria-labelledby="agora-titulo" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="agora-titulo" className="font-display text-lg font-bold text-tinta-900">Agora na cidade</h2>
-                <p className="text-sm text-tinta-600">{ultimaComunicacao ? `Última comunicação em ${dataBR(ultimaComunicacao.slice(0, 10))}` : ''}</p>
+                <p className="text-sm text-tinta-600">{ultimaComunicacao ? `Última comunicação em ${dataBR(ultimaComunicacao.slice(0, 10))}` : 'Números de hoje'}</p>
               </div>
-              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <ul className="grid grid-cols-2 divide-x divide-tinta-200 rounded-xl border border-tinta-200 bg-white lg:grid-cols-4">
                 {[
-                  { rotulo: 'Em execução', valor: listadas.filter((o) => o.situacao === 'vigente').length, to: '/consulta/mapa?categoria=licenciadas' },
-                  { rotulo: 'Programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length, to: '/consulta/mapa?categoria=licenciadas' },
-                  { rotulo: 'Emergências', valor: comunicacoesVisiveis.filter((c) => c.tipo === 'emergencia').length, to: '/consulta/mapa?categoria=emergencia' },
-                  { rotulo: 'Sem licença (pública)', valor: intervencoesVisiveis.filter((i) => i.categoria === 'publica').length, to: '/consulta/mapa?categoria=sem_licenca' },
+                  { rotulo: 'Em execução', valor: listadas.filter((o) => o.situacao === 'vigente').length, to: '/consulta/mapa?categoria=licenciadas', destaque: true },
+                  { rotulo: 'Programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length, to: '/consulta/mapa?categoria=licenciadas', destaque: false },
+                  { rotulo: 'Emergências', valor: comunicacoesVisiveis.filter((c) => c.tipo === 'emergencia').length, to: '/consulta/mapa?categoria=emergencia', destaque: false },
+                  { rotulo: 'Obras públicas sem licença', valor: intervencoesVisiveis.filter((i) => i.categoria === 'publica').length, to: '/consulta/mapa?categoria=sem_licenca', destaque: false },
                 ].map((k) => (
-                  <li key={k.rotulo}>
-                    <Link to={k.to} className="flex flex-col gap-2 rounded-xl border border-tinta-200 bg-white p-4 hover:border-tinta-400">
-                      <span className="text-sm font-medium text-tinta-700">{k.rotulo}</span>
-                      <span className="tabular text-3xl font-semibold tracking-[-0.02em] text-tinta-900">{k.valor}</span>
+                  <li key={k.rotulo} className="border-b border-tinta-200 last:border-b-0 lg:border-b-0">
+                    <Link to={k.to} className="flex h-full flex-col gap-1 px-5 py-5 transition-colors hover:bg-tinta-50">
+                      <span className="text-sm font-medium text-tinta-600">{k.rotulo}</span>
+                      <span className={`tabular font-semibold tracking-[-0.02em] text-tinta-900 ${k.destaque ? 'text-5xl' : 'text-3xl'}`}>{k.valor}</span>
                     </Link>
                   </li>
                 ))}
@@ -443,22 +449,51 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
               )}
             </section>
 
-            {/* Mapa: o destino principal, sem legenda (ela fica dentro do mapa). */}
+            {/* 5: a lista ocupa a largura toda, em linhas; funciona com um item ou com vários. */}
+            <section aria-labelledby="execucao-titulo" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="execucao-titulo" className="font-display text-lg font-bold text-tinta-900">Em execução agora</h2>
+                <Link to="/consulta/mapa?categoria=licenciadas" className={`${linkTexto} text-sm`}>Ver todas no mapa</Link>
+              </div>
+              {(() => {
+                const emExecucao = listadas.filter((o) => o.situacao === 'vigente').slice(0, 6);
+                return emExecucao.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-tinta-300 bg-white p-5 text-sm text-tinta-600">Nenhuma obra licenciada em execução neste momento.</p>
+                ) : (
+                  <ul className="divide-y divide-tinta-200 rounded-xl border border-tinta-200 bg-white">
+                    {emExecucao.map((o) => (
+                      <li key={o.codigo} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-tinta-900">{o.trechos[0]?.logradouro ?? 'Local não informado'}</p>
+                          <p className="line-clamp-2 text-sm text-tinta-700">{o.escopo}</p>
+                          <p className="mt-1 text-xs text-tinta-500">Licença {o.numero}</p>
+                        </div>
+                        <div className="flex gap-4 text-sm font-semibold">
+                          <Link to={`/consulta/mapa?obra=${encodeURIComponent(o.codigo)}`} className={linkTexto}>Ver no mapa</Link>
+                          <Link to={`/licenca/${o.codigo}`} className="text-tinta-700 hover:underline">Ver licença</Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                );
+              })()}
+            </section>
+
+            {/* Mapa: o único bloco com cor forte da página. A legenda fica no próprio mapa. */}
             <section aria-labelledby="mapa-titulo" className="flex flex-col gap-4 rounded-xl bg-marca-700 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
               <div className="min-w-0">
-                <h2 id="mapa-titulo" className="font-display text-xl font-bold">Mapa de obras</h2>
-                <p className="mt-1 max-w-prose text-sm text-white/90">Veja as obras no mapa, filtre por categoria e abra a ficha de cada uma.</p>
+                <h2 id="mapa-titulo" className="font-display text-xl font-bold">Ver tudo no mapa</h2>
+                <p className="mt-1 max-w-prose text-sm text-white/90">Filtre por categoria, abra a ficha de cada obra e veja as comunicações ao CISP.</p>
               </div>
               <Link to="/consulta/mapa"
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-marca-800 hover:bg-tinta-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-marca-800 transition-colors hover:bg-tinta-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 Abrir o mapa
               </Link>
             </section>
 
-            {/* Rodapé da página: dados e privacidade, em uma linha. */}
             <p className="text-sm text-tinta-600">
               <button type="button" className={linkTexto} disabled={baixando} onClick={() => void baixarGeojson()}>
-                {baixando ? 'Preparando…' : 'Baixar as obras (GeoJSON)'}
+                {baixando ? 'Preparando…' : 'Baixar as obras licenciadas (GeoJSON)'}
               </button>
               <span className="mx-2 text-tinta-400">·</span>
               Só dados da empresa e das obras licenciadas, conforme a LGPD.
