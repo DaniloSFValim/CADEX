@@ -66,7 +66,13 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
   const [modo, setModo] = useState<'pontos' | 'calor'>('pontos');
   // Camadas de redes marcadas na caixa de camadas. Começa sem nenhuma: o mapa abre limpo.
   const [redesAtivas, setRedesAtivas] = useState<string[]>([]);
+  // Categoria inicial vinda do atalho da entrada (?categoria=...). Valor desconhecido cai em "todas".
   const [categoria, setCategoria] = useState<Categoria>('todas');
+  // Atalho da entrada: a categoria acompanha o ?categoria= mesmo quando a página já estava aberta.
+  useEffect(() => {
+    const valor = paramsUrl.get('categoria');
+    if (CATEGORIAS.some((c) => c.valor === valor)) { setCategoria(valor as Categoria); setSituacaoFiltro('todas'); }
+  }, [paramsUrl]);
   const [situacaoFiltro, setSituacaoFiltro] = useState<SituacaoFiltro>('todas');
   // Por padrão, a consulta mostra todas as obras licenciadas, inclusive as encerradas.
   // Bairro escolhido: destaca o contorno e enquadra no mapa, sem esconder as outras obras.
@@ -305,6 +311,15 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
 
         {obras && (
           <section aria-label="Resumo e mapa de obras" className="mt-8 flex flex-col gap-6">
+            <nav aria-label="Atalhos do mapa" className="flex flex-wrap gap-2">
+              {CATEGORIAS.map((c) => (
+                <Link key={c.valor} to={c.valor === 'todas' ? '/consulta/mapa' : `/consulta/mapa?categoria=${c.valor}`}
+                      className="inline-flex items-center gap-2 rounded-full border border-tinta-300 bg-white px-3.5 py-1.5 text-sm font-medium text-tinta-800 hover:border-tinta-500">
+                  {c.cor && <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor }} />}
+                  {c.rotulo}
+                </Link>
+              ))}
+            </nav>
             {estat && (
               <dl className="grid gap-4 sm:grid-cols-3">
                 {[
