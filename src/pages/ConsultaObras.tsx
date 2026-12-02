@@ -304,18 +304,33 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
         {!obras && !error && <Spinner label="Carregando as obras…" />}
 
         {obras && (
-          <section aria-label="Mapa de obras licenciadas" className="mt-8 grid gap-6 rounded-xl border border-tinta-200 bg-white p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8">
-            <div className="min-w-0">
-              <h2 className="font-display text-xl font-bold text-tinta-900">Mapa de obras licenciadas</h2>
-              <p className="mt-2 max-w-prose text-sm text-tinta-700">
-                Veja no mapa onde estão as obras, quem executa e até quando. Filtre por categoria, veja as comunicações ao CISP e as obras públicas sem licença.
-              </p>
-              {kpis && <div className="mt-6">{kpis}</div>}
+          <section aria-label="Resumo e mapa de obras" className="mt-8 flex flex-col gap-6">
+            {estat && (
+              <dl className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
+                  { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
+                  { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+                ].map((k) => (
+                  <div key={k.rotulo} className="rounded-xl border border-tinta-200 bg-white p-5">
+                    <dt className="text-sm font-medium text-tinta-600">{k.rotulo}</dt>
+                    <dd className="tabular mt-2 text-4xl font-semibold tracking-[-0.02em] text-tinta-900">{k.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="flex flex-col gap-5 rounded-xl bg-marca-700 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="min-w-0">
+                <h2 className="font-display text-xl font-bold">Mapa de obras licenciadas</h2>
+                <p className="mt-2 max-w-prose text-sm text-white/90">
+                  Veja onde estão as obras, quem executa e até quando. Filtre por categoria e veja as comunicações ao CISP e as obras públicas sem licença.
+                </p>
+              </div>
+              <Link to="/consulta/mapa"
+                    className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-marca-800 hover:bg-tinta-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                Abrir o mapa de obras
+              </Link>
             </div>
-            <Link to="/consulta/mapa"
-                  className="inline-flex items-center justify-center rounded-lg bg-marca-700 px-6 py-3 text-sm font-semibold text-white hover:bg-marca-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700">
-              Abrir o mapa de obras
-            </Link>
           </section>
         )}
       </main>
