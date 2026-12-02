@@ -35,6 +35,13 @@ export default function ConsultaEmpresa() {
     void supabase.rpc('representante_legal_publico', { p_codigo_cadex: codigo })
       .then(({ data, error: erro }) => setRepresentante(erro ? null : (typeof data === 'string' ? data : null)));
   }, [codigo]);
+  // Processo e data do requerimento de inscrição. Se a função ainda não existir no banco, a ficha segue sem eles.
+  const [inscricao, setInscricao] = useState<{ processo_numero: string | null; data_requerimento: string | null } | null>(null);
+  useEffect(() => {
+    if (!codigo) return;
+    void supabase.rpc('inscricao_publica', { p_codigo_cadex: codigo })
+      .then(({ data, error: erro }) => setInscricao(erro ? null : ((data as typeof inscricao[]) ?? [])[0] ?? null));
+  }, [codigo]);
   const [atuacao, setAtuacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
   const [contratacao, setContratacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
 
@@ -106,6 +113,9 @@ export default function ConsultaEmpresa() {
                 <div><dt className="text-tinta-500">Código CADEX</dt><dd className="tabular font-semibold text-tinta-900">{l.codigo_cadex}</dd></div>
                 <div><dt className="text-tinta-500">CNPJ</dt><dd className="tabular text-tinta-900">{formatCnpj(l.cnpj)}</dd></div>
                 <div><dt className="text-tinta-500">Válida até</dt><dd className={`tabular ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-900'}`}>{l.validade_ate ? dataBR(l.validade_ate) : 'Não informada'}</dd></div>
+                {inscricao?.processo_numero && (
+                  <div><dt className="text-tinta-500">Processo de inscrição</dt><dd className="tabular text-tinta-900">{inscricao.processo_numero}{inscricao.data_requerimento ? `, requerido em ${dataBR(inscricao.data_requerimento)}` : ''}</dd></div>
+                )}
                 <div><dt className="text-tinta-500">Portaria</dt><dd className="text-tinta-900">{l.portaria_numero ? `${l.portaria_numero}, publicada em ${dataBR(l.portaria_data)}` : 'Ainda não publicada'}</dd></div>
                 {l.tipo === 'terceirizada' && l.contratantes.length > 0 && !impedida && (
                   <div className="sm:col-span-2"><dt className="text-tinta-500">Ligada a</dt><dd className="text-tinta-900">{listaComE(l.contratantes)}</dd></div>
@@ -130,10 +140,10 @@ export default function ConsultaEmpresa() {
                   <p className="font-semibold text-tinta-900">Obras</p>
                   <ul className="mt-2 space-y-1">
                     {atua && atua.total > 0 && (
-                      <li>Executou {atua.total} {atua.total === 1 ? 'obra' : 'obras'} · <Link to={`/consulta/obras/executora/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras</Link></li>
+                      <li>Executou {atua.total} {atua.total === 1 ? 'obra' : 'obras'}{detalheObras(atua)} · <Link to={`/consulta/obras/executora/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras</Link></li>
                     )}
                     {contrata && contrata.total > 0 && (
-                      <li>Contratou {contrata.total} {contrata.total === 1 ? 'obra' : 'obras'} · <Link to={`/consulta/obras/concessionaria/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras contratadas</Link></li>
+                      <li>Contratou {contrata.total} {contrata.total === 1 ? 'obra' : 'obras'}{detalheObras(contrata)} · <Link to={`/consulta/obras/concessionaria/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras contratadas</Link></li>
                     )}
                   </ul>
                 </div>
@@ -150,4 +160,14 @@ export default function ConsultaEmpresa() {
       <Rodape />
     </div>
   );
+}
+
+/** "(2 em andamento ou programadas, 5 encerradas)": só as partes que existem. */
+function detalheObras(a: AtuacaoExecutora): string {
+  const encerradas = a.total - a.vigentes;
+  const partes = [
+    a.vigentes > 0 ? `${a.vigentes} em andamento ou ${a.vigentes === 1 ? 'programada' : 'programadas'}` : '',
+    encerradas > 0 ? `${encerradas} ${encerradas === 1 ? 'encerrada' : 'encerradas'}` : '',
+  ].filter(Boolean);
+  return partes.length ? ` (${partes.join(', ')})` : '';
 }
