@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
-import { ErrorNote, Spinner, Titulo, linkTexto } from '../components/ui';
+import { ErrorNote, Titulo, linkTexto } from '../components/ui';
 import { BARRA, dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { formatCnpj } from '../lib/cnpj';
@@ -60,7 +60,20 @@ export default function ConsultaEmpresa() {
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <Link to="/consulta" className={`${linkTexto} text-sm`}>← Empresas registradas</Link>
         <ErrorNote error={error} />
-        {!linhas && !error && <Spinner label="Carregando a ficha…" />}
+        {!linhas && !error && (
+          <div aria-busy="true" aria-label="Carregando a ficha" className="mt-8 motion-safe:animate-pulse">
+            <div className="rounded-superficie border border-tinta-200 bg-white p-6">
+              <div className="h-4 w-2/5 rounded-sm bg-tinta-200" />
+              <div className="mt-4 h-7 w-3/4 rounded-sm bg-tinta-200" />
+              <div className="mt-3 h-4 w-1/3 rounded-sm bg-tinta-200" />
+            </div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="h-20 rounded-superficie bg-tinta-200/60" />
+              <div className="h-20 rounded-superficie bg-tinta-200/60" />
+            </div>
+            <div className="mt-6 h-32 rounded-superficie bg-tinta-200/60" />
+          </div>
+        )}
 
         {linhas && !l && (
           <div className="mt-8 cartao p-6">
