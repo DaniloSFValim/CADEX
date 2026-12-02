@@ -4,24 +4,19 @@ import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorNote, Spinner, Titulo, inputClass, linkTexto } from '../components/ui';
-import { BARRA, dataBR } from '../components/Situacao';
-import { SITUACAO_LABEL, type SituacaoEfetiva } from '../lib/empresas';
+import { Empty, ErrorNote, Titulo, inputClass, linkTexto } from '../components/ui';
+import { dataBR } from '../components/Situacao';
+import { formatCnpj, onlyDigits } from '../lib/cnpj';
+import {
+  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACAO_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
+  type LinhaPublica, type Setor, type SituacaoEfetiva,
+} from '../lib/empresas';
 
-/** Fundo suave e selo cheio por situação: a cor do cartão diz a situação de longe. */
-const FUNDO_CARTAO: Record<SituacaoEfetiva, string> = {
-  deferida: 'bg-alta/5', apta: 'bg-alta/5', em_saneamento: 'bg-alta/5',
-  em_analise: 'bg-atencao/5', inapta: 'bg-baixa/5', vencida: 'bg-baixa/5',
-};
-const SELO_CARTAO: Record<SituacaoEfetiva, string> = {
+/** A cor fica só no ponto da situação: o texto diz a situação sem depender da cor. */
+const PONTO_SITUACAO: Record<SituacaoEfetiva, string> = {
   deferida: 'bg-alta', apta: 'bg-alta', em_saneamento: 'bg-alta',
   em_analise: 'bg-atencao', inapta: 'bg-baixa', vencida: 'bg-baixa',
 };
-import { formatCnpj, onlyDigits } from '../lib/cnpj';
-import {
-  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
-  type LinhaPublica, type Setor,
-} from '../lib/empresas';
 
 /**
  * Consulta pública do CADEX (art. 7º, § 2º): aberta, sem login. Mostra só
@@ -66,27 +61,40 @@ export default function Consulta() {
 
         <AbasConsulta />
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_220px_220px]">
-          <input className={`${inputClass} py-3! text-base!`}
-                 placeholder="Nome da empresa, CNPJ ou código CADEX"
-                 value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar empresa" />
-          <select className={`${inputClass} py-3! text-base!`} value={situacao}
-                  onChange={(e) => setSituacao(e.target.value)} aria-label="Situação">
-            <option value="">Qualquer situação</option>
-            {/* O público só vê empresas deferidas ou aptas: as outras opções nunca trariam resultado. */}
-            {FILTRO_SITUACAO.filter((f) => f.valor === 'deferida' || f.valor === 'apta')
-              .map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
-          </select>
-          <select className={`${inputClass} py-3! text-base!`} value={setor}
-                  onChange={(e) => setSetor(e.target.value)} aria-label="Setor">
-            <option value="">Todos os setores</option>
-            {SETORES.map((s) => <option key={s} value={s}>{SETOR_LABEL[s]}</option>)}
-          </select>
+        <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px_200px]">
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
+            Buscar
+            <input className={`${inputClass} py-3! text-base!`}
+                   placeholder="Nome, CNPJ ou código CADEX"
+                   value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
+            Situação
+            <select className={`${inputClass} py-3! text-base!`} value={situacao}
+                    onChange={(e) => setSituacao(e.target.value)}>
+              <option value="">Qualquer situação</option>
+              {/* O público só vê empresas deferidas ou aptas: as outras opções nunca trariam resultado. */}
+              {FILTRO_SITUACAO.filter((f) => f.valor === 'deferida' || f.valor === 'apta')
+                .map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
+            Setor
+            <select className={`${inputClass} py-3! text-base!`} value={setor}
+                    onChange={(e) => setSetor(e.target.value)}>
+              <option value="">Todos os setores</option>
+              {SETORES.map((s) => <option key={s} value={s}>{SETOR_LABEL[s]}</option>)}
+            </select>
+          </label>
         </div>
 
         <section className="mt-8" aria-live="polite">
           <ErrorNote error={error} />
-          {!linhas && !error && <Spinner />}
+          {!linhas && !error && (
+            <div aria-busy="true" aria-label="Carregando empresas" className="divide-y divide-tinta-200 rounded-xl border border-tinta-200 bg-white motion-safe:animate-pulse">
+              {[0, 1, 2, 3].map((k) => <div key={k} className="h-24 bg-tinta-50" />)}
+            </div>
+          )}
           {/* Sem filtro, a linha não aparece. */}
           {linhas && filtradas.length !== linhas.length && (
             <p className="mb-3 text-sm text-tinta-500">
@@ -104,12 +112,13 @@ export default function Consulta() {
           )}
 
           {filtradas.length > 0 && (
-            <ul className="cartao divide-y divide-tinta-100 overflow-hidden"> {/* taste-skill-ignore: lista tabular de empresas */}
+            <ul className="divide-y divide-tinta-200 border-y border-tinta-200"> {/* taste-skill-ignore: lista tabular de empresas */}
               {filtradas.map((l) => (
                 <li key={l.codigo_cadex}
-                    className={`grid gap-x-6 gap-y-2 border-l-[6px] px-5 py-4 lg:grid-cols-[150px_minmax(0,1fr)_160px_200px] ${BARRA[l.situacao]} ${FUNDO_CARTAO[l.situacao]}`}>
+                    className="grid gap-x-6 gap-y-2 py-5 lg:grid-cols-[170px_minmax(0,1fr)_160px_200px]">
                   <div>
-                    <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-bold text-white ${SELO_CARTAO[l.situacao]}`}>
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-tinta-800">
+                      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${PONTO_SITUACAO[l.situacao]}`} />
                       {SITUACAO_LABEL[l.situacao]}
                     </span>
                     {l.validade_ate && (
