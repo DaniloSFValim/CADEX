@@ -427,21 +427,33 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
         const f = e.features?.[0];
         if (!f) return;
         const p = f.properties as Record<string, string>;
+        // Cartão no mesmo desenho dos cartões do sistema: selo de tipo no topo e dados em lista.
         const corpo = document.createElement('div');
-        corpo.className = 'text-sm';
+        corpo.className = 'cadex-popup';
+        const topo = document.createElement('div');
+        topo.className = 'cadex-popup-topo';
+        const selo = document.createElement('span');
+        const emergencia = /emerg/i.test(p.rotulo ?? '');
+        selo.className = `cadex-popup-selo ${emergencia ? 'bg-baixa/10 text-baixa' : 'bg-atencao/10 text-atencao'}`;
+        selo.textContent = p.rotulo ?? 'Comunicação';
+        topo.appendChild(selo);
+        corpo.appendChild(topo);
+        const lista = document.createElement('dl');
         const linhas: [string, string][] = [
-          [p.rotulo, ''], ['Empresa', p.empresa], ['Serviço', p.servico], ['Local', p.local],
-          ['Descrição', p.descricao], ['Quando', p.quando],
+          ['Empresa', p.empresa], ['Serviço', p.servico], ['Local', p.local], ['Descrição', p.descricao], ['Quando', p.quando],
         ];
         for (const [rotulo, valor] of linhas) {
-          const linha = document.createElement('div');
-          const forte = document.createElement('strong');
-          forte.textContent = valor ? `${rotulo}: ` : rotulo;
-          linha.appendChild(forte);
-          if (valor) linha.appendChild(document.createTextNode(valor));
-          corpo.appendChild(linha);
+          if (!valor) continue;
+          const item = document.createElement('div');
+          const dt = document.createElement('dt');
+          dt.textContent = rotulo;
+          const dd = document.createElement('dd');
+          dd.textContent = valor;
+          item.append(dt, dd);
+          lista.appendChild(item);
         }
-        new maplibregl.Popup({ closeButton: true, maxWidth: '280px' })
+        corpo.appendChild(lista);
+        new maplibregl.Popup({ closeButton: true, maxWidth: '300px', offset: 10 })
           .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
           .setDOMContent(corpo)
           .addTo(m);

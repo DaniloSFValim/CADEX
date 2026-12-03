@@ -70,7 +70,7 @@ export function Button({
       type="button"
       {...rest}
       className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold
-        transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${rest.className ?? ''}`}
+        transition-[color,background-color,box-shadow,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${rest.className ?? ''}`}
     >
       {children}
     </button>

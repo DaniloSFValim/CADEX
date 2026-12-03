@@ -1,3 +1,4 @@
+import { AvisoFlutuante } from '../components/AvisoFlutuante';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Badge, Button, Card, ErrorNote, Field, Spinner, Titulo, inputClass, type Tom } from '../components/ui';
@@ -749,7 +750,7 @@ function Documentos({ empresa }: { empresa: Empresa }) {
 
   const barra = (
     <div className="flex flex-wrap items-center justify-end gap-3">
-      {aviso && <span role="status" className="text-sm font-medium text-alta">{aviso}</span>}
+      <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso(null)} />
       {semValidade.length > 0 && (
         <span className="text-sm text-baixa">Informe a validade de: {semValidade.map((t) => t.nome).join(', ')}.</span>
       )}

@@ -11,3 +11,7 @@
 - Staff area (`Layout`) and company portal share `CascaLateral` (sidebar nav named "Menu principal" for staff); menu items still come from `itensRestritos`, so permissions live in one place.
 - Shared primitives in `ui.tsx` (`Card`, `Kpi`, `Badge`, `ErrorNote`, `tabela`) carry the renewed card/pill look; restyle there instead of per page.
 - Full-screen map (`/consulta/mapa`): one control bar above the map, network layers floating inside the map, legend and numbers in the side panel; keep legends visible (e2e queries them by role).
+- Action confirmations use `AvisoFlutuante` (floating, auto-dismiss, keeps `role="status"` so e2e and screen readers still find it); context/rule notices stay inline with `Aviso`. Why: confirmations must not push page content.
+- Long forms open in `Dialogo` (native `<dialog>` with showModal: focus trap, Esc, focus return) instead of expanding inline. Why: keeps panels focused on indicators and lists without new dependencies.
+- Motion lives in `visual.css` keyframes (`cadex-toast`, `cadex-dialogo`, `cadex-gaveta`) and is disabled under `prefers-reduced-motion`.
+- Map popups are built as `.cadex-popup` cards (type pill + `<dl>`), matching system cards.

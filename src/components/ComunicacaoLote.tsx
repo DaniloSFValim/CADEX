@@ -1,3 +1,4 @@
+import { AvisoFlutuante } from './AvisoFlutuante';
 import { useState } from 'react';
 import { Button, ErrorNote, Field, inputClass } from './ui';
 import { hojeISO } from '../lib/empresas';
@@ -145,7 +146,7 @@ export default function ComunicacaoLote({ empresaId, onRegistrado }: { empresaId
         )}
       </div>
 
-      {aviso && <p role="status" className="mt-4 rounded-sm border-l-4 border-alta bg-alta/10 px-3 py-2 text-sm text-tinta-800">{aviso}</p>}
+      <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso(null)} />
       {erros.length > 0 && (
         <div role="alert" className="mt-4 rounded-sm border-l-4 border-baixa bg-baixa/5 px-3 py-2 text-sm text-tinta-800">
           <p className="font-semibold">Nenhuma comunicação foi registrada. Corrija as linhas abaixo:</p>
