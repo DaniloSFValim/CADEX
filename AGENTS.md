@@ -24,3 +24,5 @@
 - Process links use `LinkSei` and the official search portal, preserving the recorded number and requiring municipal/captcha input. Why: the official portal has no documented public deep-link contract.
 
 - Run PWA production regression separately with `playwright.pwa.config.ts` after building; keep ordinary e2e in development. Why: service-worker lifecycle cannot be tested against a dev server.
+
+- AI-assisted inspection (`vistorias_ia`): browser only creates the request (trigger forces processing state and licence-folder photo paths); the `vistoria-ia` function verifies gestor with the caller token, calls OpenAI (own Prefeitura key, since Lovable AI Gateway is unavailable outside Lovable) and writes the report with the service key. Why: reports must not be forged and are decision support, never official acts.

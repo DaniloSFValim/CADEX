@@ -21,7 +21,7 @@ import { listarOrgaos, nomeOrgao, type Orgao } from '../lib/orgaos';
 export default function LicencaFicha() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { podeLicenciar, servidor } = useAuth();
+  const { podeLicenciar, podeEditar, servidor } = useAuth();
   const administrador = Boolean(servidor?.administrador);
   const [licenca, setLicenca] = useState<LicencaComTrechos | null>(null);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
@@ -89,6 +89,9 @@ export default function LicencaFicha() {
                 <Button variant="secondary" onClick={() => navigate(`/consulta/obras?obra=${encodeURIComponent(licenca.codigo_publico)}`)}>
                   Localizar no mapa
                 </Button>
+              )}
+              {podeEditar && !naLixeira && (
+                <Button variant="secondary" onClick={() => navigate(`/obras/${licenca.id}/vistoria`)}>Vistoria assistida</Button>
               )}
               {podeLicenciar && !naLixeira && (
                 <Button onClick={() => navigate(`/obras/${licenca.id}/editar`)}>Editar licença</Button>
