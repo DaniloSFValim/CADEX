@@ -7,19 +7,19 @@ test('a lista mostra tipo e situação; a ficha da empresa mostra o que já exec
   await page.goto('/consulta');
 
   // Na lista: tipo numa coluna própria; sem repetir a atuação (ela fica na ficha).
-  const terceirizada = page.locator('li', { hasText: 'Terceirizada Alfa Ltda.' });
+  const terceirizada = page.locator('tr', { hasText: 'Terceirizada Alfa Ltda.' });
   await expect(terceirizada).toContainText('Terceirizada');
   await expect(terceirizada).not.toContainText('Executou');
   await expect(terceirizada).not.toContainText('Sem validade em curso');
 
   // Empresa inapta: a lista mostra o impedimento, que é informação de risco.
-  const inapta = page.locator('li', { hasText: 'Operadora Inapta S.A.' });
+  const inapta = page.locator('tr', { hasText: 'Operadora Inapta S.A.' });
   await expect(inapta).toContainText('Inscrita para: Telecomunicações');
   await expect(inapta).toContainText('Não pode atuar agora');
   await expect(inapta).not.toContainText('Executou');
 
   // Operadora habilitada: sem descrição repetida no cartão.
-  await expect(page.locator('li', { hasText: 'Operadora Dois S.A.' })).not.toContainText('regularidade junto à Anatel');
+  await expect(page.locator('tr', { hasText: 'Operadora Dois S.A.' })).not.toContainText('regularidade junto à Anatel');
   await expect(page.getByText('Nenhuma obra licenciada no CADEX como executora')).toHaveCount(0);
 
   // Ficha da terceirizada: a atuação aparece lá, com o link para as obras.
@@ -33,7 +33,7 @@ test('a lista mostra tipo e situação; a ficha da empresa mostra o que já exec
 test('a ficha da contratante mostra as obras que contratou', async ({ page }) => {
   await instalarBackend(page, { licencas: [licenca({ contratante_id: 'op1' })] });
   await page.goto('/consulta');
-  await page.locator('li', { hasText: 'Operadora Um S.A.' }).getByRole('link', { name: 'Ver ficha da empresa' }).click();
+  await page.locator('tr', { hasText: 'Operadora Um S.A.' }).getByRole('link', { name: 'Ver ficha da empresa' }).click();
   await expect(page.getByText('Contratou 1 obra')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver obras contratadas' }))
     .toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
