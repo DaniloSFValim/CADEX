@@ -24,3 +24,5 @@
 - Process links use `LinkSei` and the official search portal, preserving the recorded number and requiring municipal/captcha input. Why: the official portal has no documented public deep-link contract.
 
 - Run PWA production regression separately with `playwright.pwa.config.ts` after building; keep ordinary e2e in development. Why: service-worker lifecycle cannot be tested against a dev server.
+
+- Regulatory e-mail alerts: the database computes recipients (`alertas_pendentes`, service key only) and `alertas_email_envios` dedupes; the `alertas-email` function only sends and logs, and simulates without provider secrets. Why: companies must only receive their own alerts and nothing is sent before the Prefeitura authorizes activation.
