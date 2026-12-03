@@ -96,3 +96,7 @@
   --color-marca-800: oklch(0.3 0.08 250);
   --color-marca-900: oklch(0.25 0.05 250);
 }
+
+/* Mini-mapa da ficha pública da empresa: altura fixa e menor que o mapa principal. */
+.cadex-map-mini { overflow: hidden; }
+.cadex-map-mini [role="region"] { height: 18rem !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }

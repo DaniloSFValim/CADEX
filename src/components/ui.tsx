@@ -95,7 +95,7 @@ export function Field({
 }
 
 export const inputClass =
-  'block w-full rounded-sm border border-tinta-300 bg-white px-3 py-2.5 text-sm text-tinta-900 ' +
+  'block w-full rounded-md border border-tinta-300 bg-white px-3 py-2.5 shadow-xs text-sm text-tinta-900 ' +
   'placeholder:text-tinta-400 hover:border-tinta-400 focus:border-marca-600 focus:outline-hidden focus:ring-4 focus:ring-marca-500/15 ' +
   'disabled:cursor-default disabled:bg-tinta-50 disabled:text-tinta-800';
 
