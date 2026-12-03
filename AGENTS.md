@@ -16,3 +16,6 @@
 - Motion lives in `visual.css` keyframes (`cadex-toast`, `cadex-dialogo`, `cadex-gaveta`) and is disabled under `prefers-reduced-motion`.
 - Map popups are built as `.cadex-popup` cards (type pill + `<dl>`), matching system cards.
 - Page files in `src/pages/` only compose; licence and company page parts live in `src/components/licenca/` and `src/components/empresa/`. Why: the 1k-line pages were hard to review and change safely.
+
+- Public company actions live in `components/empresa/AcoesFichaPublica`; print styles are scoped to `.cadex-company-sheet`. Why: share and print must not change permissions or other document layouts.
+- Work detail columns respond to their container width, not viewport breakpoints. Why: the desktop map sidebar remains narrow on wide screens.

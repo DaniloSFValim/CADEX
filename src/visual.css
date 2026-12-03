@@ -127,3 +127,24 @@
 @media (prefers-reduced-motion: reduce) {
   .cadex-toast, .cadex-dialogo[open], .cadex-dialogo::backdrop, .cadex-gaveta-fundo, .cadex-gaveta { animation: none; }
 }
+
+
+/* A ficha lateral responde à própria largura, nunca à largura da tela do mapa. */
+.cadex-work-sheet { container-type: inline-size; overflow-wrap: break-word; }
+.cadex-work-sheet h3 { overflow-wrap: break-word; }
+.cadex-work-details dd { margin-left: 0; overflow-wrap: anywhere; }
+@container (min-width: 34rem) {
+  .cadex-work-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  @page { size: A4; margin: 15mm; }
+  .cadex-company-sheet { display: block; min-height: 0; background: var(--color-surface); }
+  .cadex-company-sheet > header, .cadex-company-sheet > footer,
+  .cadex-company-actions, .cadex-company-map, body:has(.cadex-company-sheet) .cadex-toast { display: none !important; }
+  .cadex-company-sheet main { max-width: none; padding: 0; }
+  .cadex-company-sheet main > div.grid { display: block; }
+  .cadex-company-sheet article, .cadex-company-sheet main header { box-shadow: none; overflow: visible; }
+  .cadex-company-sheet main header, .cadex-company-sheet dl > div,
+  .cadex-company-sheet li { break-inside: avoid; }
+  .cadex-company-sheet a { color: inherit; text-decoration: none; }
+}
