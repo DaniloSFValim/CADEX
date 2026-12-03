@@ -30,7 +30,7 @@ export function UsuarioSaida() {
     <>
       <Link to="/minha-conta" className="hidden text-right leading-tight hover:underline sm:block" title="Minha conta: trocar senha">
         <span className="block font-semibold">{servidor?.nome ?? session?.user.email}</span>
-        {servidor && <span className="block text-xs text-white/75">{PAPEL_LABEL[servidor.papel]}</span>}
+        {servidor && <span className="block text-xs cadex-account">{PAPEL_LABEL[servidor.papel]}</span>}
       </Link>
       <Button variant="secondary" className="px-3! py-1.5!" onClick={() => void signOut()}>Sair</Button>
     </>
@@ -39,7 +39,7 @@ export function UsuarioSaida() {
 
 /** Entrada da área restrita para quem não está conectado. */
 const AREA_RESTRITA = (
-  <Link to="/entrar" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-white/12 px-4 text-sm font-semibold text-white hover:bg-white/20">
+  <Link to="/entrar" className="cadex-access">
     Área restrita
   </Link>
 );
