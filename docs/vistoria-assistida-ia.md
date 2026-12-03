@@ -6,13 +6,21 @@ O relatório é **apoio à decisão**: não é ato oficial, não altera a licen�
 
 ## Peças
 - `supabase/migrations/20261150120000_vistoria_ia.sql`: tabela `vistorias_ia` (só gestor lê/cria; navegador não altera relatório) e bucket privado `vistorias`.
-- `supabase/functions/vistoria-ia`: confere o gestor com o token de quem chamou, envia descrição + fotos + dados da licença à OpenAI (Responses API, saída estruturada) e grava o relatório.
+- `supabase/functions/vistoria-ia`: confere o gestor com o token de quem chamou, envia descrição + fotos + dados da licença à OpenAI (Chat Completions API, saída estruturada) e grava o relatório.
 - Telas `/vistorias` (qualquer tipo, sem licença; `pages/VistoriasPage`) e `/obras/:id/vistoria` (vinculada à licença; `pages/VistoriaIaPage`), com `components/vistoria/`. Fotos sem licença ficam em `vistorias/avulsas/`.
 - Testes: `supabase/tests/63_vistoria_ia.sql` e `src/lib/vistoriaIa.test.ts`.
 
 ## Ativação
 1. Aplicar a migração.
-2. Segredos da função: `OPENAI_API_KEY` (chave da Prefeitura) e, opcional, `OPENAI_MODEL` (padrão `gpt-4.1-mini`, com visão). `ORIGENS_PERMITIDAS` igual à da `admin-contas`.
+2. Segredos da função: `OPENAI_API_KEY` (chave da Prefeitura) e, opcional, `OPENAI_MODEL` (padrão `gpt-4o-mini`, com visão). `ORIGENS_PERMITIDAS` igual à da `admin-contas`.
 3. `supabase functions deploy vistoria-ia`.
 
 Sem a chave, a vistoria é registrada e marcada como "não concluída" com o motivo. As fotos são enviadas ao provedor de IA; avaliar com a Prefeitura a adequação à LGPD (evitar rostos e placas de veículos).
+
+## GPS, edição e PDF
+- GPS depende de HTTPS e da permissão do dispositivo; captura coordenadas e precisão, sem conversão automática para endereço. O endereço pode ser informado manualmente.
+- Empresa (cadastrada ou nome livre), processo SEI/protocolo, gravidade (rotina, atenção, emergência) e parecer do fiscal.
+- Editar permite corrigir dados e acrescentar fotos, mantendo o limite total de 6. Alterar evidências invalida o diagnóstico anterior; o botão Reexecutar IA solicita nova análise. Parecer humano não invalida o diagnóstico.
+- Exportar PDF inclui brasão quando disponível, dados de campo, fotos em proporção original, parecer, diagnóstico e aviso de apoio à decisão, com paginação automática. Não inclui mapa nem assinatura automática e não é ato oficial.
+- Aplicar `20261203220000_vistoria_campos_edicao.sql` **antes de publicar o novo frontend**. O workflow existente publica funções, não migrações. A migração é entregue no PR, não aplicada automaticamente à produção.
+- Trocar o endpoint não resolve falta de créditos. `insufficient_quota` é distinguido de limitação temporária. A validação com chave e sessão reais de produção depende de uma vistoria de teste após a publicação.

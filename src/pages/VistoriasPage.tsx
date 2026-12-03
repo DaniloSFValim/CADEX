@@ -30,7 +30,7 @@ export default function VistoriasPage() {
       <h2 className="font-display text-xl font-bold text-tinta-900">Vistorias recentes</h2>
       {vistorias.length === 0
         ? <p className="text-sm text-tinta-600">Nenhuma vistoria registrada.</p>
-        : vistorias.map((v) => <RelatorioVistoria key={v.id} vistoria={v} />)}
+        : vistorias.map((v) => <RelatorioVistoria key={v.id} vistoria={v} onAtualizada={carregar} />)}
     </div>
   );
 }
