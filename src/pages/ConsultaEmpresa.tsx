@@ -11,9 +11,9 @@ import { AcoesFichaPublica } from '../components/empresa/AcoesFichaPublica';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { formatCnpj } from '../lib/cnpj';
-import { SITUACAO_PUBLICA_LABEL, SITUACOES_NO_MAPA, atuacaoPorExecutora, buscarObrasPublicas, chaveNome, contratacaoPorContratante, nomeNoMapa, type AtuacaoExecutora, type ObraPublica } from '../lib/obras';
+import { SITUACAO_PUBLICA_LABEL, atuacaoPorExecutora, buscarObrasPublicas, chaveNome, contratacaoPorContratante, nomeNoMapa, type AtuacaoExecutora, type ObraPublica } from '../lib/obras';
 import {
-  SETOR_LABEL, SITUACAO_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, consultaPublica, listaComE, oQueAEmpresaFaz, urlLogo,
+  SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, consultaPublica, listaComE, oQueAEmpresaFaz, urlLogo,
   type LinhaPublica,
 } from '../lib/empresas';
 
@@ -23,7 +23,6 @@ import {
  * veículo, documento nem endereço de sede aqui.
  */
 const MiniMapaEmpresa = lazy(() => import('../components/MiniMapaEmpresa'));
-const emCaixaNormal = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 
 export default function ConsultaEmpresa() {
   const { codigo = '' } = useParams();
@@ -77,10 +76,13 @@ export default function ConsultaEmpresa() {
       .sort((a, b) => ordem(a) - ordem(b) || (b.inicio_previsto ?? '').localeCompare(a.inicio_previsto ?? ''))
       .slice(0, 5);
   }, [obras, chave]);
-  // Obras da empresa que estão no mapa agora (em andamento ou programadas).
-  const noMapa = useMemo(() => (chave
-    ? obras.filter((o) => SITUACOES_NO_MAPA.includes(o.situacao) && ((o.executora && chaveNome(o.executora) === chave) || (o.contratante && chaveNome(o.contratante) === chave)))
+  // Obras licenciadas e executadas pela empresa (como executora ou contratante) em solo municipal:
+  // canceladas e ainda não iniciadas não entram, porque não foram executadas.
+  const licenciadas = useMemo(() => (chave
+    ? obras.filter((o) => o.situacao !== 'cancelada' && o.situacao !== 'aguardando_inicio' && ((o.executora && chaveNome(o.executora) === chave) || (o.contratante && chaveNome(o.contratante) === chave)))
     : []), [obras, chave]);
+  // Só as que estão em execução na data de hoje; o histórico não conta como "em andamento".
+  const emAndamento = useMemo(() => licenciadas.filter((o) => o.situacao === 'vigente').length, [licenciadas]);
 
   return (
     <div className="cadex-company-sheet flex min-h-svh flex-col bg-tinta-50">
@@ -112,7 +114,7 @@ export default function ConsultaEmpresa() {
         {l && (
           <>
             <div className="mt-4"><AcoesFichaPublica codigo={l.codigo_cadex} /></div>
-            {/* Cabeçalho de situação: a pergunta da página primeiro, a empresa pode atuar? */}
+            {/* Cabeçalho de situação: cadastro no CADEX e conformidade com a Resolução Conjunta 001/2026. */}
             <header className="mt-6 overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
               <div className={`h-1.5 ${impedida ? 'bg-baixa' : 'bg-alta'}`} aria-hidden="true" />
               <div className="flex flex-wrap items-start gap-4 p-5 sm:p-6">
@@ -137,10 +139,11 @@ export default function ConsultaEmpresa() {
               <div role="status" className={`flex items-start gap-3 border-t px-5 py-4 sm:px-6 ${impedida ? 'border-baixa/20 bg-baixa/5' : 'border-alta/20 bg-alta/5'}`}>
                 <PublicIcon name={impedida ? 'alert' : 'check'} className={`mt-0.5 flex-none ${impedida ? 'text-baixa' : 'text-alta'}`} />
                 <div>
-                  <p className="font-semibold text-tinta-900">{impedida ? 'Não pode atuar nas vias públicas de Niterói' : 'Pode atuar nas vias públicas de Niterói'}</p>
+                  <p className="font-semibold text-tinta-900">{impedida ? 'Inscrição com impedimento no CADEX' : 'Cadastrada no CADEX'}</p>
                   <p className="mt-0.5 text-sm text-tinta-700">
-                    Inscrição {emCaixaNormal(SITUACAO_LABEL[l.situacao]).toLowerCase()} no CADEX
-                    {l.validade_ate ? `, válida até ${dataBR(l.validade_ate)}` : ''}.
+                    {impedida
+                      ? 'Não cumpre os requisitos da Resolução Conjunta 001/2026 SECONSER/SEOP.'
+                      : `Em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP${l.validade_ate ? `, válida até ${dataBR(l.validade_ate)}` : ''}.`}
                     {impedida && <> {oQueAEmpresaFaz(l)}</>}
                   </p>
                 </div>
@@ -149,23 +152,26 @@ export default function ConsultaEmpresa() {
 
             <div className="mt-4">
               <Indicadores itens={[
-                { icone: 'works', rotulo: 'Obras registradas', valor: (atua?.total ?? 0) + (contrata?.total ?? 0) },
-                { icone: 'pin', rotulo: 'No mapa agora', valor: noMapa.length, tom: 'alta' },
+                { icone: 'works', rotulo: 'Obras no município', valor: licenciadas.length },
+                { icone: 'pin', rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
                 { icone: 'layers', rotulo: 'Setores', valor: l.setores.length },
               ]} />
+              <p className="mt-2 text-sm text-tinta-600">
+                {licenciadas.length} {licenciadas.length === 1 ? 'obra licenciada e executada' : 'obras licenciadas e executadas'} em solo municipal.
+              </p>
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-            <section aria-label="Onde a empresa atua agora" className="cadex-company-map overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-2">
+            <section aria-label="Obras licenciadas no município" className="cadex-company-map overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-2">
               <div className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">
                 <PublicIcon name="map" className="text-marca-700" />
-                <h2 className="font-display text-base font-bold text-tinta-900">Onde atua agora</h2>
-                <span className="ml-auto text-xs text-tinta-500">{noMapa.length} {noMapa.length === 1 ? 'obra' : 'obras'}</span>
+                <h2 className="font-display text-base font-bold text-tinta-900">Obras licenciadas no município</h2>
+                <span className="ml-auto text-xs text-tinta-500">{licenciadas.length} {licenciadas.length === 1 ? 'obra' : 'obras'}</span>
               </div>
-              {noMapa.length > 0 ? (
-                <Suspense fallback={<div className="h-72 bg-tinta-100" />}><MiniMapaEmpresa obras={noMapa} /></Suspense>
+              {licenciadas.length > 0 ? (
+                <Suspense fallback={<div className="h-72 bg-tinta-100" />}><MiniMapaEmpresa obras={licenciadas} /></Suspense>
               ) : (
-                <p className="px-5 py-10 text-center text-sm text-tinta-500">Nenhuma obra da empresa em andamento ou programada no momento.</p>
+                <p className="px-5 py-10 text-center text-sm text-tinta-500">Nenhuma obra licenciada da empresa no município.</p>
               )}
             </section>
             <article aria-label="Ficha da empresa" className="overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-1">
