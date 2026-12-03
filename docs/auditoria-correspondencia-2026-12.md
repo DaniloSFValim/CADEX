@@ -12,4 +12,7 @@ A auditoria de dezembro foi feita no protótipo do Lovable (outra base de códig
 | Painel público por cidade, sem link | **Não se aplica.** O CADEX atende só Niterói. |
 | Componentes sem uso | **Corrigido neste PR:** removido `AbasConsulta.tsx`, que nenhuma tela usava desde a navegação unificada. |
 | Endereços externos espalhados | **Já organizado.** Os mapas-base ficam em `lib/mapaBase.ts`, as redes em `lib/redesSigeo.ts` e o CEP em `lib/cep.ts`. |
-| Arquivos muito grandes | Fica para avaliação. `EmpresaPage.tsx` já delega Inscrição e Operacional a arquivos próprios. |
+| Arquivos muito grandes | **Corrigido neste PR:** `LicencaPage.tsx` (1.194 → 128 linhas) e `EmpresaPage.tsx` (848 → 119 linhas) divididas em partes em `src/components/licenca/` e `src/components/empresa/`. |
+| Faltavam testes de permissão | **Corrigido neste PR:** `src/lib/permissoesEmpresas.test.ts` confere nas migrações que só o gestor grava empresas. |
+
+O plano completo, com as cinco etapas, está em `docs/plano-auditoria-2026-12.md`.
