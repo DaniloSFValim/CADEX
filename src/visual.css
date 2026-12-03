@@ -100,3 +100,5 @@
 /* Mini-mapa da ficha pública da empresa: altura fixa e menor que o mapa principal. */
 .cadex-map-mini { overflow: hidden; }
 .cadex-map-mini [role="region"] { height: 18rem !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
+/* Números do mapa em tela cheia: uma coluna no painel lateral. */
+.cadex-kpis-coluna dl { grid-template-columns: 1fr !important; }

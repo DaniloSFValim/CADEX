@@ -1,35 +1,39 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { PublicIcon } from './PublicIcon';
 
 export type Tom = 'neutro' | 'bom' | 'alerta' | 'ruim';
 
 // Selo como carimbo de registro: contorno na cor da situação, sem preenchimento forte.
 const TOM: Record<Tom, string> = {
-  neutro: 'border-tinta-300 bg-white text-tinta-600',
-  bom: 'border-alta/60 bg-alta/4 text-alta',
-  alerta: 'border-atencao/60 bg-atencao/4 text-atencao',
-  ruim: 'border-baixa/60 bg-baixa/4 text-baixa',
+  neutro: 'ring-tinta-200 bg-tinta-100 text-tinta-700',
+  bom: 'ring-alta/25 bg-alta/10 text-alta',
+  alerta: 'ring-atencao/25 bg-atencao/10 text-atencao',
+  ruim: 'ring-baixa/25 bg-baixa/10 text-baixa',
 };
 
 export function Badge({ tom = 'neutro', children }: { tom?: Tom; children: ReactNode }) {
   return (
-    <span className={`inline-block whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold ${TOM[tom]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${TOM[tom]}`}>
       {children}
     </span>
   );
 }
 
 export function Card({
-  title, action, children, semPadding = false,
-}: { title?: ReactNode; action?: ReactNode; children: ReactNode; semPadding?: boolean }) {
+  title, action, children, semPadding = false, icone,
+}: { title?: ReactNode; action?: ReactNode; children: ReactNode; semPadding?: boolean; icone?: ComponentProps<typeof PublicIcon>['name'] }) {
   return (
-    <section>
+    <section className="cartao overflow-hidden">
       {(title || action) && (
-        <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <h2 className="font-display text-xl font-bold tracking-normal text-tinta-900">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-tinta-100 px-5 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            {icone && <span className="grid h-9 w-9 flex-none place-items-center rounded-md bg-marca-50 text-marca-700"><PublicIcon name={icone} /></span>}
+            <h2 className="font-display text-lg font-bold tracking-normal text-tinta-900">{title}</h2>
+          </div>
           {action}
         </header>
       )}
-      <div className={`cartao ${semPadding ? '' : 'p-5'}`}>{children}</div>
+      <div className={semPadding ? '' : 'p-5'}>{children}</div>
     </section>
   );
 }
@@ -44,7 +48,7 @@ export function Titulo({
         {trilha && (
           <div className="mb-2 text-sm font-medium text-tinta-500">{trilha}</div>
         )}
-        <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-normal text-tinta-900 sm:text-4xl">{titulo}</h1>
+        <h1 className="font-display text-2xl font-bold leading-tight tracking-normal text-tinta-900 sm:text-3xl">{titulo}</h1>
         {descricao && <div className="mt-1.5 max-w-2xl text-sm text-tinta-500">{descricao}</div>}
         {children}
       </div>
@@ -75,8 +79,8 @@ export function Button({
 
 /** Mesmo visual dos botões, para links (react-router). */
 export const botaoLink = {
-  primary: 'inline-flex items-center justify-center gap-2 rounded-sm bg-marca-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-marca-800 active:bg-marca-900',
-  secondary: 'inline-flex items-center justify-center gap-2 rounded-sm bg-white px-4 py-2 text-sm font-semibold text-tinta-800 ring-1 ring-inset ring-tinta-300 transition-colors hover:bg-tinta-50 hover:ring-tinta-400',
+  primary: 'inline-flex items-center justify-center gap-2 rounded-md bg-marca-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-marca-800 active:bg-marca-900',
+  secondary: 'inline-flex items-center justify-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-tinta-800 ring-1 ring-inset ring-tinta-300 transition-colors hover:bg-tinta-50 hover:ring-tinta-400',
 };
 
 export function Field({
@@ -104,22 +108,29 @@ export const tabela = {
   // `relative`: o texto só para leitor de tela (sr-only) é absoluto e, sem isto, escapa da rolagem e alarga a página.
   moldura: 'relative overflow-x-auto',
   tabela: 'w-full text-left text-sm',
-  cabeca: 'border-b border-tinta-200 text-left',
-  th: 'px-3 py-2.5 font-medium text-tinta-400',
+  cabeca: 'border-b border-tinta-200 bg-tinta-50 text-left',
+  th: 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-tinta-500',
   linha: 'border-b border-tinta-100 last:border-0 hover:bg-tinta-50 focus-within:bg-tinta-50',
-  td: 'px-3 py-2.5 align-middle',
+  td: 'px-3 py-3 align-middle',
 };
 
 /** Indicador no desenho do NETRANK: fio escuro no topo, rótulo, número grande e detalhe. */
-export function Kpi({ rotulo, valor, detalhe, tom, semRegua = false }: {
-  rotulo: string; valor: ReactNode; detalhe?: ReactNode; tom?: 'alta' | 'baixa' | 'atencao'; semRegua?: boolean;
+export function Kpi({ rotulo, valor, detalhe, tom, semRegua = false, icone }: {
+  rotulo: string; valor: ReactNode; detalhe?: ReactNode; tom?: 'alta' | 'baixa' | 'atencao'; semRegua?: boolean; icone?: ComponentProps<typeof PublicIcon>['name'];
 }) {
   const cor = tom ? { alta: 'text-alta', baixa: 'text-baixa', atencao: 'text-atencao' }[tom] : 'text-tinta-900';
   return (
-    <div className={semRegua ? 'pt-1' : 'border-l-2 border-marca-500 pl-4 py-2'}>
-      <div className="text-sm font-medium text-tinta-600">{rotulo}</div>
-      <div className={`tabular mt-1 text-3xl font-semibold tracking-normal ${cor}`}>{valor}</div>
-      {detalhe && <div className="mt-1 text-sm text-tinta-400">{detalhe}</div>}
+    <div className={semRegua ? 'pt-1' : 'flex items-start gap-3 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm'}>
+      {!semRegua && (
+        <span className={`grid h-10 w-10 flex-none place-items-center rounded-md ${tom ? { alta: 'bg-alta/10 text-alta', baixa: 'bg-baixa/10 text-baixa', atencao: 'bg-atencao/10 text-atencao' }[tom] : 'bg-marca-50 text-marca-700'}`}>
+          <PublicIcon name={icone ?? 'chart'} />
+        </span>
+      )}
+      <div className="min-w-0">
+        <div className="text-xs font-medium text-tinta-500">{rotulo}</div>
+        <div className={`tabular mt-0.5 text-2xl font-bold tracking-normal ${cor}`}>{valor}</div>
+        {detalhe && <div className="mt-0.5 text-xs text-tinta-500">{detalhe}</div>}
+      </div>
     </div>
   );
 }
@@ -156,8 +167,8 @@ export function errorMessage(error: unknown): string {
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-sm border-l-4 border-baixa bg-baixa/10 px-3 py-2 text-sm text-baixa">
-      {errorMessage(error)}
+    <p role="alert" className="flex items-start gap-2 rounded-lg border border-baixa/30 bg-baixa/10 px-4 py-3 text-sm text-baixa">
+      <PublicIcon name="alert" className="mt-0.5 flex-none" />{errorMessage(error)}
     </p>
   );
 }
