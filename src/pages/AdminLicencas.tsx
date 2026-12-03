@@ -1,3 +1,4 @@
+import { AvisoFlutuante } from '../components/AvisoFlutuante';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button, Card, Empty, ErrorNote, Spinner, inputClass, tabela } from '../components/ui';
@@ -98,7 +99,7 @@ export default function AdminLicencas() {
 
   return (
     <div className="flex flex-col gap-10">
-      {aviso && <p role="status" className="rounded-sm border-l-4 border-alta bg-alta/6 px-3 py-2 text-sm text-tinta-800">{aviso}</p>}
+      <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso('')} />
       <Card title="Licenças no CADEX">
         <input className={inputClass} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar licença"
                placeholder="Nº da licença, processo SEI ou parte do escopo" />

@@ -1,3 +1,4 @@
+import { AvisoFlutuante } from '../components/AvisoFlutuante';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Card, Empty, ErrorNote, Spinner, tabela } from '../components/ui';
@@ -39,7 +40,7 @@ export default function AdminManutencao() {
 
   return (
     <div className="flex flex-col gap-10">
-      {aviso && <p role="status" className="rounded-sm border-l-4 border-alta bg-alta/6 px-3 py-2 text-sm text-tinta-800">{aviso}</p>}
+      <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso('')} />
       <Card title="Correções de licenças" semPadding>
         <p className="px-4 py-3 text-sm text-tinta-600">
           A licença é corrigida num só lugar: a página de cada licença, aberta pela lista de Administração &gt; Licenças (botão Abrir).

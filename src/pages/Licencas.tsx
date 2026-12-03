@@ -1,3 +1,4 @@
+import { AvisoFlutuante } from '../components/AvisoFlutuante';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExportarLicencas } from '../components/ExportarLicencas';
@@ -166,7 +167,7 @@ export default function Licencas() {
               : 'Nenhuma licença corresponde à busca.'}
           </Empty>
         )}
-        {aviso && <p role="status" className="border-l-4 border-alta bg-alta/6 px-4 py-2 text-sm text-tinta-800">{aviso}</p>}
+        <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso('')} />
         {filtradas.length > 0 && <TabelaLicencas licencas={filtradas} porId={porId} hoje={hoje} excluir={excluir} />}
         {licencas && licencas.length > 0 && (
           <div className="border-t border-tinta-200 px-4 py-2.5 text-xs text-tinta-500">

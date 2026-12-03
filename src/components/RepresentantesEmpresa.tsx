@@ -1,3 +1,4 @@
+import { AvisoFlutuante } from './AvisoFlutuante';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Spinner, inputClass, tabela } from './ui';
 import { dataBR } from './Situacao';
@@ -66,7 +67,7 @@ export function RepresentantesEmpresa() {
           Representantes de empresas no portal das empresas. Só cadastre quem a empresa indicou, depois de conferir a representação.
           Empresa desativada não recebe novo acesso.
         </p>
-        {aviso && <p role="status" className="rounded-sm border-l-4 border-alta bg-alta/10 px-3 py-2 text-sm text-tinta-800">{aviso}</p>}
+        <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso(null)} />
         {!aberto ? (
           <Button onClick={() => { setAberto(true); setAviso(null); }}>Novo acesso de empresa</Button>
         ) : (

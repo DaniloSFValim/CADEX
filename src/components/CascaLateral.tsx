@@ -69,8 +69,8 @@ export function CascaLateral({ subtitulo, rotuloMenu, itens, usuario, papel, aco
 
       {gaveta && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-tinta-900/40" onClick={() => setGaveta(false)} />
-          <aside className="relative flex h-full w-64 flex-col bg-white shadow-xl">
+          <button type="button" aria-label="Fechar menu" className="cadex-gaveta-fundo absolute inset-0 bg-tinta-900/40" onClick={() => setGaveta(false)} />
+          <aside className="cadex-gaveta relative flex h-full w-64 flex-col bg-white shadow-xl">
             {marca(false)}
             {menu(false)}
             {rodape(false)}
