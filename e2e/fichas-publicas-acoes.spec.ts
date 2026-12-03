@@ -68,3 +68,14 @@ test('fechar detalhes mantém o mapa e remove a seleção', async ({ page }) => 
   await expect(page.getByRole('article', { name: 'Ficha da obra selecionada' })).toHaveCount(0);
   await expect(page.locator('[data-trechos]')).toHaveAttribute('data-trechos', '1');
 });
+
+test('ficha informa cadastro no CADEX e conformidade com a Resolução Conjunta 001/2026', async ({ page }) => {
+  await instalarBackend(page);
+  await page.goto('/consulta/empresa/TER1');
+  const situacao = page.getByRole('status').filter({ hasText: 'Resolução Conjunta' });
+  await expect(situacao).toContainText('Cadastrada no CADEX');
+  await expect(situacao).toContainText('Em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP');
+  await expect(page.getByText('Pode atuar nas vias públicas de Niterói')).toHaveCount(0);
+  await expect(page.getByText(/obras? licenciadas? e executadas? em solo municipal/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Obras licenciadas no município' })).toBeVisible();
+});
