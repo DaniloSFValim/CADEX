@@ -32,4 +32,4 @@ jobs:
             exit 1
           fi
       - name: Publicar todas as funções
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --yes
