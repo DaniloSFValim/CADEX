@@ -2,7 +2,7 @@
 //
 // O fiscal (gestor com verificação em duas etapas) cria o pedido em
 // `vistorias_ia` com descrição e fotos; esta função lê o pedido com o token
-// de quem chamou (a RLS confirma que é gestor), compara com a licença usando
+// de quem chamou (a RLS confirma que é gestor), compara com a licença (quando houver) usando
 // um modelo de visão e grava o relatório com a chave de serviço.
 //
 // Provedor: OpenAI (Responses API). Segredos: OPENAI_API_KEY e, opcional,
@@ -62,7 +62,10 @@ const ESQUEMA = {
 };
 
 const INSTRUCOES = `Você apoia fiscais da Prefeitura de Niterói (SECONSER) na vistoria de obras de concessionárias em vias públicas,
-regidas pela Resolução Conjunta 001/2026 SECONSER/SEOP. Compare a descrição do fiscal e as fotos com os dados da licença.
+regidas pela Resolução Conjunta 001/2026 SECONSER/SEOP. A vistoria pode ser de qualquer tipo (obra licenciada, obra sem licença,
+denúncia, rotina, pós-obra ou outra). Quando houver dados da licença, compare a descrição e as fotos com eles; sem licença,
+avalie pelo tipo, pelo local informado e pelas boas práticas de obras em via pública (em obra sem licença, a ausência de
+licença já é uma inconsistência a registrar).
 Aponte apenas inconsistências sustentadas pelas fotos ou pela descrição: serviço diferente do autorizado, local diferente,
 obra fora do período, ausência de sinalização ou proteção de pedestres, placa de identificação ausente, entulho, recomposição
 de pavimento ou calçada inadequada, riscos à segurança. Cite a evidência (qual foto, numeradas a partir de 1, ou trecho da
@@ -116,10 +119,14 @@ Deno.serve(async (req) => {
   const chave = Deno.env.get('OPENAI_API_KEY');
   if (!chave) return falhar('Análise por IA ainda não configurada (falta a chave do provedor).', 503);
 
-  const { data: licenca } = await servico.from('licencas')
-    .select('numero, processo_sei, tipos_obra, escopo, situacao, inicio_previsto, fim_previsto, concluida_em, setor, licenca_trechos(logradouro, bairro, referencia)')
-    .eq('id', vistoria.licenca_id).maybeSingle();
-  if (!licenca) return falhar('Licença não encontrada.', 404);
+  let licenca: unknown = null;
+  if (vistoria.licenca_id) {
+    const { data } = await servico.from('licencas')
+      .select('numero, processo_sei, tipos_obra, escopo, situacao, inicio_previsto, fim_previsto, concluida_em, setor, licenca_trechos(logradouro, bairro, referencia)')
+      .eq('id', vistoria.licenca_id).maybeSingle();
+    if (!data) return falhar('Licença não encontrada.', 404);
+    licenca = data;
+  }
 
   const imagens: { type: 'input_image'; image_url: string }[] = [];
   for (const caminho of vistoria.fotos as string[]) {
@@ -130,7 +137,14 @@ Deno.serve(async (req) => {
   }
 
   const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-  const contexto = `Data da vistoria: ${hoje}\nLicença: ${JSON.stringify(licenca)}\n\nDescrição do fiscal:\n${vistoria.descricao}`;
+  const contexto = [
+    `Data da vistoria: ${hoje}`,
+    `Tipo de vistoria: ${vistoria.tipo}`,
+    `Local informado: ${vistoria.local ?? '(não informado)'}`,
+    `Licença: ${licenca ? JSON.stringify(licenca) : '(nenhuma licença vinculada)'}`,
+    '',
+    `Descrição do fiscal:\n${vistoria.descricao}`,
+  ].join('\n');
 
   let corpo: Record<string, unknown>;
   try {

@@ -1,6 +1,6 @@
 -- =====================================================================
--- Vistoria por IA: pedido nasce "processando", só fotos da própria
--- licença, navegador não altera o relatório e só gestor acessa.
+-- Vistoria por IA: pedido nasce "processando", fotos só da pasta da
+-- licença (ou avulsas/ sem licença), licença opcional com local, navegador não altera o relatório e só gestor acessa.
 -- =====================================================================
 begin;
 
@@ -47,6 +47,34 @@ begin
     raise exception 'ASSERT FALHOU: aceitou foto de outra licença';
   exception when raise_exception then
     if sqlerrm like 'ASSERT%' then raise; end if;
+  end;
+
+  -- Vistoria sem licença: aceita com local e fotos em avulsas/.
+  insert into public.vistorias_ia (tipo, local, descricao, fotos)
+  values ('denuncia', 'Rua da Conceição, 100', 'Buraco aberto na calçada, sem sinalização.', array['avulsas/b1.jpg'])
+  returning * into r;
+  if r.licenca_id is not null or r.status <> 'processando' then
+    raise exception 'ASSERT FALHOU: vistoria sem licença deve ser aceita';
+  end if;
+
+  begin
+    insert into public.vistorias_ia (tipo, local, descricao, fotos)
+    values ('rotina', 'Rua X', 'Foto de licença numa vistoria avulsa.', array[v_lic::text || '/x.jpg']);
+    raise exception 'ASSERT FALHOU: vistoria avulsa aceitou foto fora de avulsas/';
+  exception when raise_exception then
+    if sqlerrm like 'ASSERT%' then raise; end if;
+  end;
+
+  begin
+    insert into public.vistorias_ia (tipo, descricao) values ('rotina', 'Sem licença e sem local.');
+    raise exception 'ASSERT FALHOU: aceitou vistoria sem licença e sem local';
+  exception when check_violation then null;
+  end;
+
+  begin
+    insert into public.vistorias_ia (tipo, local, descricao) values ('obra_licenciada', 'Rua Y', 'Obra licenciada sem licença.');
+    raise exception 'ASSERT FALHOU: obra licenciada sem licença';
+  exception when check_violation then null;
   end;
 
   begin

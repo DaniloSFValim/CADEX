@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Aviso } from '../components/Aviso';
 import { Button, ErrorNote, Spinner, Titulo } from '../components/ui';
 import { FormVistoria } from '../components/vistoria/FormVistoria';
@@ -12,6 +12,7 @@ import { listarVistorias, type VistoriaIa } from '../lib/vistoriaIa';
 export default function VistoriaIaPage() {
   const { id = '' } = useParams();
   const { podeEditar } = useAuth();
+  const navigate = useNavigate();
   const [licenca, setLicenca] = useState<LicencaComTrechos | null>(null);
   const [vistorias, setVistorias] = useState<VistoriaIa[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -36,7 +37,7 @@ export default function VistoriaIaPage() {
         trilha={<><Link to="/obras" className="hover:underline">Obras</Link> / <Link to={`/obras/${id}`} className="hover:underline">{titulo}</Link> / Vistoria</>}
         titulo="Vistoria assistida"
         descricao="Envie a descrição e as fotos da intervenção. A IA compara com a licença, aponta inconsistências e sugere prioridades de ação para sua decisão."
-        acoes={<Button variant="secondary" onClick={carregar}>Atualizar</Button>}
+        acoes={<><Button variant="secondary" onClick={() => navigate('/vistorias')}>Vistoria sem licença</Button><Button variant="secondary" onClick={carregar}>Atualizar</Button></>}
       />
       <FormVistoria licencaId={id} onEnviada={carregar} />
       <h2 className="font-display text-xl font-bold text-tinta-900">Vistorias desta licença</h2>

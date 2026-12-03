@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Aviso } from '../Aviso';
 import { Badge, Card, type Tom } from '../ui';
 import {
   CONFORMIDADE_LABEL, GRAVIDADE_LABEL, PRIORIDADE_LABEL, linkFoto, ordenarInconsistencias, ordenarPrioridades,
-  type Conformidade, type Gravidade, type Prioridade, type VistoriaIa,
+  TIPO_VISTORIA_LABEL, type Conformidade, type Gravidade, type Prioridade, type VistoriaIa,
 } from '../../lib/vistoriaIa';
 
 const TOM_CONFORMIDADE: Record<Conformidade, Tom> = { conforme: 'bom', conforme_com_ressalvas: 'alerta', nao_conforme: 'ruim', inconclusivo: 'neutro' };
@@ -24,11 +25,18 @@ export function RelatorioVistoria({ vistoria }: { vistoria: VistoriaIa }) {
   const r = vistoria.relatorio;
   return (
     <Card
-      title={`Vistoria de ${dataHora(vistoria.criado_em)}`}
+      title={`${TIPO_VISTORIA_LABEL[vistoria.tipo] ?? 'Vistoria'} · ${dataHora(vistoria.criado_em)}`}
       action={r ? <Badge tom={TOM_CONFORMIDADE[r.conformidade]}>{CONFORMIDADE_LABEL[r.conformidade]}</Badge>
         : vistoria.status === 'falhou' ? <Badge tom="ruim">Falhou</Badge> : <Badge>Em análise</Badge>}
     >
       <article className="cadex-vistoria space-y-5 text-sm">
+        {(vistoria.local || vistoria.licenca_id) && (
+          <p className="text-tinta-700">
+            {vistoria.local && <><span className="font-semibold">Local:</span> {vistoria.local}</>}
+            {vistoria.local && vistoria.licenca_id && ' · '}
+            {vistoria.licenca_id && <Link to={`/obras/${vistoria.licenca_id}`} className="font-semibold text-marca-700 hover:underline">Ver licença</Link>}
+          </p>
+        )}
         <section>
           <h3 className="mb-1 font-semibold text-tinta-700">Descrição do fiscal</h3>
           <p className="whitespace-pre-wrap text-tinta-800">{vistoria.descricao}</p>

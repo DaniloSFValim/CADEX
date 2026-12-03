@@ -2,8 +2,9 @@ import { supabase } from './supabase';
 
 // ---------------------------------------------------------------------
 // Vistoria assistida por IA: o fiscal envia descrição e fotos; a função
-// `vistoria-ia` compara com a licença e devolve inconsistências e
-// prioridades. É apoio ao fiscal: não é ato oficial nem altera a licença.
+// `vistoria-ia` aponta inconsistências e prioridades. Serve para qualquer
+// vistoria; a licença é opcional (quando houver, a IA compara com ela).
+// É apoio ao fiscal: não é ato oficial nem altera licenças.
 // ---------------------------------------------------------------------
 
 export const BUCKET_VISTORIAS = 'vistorias';
@@ -12,6 +13,19 @@ export const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 export const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const DESCRICAO_MIN = 10;
 export const DESCRICAO_MAX = 4000;
+export const LOCAL_MIN = 3;
+export const LOCAL_MAX = 300;
+export const PASTA_AVULSA = 'avulsas';
+
+export type TipoVistoria = 'obra_licenciada' | 'obra_sem_licenca' | 'denuncia' | 'rotina' | 'pos_obra' | 'outra';
+export const TIPO_VISTORIA_LABEL: Record<TipoVistoria, string> = {
+  obra_licenciada: 'Obra licenciada',
+  obra_sem_licenca: 'Obra sem licença',
+  denuncia: 'Denúncia ou reclamação',
+  rotina: 'Fiscalização de rotina',
+  pos_obra: 'Pós-obra (garantia)',
+  outra: 'Outra',
+};
 
 export type Gravidade = 'alta' | 'media' | 'baixa';
 export type Prioridade = 'imediata' | 'alta' | 'media' | 'baixa';
@@ -28,7 +42,9 @@ export interface RelatorioVistoria {
 }
 export interface VistoriaIa {
   id: string;
-  licenca_id: string;
+  tipo: TipoVistoria;
+  licenca_id: string | null;
+  local: string | null;
   descricao: string;
   fotos: string[];
   status: 'processando' | 'concluida' | 'falhou';
@@ -65,7 +81,19 @@ export function ordenarInconsistencias(itens: Inconsistencia[]): Inconsistencia[
 }
 
 /** Problema na entrada do fiscal, ou null se pode enviar. */
-export function problemaEnvio(descricao: string, fotos: { type: string; size: number }[]): string | null {
+export interface DadosVistoria {
+  tipo: TipoVistoria;
+  licencaId: string | null;
+  local: string;
+  descricao: string;
+}
+
+export function problemaEnvio(dados: DadosVistoria, fotos: { type: string; size: number }[]): string | null {
+  const { tipo, licencaId, descricao } = dados;
+  const local = dados.local.trim();
+  if (tipo === 'obra_licenciada' && !licencaId) return 'Vistoria de obra licenciada precisa da licença.';
+  if (!licencaId && local.length < LOCAL_MIN) return 'Informe o local da vistoria (endereço ou referência).';
+  if (local.length > LOCAL_MAX) return `O local passa de ${LOCAL_MAX} caracteres.`;
   const d = descricao.trim();
   if (d.length < DESCRICAO_MIN) return `Descreva a vistoria com pelo menos ${DESCRICAO_MIN} caracteres.`;
   if (d.length > DESCRICAO_MAX) return `A descrição passa de ${DESCRICAO_MAX} caracteres.`;
@@ -78,21 +106,25 @@ export function problemaEnvio(descricao: string, fotos: { type: string; size: nu
 
 const EXTENSAO: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
-/** Caminho da foto no bucket: sempre dentro da pasta da licença (o banco confere). */
-export function caminhoFoto(licencaId: string, tipo: string, aleatorio: string): string {
-  return `${licencaId}/${aleatorio.replace(/[^A-Za-z0-9-]/g, '')}.${EXTENSAO[tipo] ?? 'jpg'}`;
+/** Caminho da foto no bucket: pasta da licença, ou `avulsas/` sem licença (o banco confere). */
+export function caminhoFoto(licencaId: string | null, tipo: string, aleatorio: string): string {
+  return `${licencaId ?? PASTA_AVULSA}/${aleatorio.replace(/[^A-Za-z0-9-]/g, '')}.${EXTENSAO[tipo] ?? 'jpg'}`;
 }
 
-export async function listarVistorias(licencaId: string): Promise<VistoriaIa[]> {
-  const { data, error } = await supabase.from('vistorias_ia').select('*')
-    .eq('licenca_id', licencaId).order('criado_em', { ascending: false }).limit(20);
+/** Vistorias de uma licença ou, sem licença, as mais recentes de todos os tipos. */
+export async function listarVistorias(licencaId?: string): Promise<VistoriaIa[]> {
+  let q = supabase.from('vistorias_ia').select('*');
+  if (licencaId) q = q.eq('licenca_id', licencaId);
+  const { data, error } = await q.order('criado_em', { ascending: false }).limit(licencaId ? 20 : 50);
   if (error) throw error;
   return (data ?? []) as VistoriaIa[];
 }
 
 /** Envia fotos, cria o pedido e pede a análise. Devolve o id da vistoria. */
-export async function enviarVistoria(licencaId: string, descricao: string, fotos: File[]): Promise<string> {
-  const problema = problemaEnvio(descricao, fotos);
+export async function enviarVistoria(dados: DadosVistoria, fotos: File[]): Promise<string> {
+  const problema = problemaEnvio(dados, fotos);
+  const { tipo, licencaId, descricao } = dados;
+  const local = dados.local.trim() || null;
   if (problema) throw new Error(problema);
 
   const caminhos: string[] = [];
@@ -104,7 +136,7 @@ export async function enviarVistoria(licencaId: string, descricao: string, fotos
       caminhos.push(caminho);
     }
     const { data, error } = await supabase.from('vistorias_ia')
-      .insert({ licenca_id: licencaId, descricao: descricao.trim(), fotos: caminhos }).select('id').single();
+      .insert({ tipo, licenca_id: licencaId, local, descricao: descricao.trim(), fotos: caminhos }).select('id').single();
     if (error) throw error;
     const id = (data as { id: string }).id;
     const { error: erroAnalise } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
