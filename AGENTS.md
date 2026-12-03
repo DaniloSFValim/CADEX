@@ -15,3 +15,4 @@
 - Long forms open in `Dialogo` (native `<dialog>` with showModal: focus trap, Esc, focus return) instead of expanding inline. Why: keeps panels focused on indicators and lists without new dependencies.
 - Motion lives in `visual.css` keyframes (`cadex-toast`, `cadex-dialogo`, `cadex-gaveta`) and is disabled under `prefers-reduced-motion`.
 - Map popups are built as `.cadex-popup` cards (type pill + `<dl>`), matching system cards.
+- Page files in `src/pages/` only compose; licence and company page parts live in `src/components/licenca/` and `src/components/empresa/`. Why: the 1k-line pages were hard to review and change safely.
