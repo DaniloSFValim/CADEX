@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { PublicIcon } from './PublicIcon';
 import { Button, Empty, ErrorNote, Field, Spinner, inputClass } from './ui';
 import ComunicacaoLote from './ComunicacaoLote';
 import { dataBR } from './Situacao';
@@ -107,9 +108,16 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
   const emergencia = tipo === 'emergencia';
 
   return (
-    <section aria-label="Comunicação de serviços ao CISP" className="cartao p-5">
+    <section aria-label="Comunicação de serviços ao CISP" className="rounded-lg border border-tinta-200 bg-white p-5 shadow-sm">
+      <header className="mb-4 flex items-start gap-3">
+        <span className="grid h-9 w-9 flex-none place-items-center rounded-md bg-marca-50 text-marca-700"><PublicIcon name="megaphone" /></span>
+        <div>
+          <h2 className="font-display text-lg font-bold text-tinta-900">Comunicações ao CISP</h2>
+          <p className="mt-0.5 text-sm text-tinta-500">Serviços programados e emergências da empresa.</p>
+        </div>
+      </header>
       <div role="note" className="mb-5 space-y-3">
-        <div className="border-l-4 border-baixa bg-baixa/5 px-4 py-3">
+        <div className="rounded-lg border border-baixa/30 bg-baixa/5 px-4 py-3">
           <p className="font-display text-base font-bold text-tinta-900">Emergência: ligar para o 153 (CISP) antes de agir</p>
           <p className="mt-1 text-sm text-tinta-800">
             Ligar para o <strong className="text-tinta-900">153</strong> (Centro Integrado de Segurança Pública) é <strong className="text-tinta-900">obrigatório</strong>, antes de começar o atendimento.
@@ -119,7 +127,7 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
             O registro no CADEX também é obrigatório e vem <strong className="text-tinta-900">depois</strong> do fato, em até {PRAZO_EMERGENCIA_HORAS} horas.
           </p>
         </div>
-        <div className="border-l-4 border-atencao bg-atencao/5 px-4 py-3">
+        <div className="rounded-lg border border-atencao/30 bg-atencao/5 px-4 py-3">
           <p className="font-display text-base font-bold text-tinta-900">Serviço programado: registrar no CADEX antes do início</p>
           <p className="mt-1 text-sm text-tinta-800">
             O registro no CADEX é obrigatório e precisa ser feito <strong className="text-tinta-900">antes</strong> da data de início. Não é preciso informar o CISP.
@@ -132,9 +140,9 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
         </p>
       </div>
 
-      {aviso && <p role="status" className="mb-4 rounded-sm border-l-4 border-alta bg-alta/10 px-3 py-2 text-sm text-tinta-800">{aviso}</p>}
+      {aviso && <p role="status" className="mb-4 flex items-start gap-2 rounded-lg border border-alta/30 bg-alta/10 px-4 py-3 text-sm text-tinta-800"><PublicIcon name="check" className="mt-0.5 flex-none text-alta" />{aviso}</p>}
 
-      <h3 className="mb-2 font-display text-lg font-bold text-tinta-900">Comunicações registradas</h3>
+      <h3 className="mb-2 font-display text-base font-bold text-tinta-900">Comunicações registradas</h3>
       {erro ? <ErrorNote error={erro} /> : null}
       {!lista && !erro ? <Spinner /> : lista && lista.length === 0 ? <Empty>Nenhuma comunicação registrada.</Empty> : (
         <ul className="divide-y divide-tinta-100 text-sm">
@@ -166,7 +174,7 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
       {podeEditar && emLote && <ComunicacaoLote empresaId={empresa.id} onRegistrado={carregar} />}
 
       {podeEditar && aberto && (
-        <form aria-label="Nova comunicação ao CISP" className="mt-5 grid gap-4 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
+        <form aria-label="Nova comunicação ao CISP" className="mt-5 grid gap-4 rounded-lg border border-tinta-200 bg-tinta-50 p-4 md:grid-cols-2 sm:p-5" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
           <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 md:col-span-2">
             <legend className="mb-1 text-sm font-medium text-tinta-800">Tipo de comunicação</legend>
             {(['programado', 'emergencia'] as const).map((t) => (
@@ -253,8 +261,8 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
             </>
           )}
 
-          {problema && <p role="alert" className="md:col-span-2 text-sm text-baixa">{problema}</p>}
-          <div className="flex flex-wrap gap-2 md:col-span-2">
+          {problema && <p role="alert" className="flex items-start gap-2 rounded-lg border border-baixa/30 bg-baixa/10 px-3 py-2 text-sm text-baixa md:col-span-2"><PublicIcon name="alert" className="mt-0.5 flex-none" />{problema}</p>}
+          <div className="flex flex-wrap justify-end gap-2 border-t border-tinta-200 pt-4 md:col-span-2">
             <Button type="submit" disabled={busy}>{busy ? 'Registrando…' : 'Registrar comunicação'}</Button>
             <Button variant="secondary" onClick={() => { setAberto(false); setMapaAberto(false); }}>Cancelar</Button>
           </div>

@@ -37,3 +37,11 @@ export async function listarLicencasDaEmpresa(): Promise<LicencaEmpresa[]> {
   if (error) throw error;
   return (data ?? []) as LicencaEmpresa[];
 }
+
+/** Licença deferida cuja validade termina nos próximos 30 dias. */
+export function venceEmBreve(l: Pick<LicencaEmpresa, 'situacao' | 'validade_ate'>, hoje: string): boolean {
+  if (l.situacao !== 'deferida' || !l.validade_ate) return false;
+  const limite = new Date(`${hoje}T00:00:00Z`);
+  limite.setUTCDate(limite.getUTCDate() + 30);
+  return l.validade_ate >= hoje && l.validade_ate <= limite.toISOString().slice(0, 10);
+}

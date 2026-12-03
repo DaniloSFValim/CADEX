@@ -4,23 +4,16 @@ import { Rodape } from '../components/Rodape';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PublicIcon } from '../components/PublicIcon';
+import { Indicadores } from '../components/Indicadores';
+import { SeloSituacao } from '../components/SeloSituacao';
 import { Empty, ErrorNote, Titulo, inputClass, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { formatCnpj, onlyDigits } from '../lib/cnpj';
 import {
-  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACAO_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
-  type LinhaPublica, type Setor, type SituacaoEfetiva,
+  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
+  type LinhaPublica, type Setor,
 } from '../lib/empresas';
 
-/** A cor fica só no ponto da situação: o texto diz a situação sem depender da cor. */
-const SELO_SITUACAO: Record<SituacaoEfetiva, string> = {
-  deferida: 'bg-alta/10 text-alta ring-alta/25', apta: 'bg-alta/10 text-alta ring-alta/25', em_saneamento: 'bg-alta/10 text-alta ring-alta/25',
-  em_analise: 'bg-atencao/10 text-atencao ring-atencao/25', inapta: 'bg-baixa/10 text-baixa ring-baixa/25', vencida: 'bg-baixa/10 text-baixa ring-baixa/25',
-};
-const PONTO_SITUACAO: Record<SituacaoEfetiva, string> = {
-  deferida: 'bg-alta', apta: 'bg-alta', em_saneamento: 'bg-alta',
-  em_analise: 'bg-atencao', inapta: 'bg-baixa', vencida: 'bg-baixa',
-};
 
 /**
  * Consulta pública do CADEX (art. 7º, § 2º): aberta, sem login. Mostra só
@@ -72,14 +65,7 @@ export default function Consulta() {
 
 
         {linhas && (
-          <dl className="mt-6 grid gap-3 sm:grid-cols-3">
-            {indicadores.map((k) => (
-              <div key={k.rotulo} className="flex items-center gap-3 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm">
-                <span className="grid h-10 w-10 place-items-center rounded-md bg-marca-50 text-marca-700"><PublicIcon name={k.icone} /></span>
-                <div><dt className="text-xs font-medium text-tinta-500">{k.rotulo}</dt><dd className="tabular text-2xl font-bold text-tinta-900">{k.valor}</dd></div>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-6"><Indicadores itens={indicadores} /></div>
         )}
 
         <div className="mt-4 grid gap-4 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_200px_200px]">
@@ -136,10 +122,7 @@ export default function Consulta() {
               {filtradas.map((l) => (
                 <li key={l.codigo_cadex} className="relative flex flex-col rounded-lg border border-tinta-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-marca-500 hover:shadow-md focus-within:border-marca-500">
                   <div className="flex items-start justify-between gap-3">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${SELO_SITUACAO[l.situacao]}`}>
-                      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${PONTO_SITUACAO[l.situacao]}`} />
-                      {SITUACAO_LABEL[l.situacao]}
-                    </span>
+                    <SeloSituacao situacao={l.situacao} />
                     {l.logo_arquivo && (
                       <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy"
                            className="h-10 w-10 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
