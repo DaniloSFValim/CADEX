@@ -1,30 +1,13 @@
-# Notas de design do CADEX
+# Design do CADEX Niterói
 
-O CADEX segue a mesma família visual do NETRANK RJ
-(`DaniloSFValim/rankingprovedoresrj`, mesma autoria): as escolhas abaixo
-vêm de lá e valem para as próximas mudanças.
+A apresentação usa o projeto Lovable como referência, sem substituir regras de negócio, permissões ou o mapa MapLibre.
 
-- **Assunto:** cadastro oficial que diz se uma empresa pode executar obras
-  nas vias públicas de Niterói. A pergunta central é "esta empresa pode
-  atuar?"; a situação da inscrição é o elemento de destaque.
-- **Cores (tokens em `tailwind.config.js`):** petróleo `marca` (#0e7482) para
-  ação, navegação e links; grafite `tinta` para papel (#f3f5f4), linhas
-  (#cdd4d8) e texto (#141d26); `alta` (#1e7b4c), `baixa` (#b3372c) e
-  `atencao` (#8f5b00) só para situação. O laranja fica no logotipo oficial.
-- **Tipografia:** Public Sans servida pelo próprio site; números tabulares
-  em CNPJ, códigos, datas e contagens.
-- **Abertura da consulta pública:** título direto ("Consultar empresa
-  executora") e a busca logo abaixo; sem frase com contagens.
-- **Superfícies:** `.cartao` (fundo branco, linha fina, sem sombra). Títulos
-  de seção ficam fora do cartão, em 20 px.
-- **Números em destaque (área restrita):** `Kpi` com traço grosso em cima.
-- **Selo da situação:** filete de 4 px à esquerda, na cor da situação, em
-  cada registro.
-- **Cabeçalho:** fixo, branco, logotipo e nome à esquerda, menu em
-  "pílulas" com o item ativo em petróleo claro. Rodapé branco em três
-  colunas.
-- **Evitar:** rótulos em maiúsculas espaçadas, textos emendados com "·",
-  sombras, fonte monoespaçada para códigos. Os termos da Resolução (APTA,
-  INAPTA…) continuam em maiúsculas por serem a designação oficial.
-- **Textos:** frases curtas, verbo no botão ("Imprimir ficha", "Exportar
-  planilha"), estado vazio dizendo o que fazer.
+- Public Sans continua hospedada pelo próprio site. Títulos usam peso 700, texto corrente 400/500; números e códigos mantêm alinhamento tabular. Espaçamento entre letras é zero.
+- Azul institucional para navegação e ações; âmbar para obras, verde/vermelho para situações. Situações sempre incluem texto, não apenas cor.
+- Tokens de apresentação em `src/visual.css`; os estilos anteriores ficam em `src/base.css`. `src/index.css` reúne ambos.
+- Cabeçalho branco com brasão oficial, nome CADEX NITERÓI, navegação por papel e acesso evidente; não usa gradientes nem elementos decorativos.
+- Cartões de dados: raio máximo de 8px, bordas suaves e sombra discreta. Seções de página não são cartões.
+- Campos e ações mantêm os componentes existentes, com áreas de toque maiores, foco visível e texto legível.
+- Entrada pública: mapa em destaque, atalhos para obras/serviços e empresas; consulta detalhada original preservada abaixo. O mapa completo mantém todas as camadas e controles.
+- Movimento reduzido respeitado; impressão sem sombras e navegação.
+- Não copiar autenticação, banco ou roteamento do outro projeto: esta atualização é exclusivamente de apresentação.
