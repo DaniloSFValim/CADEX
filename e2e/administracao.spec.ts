@@ -20,13 +20,13 @@ test.describe('administração: acesso', () => {
     await instalarBackend(page, { administrador: false });
     await page.goto('/admin');
     await expect(page.getByText('Só administrador acessa a administração do CADEX.')).toBeVisible();
-    await expect(page.locator('header nav').getByRole('link', { name: 'Administração' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Administração' })).toHaveCount(0);
   });
 
   test('o administrador vê o menu e as oito áreas', async ({ page }) => {
     await instalarBackend(page, { administrador: true, contas: contas() });
     await page.goto('/admin');
-    await expect(page.locator('header nav').getByRole('link', { name: 'Administração' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Administração' })).toBeVisible();
     await expect(page.locator('nav[aria-label="Administração"] a')).toHaveText(
       ['Contas e acessos', 'Empresas', 'Licenças', 'Manutenção', 'Tipos de obra', 'Órgãos', 'Configurações', 'Auditoria']);
   });

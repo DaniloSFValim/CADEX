@@ -4,7 +4,9 @@ import FichaObra, { type DetalheObra } from '../components/FichaObra';
 import FichaIntervencao, { COR_OBRA_PUBLICA } from '../components/FichaIntervencao';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
-import { Button, ErrorNote, Titulo, linkTexto } from '../components/ui';
+import { Button, ErrorNote, Titulo, inputClass, linkTexto } from '../components/ui';
+import { Indicadores } from '../components/Indicadores';
+import { PublicIcon } from '../components/PublicIcon';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { consultaPublica } from '../lib/empresas';
@@ -210,55 +212,38 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   const semRegistro = obrasNoMapa.length + comunicacoesNoMapa.length + intervencoesNoMapa.length === 0;
 
   const kpis = obras && estat ? (
-    <dl className="grid grid-cols-3 gap-3 sm:gap-8 lg:grid-cols-1 lg:gap-3">
-      {[
-        { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
-        { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
-        { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
-      ].map((k) => (
-        <div key={k.rotulo} className="pt-2 sm:pt-3 lg:flex lg:items-baseline lg:justify-between lg:gap-3 lg:pt-0">
-          <dt className="flex min-h-[3lh] items-start text-xs font-medium leading-snug text-tinta-600 sm:min-h-0 sm:text-sm lg:min-h-0">{k.rotulo}</dt>
-          <dd className="tabular mt-1 text-xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-3xl lg:mt-0 lg:text-2xl">{k.valor}</dd>
-        </div>
-      ))}
-    </dl>
+    <Indicadores colunas={3} itens={[
+      { icone: 'check', rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
+      { icone: 'works', rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
+      { icone: 'company', rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+    ]} />
   ) : null;
 
   // Categoria primeiro; as situações das licenciadas aparecem só quando "Licenciadas" está escolhida.
   const filtros = (
-    <>
-      <div role="group" aria-label="Categoria no mapa" className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 lg:mx-0 lg:flex-wrap lg:px-0">
-        {CATEGORIAS.map((c) => (
-          <button key={c.valor} type="button" aria-pressed={categoria === c.valor}
-                  onClick={() => { setCategoria(c.valor); setSituacaoFiltro('todas'); }}
-                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${categoria === c.valor
-                    ? 'border-tinta-900 bg-tinta-900 text-white'
-                    : 'border-tinta-300 bg-white text-tinta-800 hover:border-tinta-500'}`}>
-            {c.cor && <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor }} />}
-            {c.rotulo}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-tinta-600">
+        Categoria
+        <select aria-label="Categoria no mapa" value={categoria} className={`${inputClass} py-2! min-w-[13rem]`}
+                onChange={(e) => { setCategoria(e.target.value as Categoria); setSituacaoFiltro('todas'); }}>
+          {CATEGORIAS.map((c) => <option key={c.valor} value={c.valor}>{c.rotulo}</option>)}
+        </select>
+      </label>
       {categoria === 'licenciadas' && (
-        <div role="group" aria-label="Situação das licenciadas" className="mt-3 flex flex-wrap items-center gap-2">
-          {SITUACOES_FILTRO.map((t) => (
-            <button key={t.valor} type="button" aria-pressed={situacaoFiltro === t.valor} onClick={() => setSituacaoFiltro(t.valor)}
-                    className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${situacaoFiltro === t.valor
-                      ? 'border-tinta-700 bg-tinta-700 text-white'
-                      : 'border-tinta-300 bg-white text-tinta-700 hover:border-tinta-500'}`}>
-              {t.cor && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: t.cor }} />}
-              {t.rotulo}
-            </button>
-          ))}
-        </div>
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-tinta-600">
+          Situação
+          <select aria-label="Situação das licenciadas" value={situacaoFiltro} className={`${inputClass} py-2! min-w-[10rem]`}
+                  onChange={(e) => setSituacaoFiltro(e.target.value as SituacaoFiltro)}>
+            {SITUACOES_FILTRO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+          </select>
+        </label>
       )}
-    </>
+    </div>
   );
 
   const camadas = (
-    <details className={cheia
-      ? 'rounded-lg border border-tinta-200 bg-white text-xs text-tinta-800'
-      : 'absolute left-3 top-16 z-10 max-h-[calc(100%-5rem)] max-w-[min(18rem,calc(100%-1.5rem))] overflow-y-auto lg:left-auto lg:right-3 lg:top-16 lg:max-w-[16rem] lg:max-h-[calc(100%-5rem)] lg:overflow-y-auto rounded-lg border border-tinta-200 bg-white/95 text-xs text-tinta-800 shadow-sm'}>
+    <details className={'absolute left-3 top-14 z-10 max-h-[calc(100%-5rem)] max-w-[min(18rem,calc(100%-1.5rem))] overflow-y-auto rounded-lg border border-tinta-200 bg-white/95 text-xs text-tinta-800 shadow-sm'}>
+      {/* Camadas de redes: caixa flutuante no canto do mapa, nas duas telas. */}
       <summary className="cursor-pointer select-none px-3 py-2 font-semibold">
         Camadas de redes{redesAtivas.length > 0 ? ` (${redesAtivas.length})` : ''}
       </summary>
@@ -283,7 +268,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     <Suspense fallback={<div className={`${cheia ? 'h-full' : 'h-[60vh] min-h-[360px] rounded-xl border border-tinta-200 bg-tinta-50'}`} />}>
       <div ref={mapaRef} className={`relative scroll-mt-4 overflow-hidden ${cheia ? 'h-full' : 'rounded-xl border border-tinta-200 shadow-xs'}`}>
         {/* Modo do mapa sobre o próprio mapa, para não ocupar uma linha acima dele. */}
-        {/* taste-skill-ignore: controle flutuante sobre o mapa */}<div role="group" aria-label="Visualização do mapa" className="absolute left-3 top-3 z-10 inline-flex lg:left-auto lg:right-16 rounded-full border border-tinta-200 bg-white/95 p-0.5 text-xs font-semibold shadow-sm">
+        {/* taste-skill-ignore: controle flutuante sobre o mapa */}<div role="group" aria-label="Visualização do mapa" className="absolute left-3 top-3 z-10 inline-flex rounded-full border border-tinta-200 bg-white/95 p-0.5 text-xs font-semibold shadow-sm">
           {(['pontos', 'calor'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={modo === m} onClick={() => setModo(m)}
                     className={`rounded-full px-3 py-1 ${modo === m ? 'bg-marca-700 text-white' : 'text-tinta-600 hover:text-tinta-900'}`}>
@@ -292,7 +277,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
           ))}
         </div>
         {/* Na página padrão, a caixa de camadas flutua sobre o mapa; na tela cheia ela fica na barra lateral. */}
-        {!cheia && camadas}
+        {camadas}
         <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoesNoMapa}
                    foco={foco} destaque={destaque} modo={modo} bairro={bairro} redesAtivas={redesAtivas}
                    onSelecionar={(c) => { setIntervencaoSel(null); setFoco(c); }}
@@ -367,33 +352,43 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     return (
       <div className="flex min-h-svh flex-col bg-tinta-50">
         <Cabecalho />
-        <main id="conteudo" tabIndex={-1} className="flex min-h-0 w-full flex-1 flex-col lg:h-[calc(100svh-6rem)] lg:flex-row">
-          <aside aria-label="Controles do mapa" className="order-2 flex flex-col gap-5 border-t border-tinta-200 bg-white p-4 lg:order-none lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-t-0">
-            <Link to="/consulta/obras" className={`${linkTexto} text-sm`}>← Consulta pública</Link>
-            {kpis}
-            {filtros}
-            {avisoVazio}
-            {camadas}
-            <div className="flex flex-col gap-2">
-              <Legenda />
-              <LegendaComunicacoes />
+        <main id="conteudo" tabIndex={-1} className="flex min-h-0 w-full flex-1 flex-col">
+          {/* Uma barra só acima do mapa: título, contagem e filtros. */}
+          <section aria-label="Controles do mapa" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-tinta-200 bg-white px-4 py-3 lg:px-6">
+            <div className="min-w-0">
+              <h1 className="font-display text-xl font-bold text-tinta-900">Obras na cidade</h1>
+              <p className="text-xs text-tinta-500">
+                {(() => { const n = obrasNoMapa.length + comunicacoesNoMapa.length + intervencoesNoMapa.length; return `${n} ${n === 1 ? 'registro' : 'registros'} no mapa`; })()} · clique num ponto para ver os detalhes
+              </p>
             </div>
+            {filtros}
             {comunicacoes.length > 0 && (
               <FiltroComunicacoes ampliado={ampliarComunicacoes} onMudar={setAmpliarComunicacoes}
                                   visiveis={comunicacoesVisiveis.length} total={comunicacoes.length} />
             )}
-            {linkDados}
-          </aside>
-          <section aria-label="Mapa" className="relative order-1 flex h-[70svh] min-w-0 flex-1 flex-col lg:h-auto lg:shrink">
-            <div className="relative min-h-0 flex-1">{mapa}</div>
-            {/* A ficha da seleção fica embaixo do mapa, em largura total, para os campos caberem. Sem seleção, não aparece nada. */}
-            {selecionada && (
-              <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
-            )}
-            {!selecionada && intervencaoSel && (
-              <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
-            )}
           </section>
+          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100svh-11rem)] lg:flex-row">
+            <section aria-label="Mapa" className="relative flex h-[65svh] min-w-0 flex-1 flex-col lg:h-auto">
+              <div className="relative min-h-0 flex-1">{mapa}</div>
+            </section>
+            {/* Painel lateral: a ficha do que foi clicado; sem seleção, a legenda e os números. */}
+            <aside aria-label="Detalhes" className="flex flex-col gap-4 border-t border-tinta-200 bg-tinta-50 p-4 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
+              {selecionada && (
+                <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
+              )}
+              {!selecionada && intervencaoSel && (
+                <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
+              )}
+              {avisoVazio}
+              <div className="rounded-lg border border-tinta-200 bg-white p-4 shadow-sm">
+                <h2 className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-tinta-900"><PublicIcon name="layers" className="text-marca-700" />Legenda</h2>
+                <Legenda />
+                <LegendaComunicacoes />
+              </div>
+              {!selecionada && !intervencaoSel && kpis && <div className="cadex-kpis-coluna">{kpis}</div>}
+              {linkDados}
+            </aside>
+          </div>
         </main>
         <Rodape />
       </div>
@@ -515,18 +510,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
             {estat && (
               <section aria-labelledby="historico-titulo" className="border-t border-tinta-200 pt-8">
                 <h2 id="historico-titulo" className="text-sm font-semibold text-tinta-600">No registro do CADEX</h2>
-                <dl className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-3">
-                  {[
-                    { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
-                    { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
-                    { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
-                  ].map((k) => (
-                    <div key={k.rotulo} className="flex flex-col gap-1">
-                      <dt className="text-sm text-tinta-600">{k.rotulo}</dt>
-                      <dd className="order-first tabular font-display text-5xl font-bold tracking-normal text-tinta-900">{k.valor}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <div className="mt-4">{kpis}</div>
               </section>
             )}
 
@@ -581,7 +565,7 @@ function Legenda() {
     { cor: COR_SITUACAO.encerrada, rotulo: SITUACAO_PUBLICA_LABEL.encerrada },
   ];
   return (
-    <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-tinta-800" aria-label="Legenda">
+    <ul className="flex flex-col gap-2 text-sm font-medium text-tinta-800" aria-label="Legenda">
       {itens.map((s) => (
         <li key={s.rotulo} className="inline-flex items-center gap-2">
           <span className="inline-block h-3 w-5 rounded-full" style={{ background: s.cor }} aria-hidden />
@@ -597,7 +581,7 @@ function FiltroComunicacoes({ ampliado, onMudar, visiveis, total }: {
   ampliado: boolean; onMudar: (ampliado: boolean) => void; visiveis: number; total: number;
 }) {
   return (
-    <section aria-label="Filtro das comunicações ao CISP" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-tinta-600">
+    <section aria-label="Filtro das comunicações ao CISP" className="flex max-w-md flex-wrap items-center gap-x-4 gap-y-2 text-xs text-tinta-600">
       <label className="inline-flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="h-4 w-4 accent-tinta-800" checked={ampliado}
                onChange={(e) => onMudar(e.target.checked)} />
@@ -613,7 +597,7 @@ function FiltroComunicacoes({ ampliado, onMudar, visiveis, total }: {
 /** Comunicações ao CISP e obras sem licença: cada forma e cor do mapa. */
 function LegendaComunicacoes() {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-tinta-600" aria-label="Legenda das comunicações ao CISP e das obras públicas sem licença">
+    <ul className="mt-3 flex flex-col gap-1.5 border-t border-tinta-100 pt-3 text-xs text-tinta-600" aria-label="Legenda das comunicações ao CISP e das obras públicas sem licença">
       <li className="inline-flex items-center gap-1.5">
         <span className="inline-block h-0 w-4 border-t-[5px] border-[#b91c1c]" aria-hidden />
         <span className="inline-block h-2.5 w-2.5 bg-[#b91c1c]" style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} aria-hidden />

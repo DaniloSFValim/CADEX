@@ -8,3 +8,6 @@
 - Company portal (`PortalEmpresa`) uses a collapsible icon sidebar whose items are anchors to sections of one page; never name a portal item "Painel" (e2e asserts companies see no staff panel link).
 - Shared visual pieces live in `SeloSituacao`, `Indicadores`, `Aviso` and `SecaoFormulario`; reuse them instead of re-styling status pills, KPI cards, notices or section cards, so public pages and the portal stay consistent.
 - KPI `<dl>` items keep `<dt>`/`<dd>` as direct children of the item div (axe definition-list rule).
+- Staff area (`Layout`) and company portal share `CascaLateral` (sidebar nav named "Menu principal" for staff); menu items still come from `itensRestritos`, so permissions live in one place.
+- Shared primitives in `ui.tsx` (`Card`, `Kpi`, `Badge`, `ErrorNote`, `tabela`) carry the renewed card/pill look; restyle there instead of per page.
+- Full-screen map (`/consulta/mapa`): one control bar above the map, network layers floating inside the map, legend and numbers in the side panel; keep legends visible (e2e queries them by role).
