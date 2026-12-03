@@ -42,6 +42,8 @@ export interface RelatorioVistoria {
   limitacoes: string;
 }
 export interface VistoriaIa extends CamposVistoria {
+  /** Número sequencial do RVC, atribuído pelo banco. */
+  numero: number | null;
   atualizado_em: string;
   id: string;
   tipo: TipoVistoria;
@@ -190,4 +192,15 @@ export async function reanalisarVistoria(id: string): Promise<void> {
   if (error) throw error;
   const { error: falha } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
   if (falha) throw new Error('A análise não foi concluída. Atualize a vistoria para consultar o motivo.');
+}
+
+/** Identificação do responsável usada na última vistoria do fiscal, para pré-preencher a próxima. */
+export async function ultimoResponsavel(): Promise<Pick<CamposVistoria, 'resp_nome' | 'resp_cargo' | 'resp_matricula'> | null> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return null;
+  const { data } = await supabase.from('vistorias_ia').select('resp_nome, resp_cargo, resp_matricula')
+    .eq('criado_por', u.user.id).not('resp_nome', 'is', null).order('criado_em', { ascending: false }).limit(1).maybeSingle();
+  if (!data) return null;
+  const r = data as { resp_nome: string | null; resp_cargo: string | null; resp_matricula: string | null };
+  return { resp_nome: r.resp_nome ?? '', resp_cargo: r.resp_cargo ?? '', resp_matricula: r.resp_matricula ?? '' };
 }

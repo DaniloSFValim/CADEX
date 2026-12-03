@@ -29,3 +29,4 @@
 
 - AI-assisted inspections share create/edit fields in `components/vistoria`; browser UPDATE grants cover inputs only, `reiniciar_vistoria` verifies gestor, input edits invalidate stale output, and server writes compare `atualizado_em`. Why: editable evidence must not forge or silently reuse obsolete AI conclusions.
 - Inspection PDFs use paginated tables and private storage downloads with the shared document palette; AI stays decision support and never becomes an official act through export. Why: long evidence and photos must remain legible without changing regulatory authority.
+- The inspection PDF (`lib/vistoriaPdf.ts`) follows the SECONSER RVC Word model: header table, 2x3 photo grid with photos cover-cropped to fixed cells, DESPACHO page with signature, AI analysis only as an annex. Why: it is filed in official SEI processes and must match the municipal template.

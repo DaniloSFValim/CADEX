@@ -26,7 +26,7 @@ test('fiscal captura GPS, salva vistoria, edita parecer, reanalisa e exporta PDF
     }
     if (req.method() === 'POST') {
       const dados = req.postDataJSON();
-      vistorias.push({ ...CAMPOS_VAZIOS, ...dados, id: '00000000-0000-4000-8000-000000000001', status: 'processando', relatorio: null, erro: null, modelo: null, criado_em: '2026-12-03T18:00:00Z', atualizado_em: '2026-12-03T18:00:00Z', concluido_em: null });
+      vistorias.push({ ...CAMPOS_VAZIOS, ...dados, id: '00000000-0000-4000-8000-000000000001', numero: 128, status: 'processando', relatorio: null, erro: null, modelo: null, criado_em: '2026-12-03T18:00:00Z', atualizado_em: '2026-12-03T18:00:00Z', concluido_em: null });
       return route.fulfill({ json: { id: vistorias[0]?.id }, headers: json });
     }
     if (req.method() === 'PATCH') {
