@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { PublicIcon } from './PublicIcon';
 import { useAbaAtivaVisivel } from './useAbaAtivaVisivel';
 
 export interface ItemMenu { rotulo: string; para: string; fim?: boolean }
@@ -23,13 +24,12 @@ export function FaixaMarca({ itens, direita }: { itens: ItemMenu[]; direita?: Re
             <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={260} height={322} className="h-12 w-auto shrink-0" />
             <span className="min-w-0">
               <span className="cadex-brand-name block">CADEX NITERÓI</span>
-              <span className="cadex-brand-subtitle block">Cadastro de Executores de Obras e Serviços em Vias Públicas</span>
-              <span className="cadex-brand-subtitle hidden sm:block">Prefeitura de Niterói — SECONSER — Fiscalização de Serviços Concedidos</span>
+              <span className="cadex-brand-subtitle block">Prefeitura de Niterói · SECONSER</span>
             </span>
           </Link>
           {direita && <div className="flex shrink-0 items-center gap-3 text-sm">{direita}</div>}
           <nav ref={menu} className="cadex-menu" aria-label={itens.length > 0 ? 'Menu principal' : 'Navegação pública'}>
-            <ul>{navegacao.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}>{i.rotulo}</NavLink></li>)}</ul>
+            <ul>{navegacao.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}>{itens.length === 0 && <PublicIcon name={i.para === '/consulta/mapa' ? 'map' : i.para === '/consulta' ? 'company' : 'works'} />}{i.rotulo}</NavLink></li>)}</ul>
           </nav>
         </div>
       </header>

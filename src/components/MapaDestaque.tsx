@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MapaObras from './MapaObras';
+import { PublicIcon } from './PublicIcon';
 import { ErrorNote } from './ui';
 import { buscarObrasPublicas, SITUACOES_NO_MAPA, type ObraPublica } from '../lib/obras';
 import { buscarComunicacoesPublicas, filtrarComunicacoes, hojeNiteroi, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
@@ -32,7 +33,7 @@ export default function MapaDestaque() {
       <ErrorNote error={erro} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
         <span className="text-ink-muted">{loading ? 'Carregando intervenções…' : `${obras.length} ${obras.length === 1 ? 'obra licenciada' : 'obras licenciadas'} no mapa`}</span>
-        <Link to="/consulta/mapa" className="font-semibold text-action underline underline-offset-4">Abrir mapa completo</Link>
+        <Link to="/consulta/mapa" className="inline-flex items-center gap-2 font-semibold text-action underline underline-offset-4"><PublicIcon name="arrow" />Abrir mapa completo</Link>
       </div>
       <div className="cadex-map-preview overflow-hidden rounded-lg border border-line bg-surface" aria-busy={loading}>
         <MapaObras obras={obras} comunicacoes={comunicacoes} intervencoes={intervencoes}

@@ -1,11 +1,10 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AbasConsulta } from '../components/AbasConsulta';
 import FichaObra, { type DetalheObra } from '../components/FichaObra';
 import FichaIntervencao, { COR_OBRA_PUBLICA } from '../components/FichaIntervencao';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
-import { ErrorNote, Titulo, linkTexto } from '../components/ui';
+import { Button, ErrorNote, Titulo, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { consultaPublica } from '../lib/empresas';
@@ -53,7 +52,7 @@ const MENSAGEM_VAZIO: Record<Categoria, string> = {
 
 /** Consulta pública: obras licenciadas pela SECONSER, no mapa e em lista. */
 /** Modo "tela-cheia": a página do mapa sozinho, com controles e ficha em colunas laterais. */
-export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | 'tela-cheia' } = {}) {
+export default function ConsultaObras({ tela = 'padrao', embutido = false }: { tela?: 'padrao' | 'tela-cheia'; embutido?: boolean } = {}) {
   // Com ?obra=, o link vindo da licença cai direto no mapa completo, onde a obra é destacada.
   const [paramsUrl] = useSearchParams();
   const cheia = tela === 'tela-cheia' || paramsUrl.has('obra');
@@ -403,16 +402,14 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
 
   return (
     <div className="flex min-h-svh flex-col bg-tinta-50">
-      <Cabecalho />
+      {!embutido && <Cabecalho />}
 
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-12">
-        <Titulo
+      <div id={embutido ? undefined : 'conteudo'} role={embutido ? undefined : 'main'} tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-6">
+        {!embutido && <Titulo
           trilha="Consulta pública"
           titulo="Obras nas vias de Niterói"
           descricao="Quem executa obras nas vias da cidade, onde e até quando."
-        />
-
-        <AbasConsulta />
+        />}
 
         <ErrorNote error={error} />
         {!obras && !error && (
@@ -427,7 +424,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
           <div className="mt-8 flex flex-col gap-10">
             {/* 1 e 3: a busca é o principal da página, sem caixa: um campo grande e a resposta logo abaixo. */}
             <section aria-labelledby="encontre-titulo" className="flex flex-col gap-4 border-b border-tinta-200 pb-8">
-              <h2 id="encontre-titulo" className="font-display text-2xl font-bold tracking-tight text-tinta-900">O que está acontecendo na sua região?</h2>
+              <h2 id="encontre-titulo" className="font-display text-2xl font-bold tracking-normal text-tinta-900">O que está acontecendo na sua região?</h2>
               <form onSubmit={buscar} role="search" className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="busca-bairro" className="sr-only">Bairro ou rua</label>
                 <input id="busca-bairro" list="bairros-lista" value={buscaTexto} onChange={(e) => setBuscaTexto(e.target.value)}
@@ -435,7 +432,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                 <datalist id="bairros-lista">
                   {nomesBairros.map((n) => <option key={n} value={n} />)}
                 </datalist>
-                <button type="submit" className="rounded-lg bg-marca-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-marca-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700">Buscar no mapa</button>
+                <Button type="submit" className="px-6 py-3 text-base">Buscar no mapa</Button>
               </form>
               {buscaMensagem && <p role="status" className="text-sm text-baixa">{buscaMensagem}</p>}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -469,7 +466,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
             <section aria-labelledby="agora-titulo" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 id="agora-titulo" className="font-display text-2xl font-bold tracking-tight text-tinta-900">Agora na cidade</h2>
+                  <h2 id="agora-titulo" className="font-display text-2xl font-bold tracking-normal text-tinta-900">Agora na cidade</h2>
                   <p className="mt-1 text-sm text-tinta-600">
                     {agora.length === 0
                       ? 'Nenhuma obra ou ocorrência registrada neste momento.'
@@ -478,10 +475,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                         ))}
                   </p>
                 </div>
-                <Link to="/consulta/mapa"
-                      className="inline-flex items-center justify-center rounded-lg bg-marca-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-marca-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700">
-                  Abrir o mapa
-                </Link>
+
               </div>
               {agora.length > 0 && (
                 <ul className="grid gap-3 md:grid-cols-2">
@@ -513,7 +507,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                 </ul>
               )}
               {agora.length > 8 && (
-                <Link to="/consulta/mapa" className={`${linkTexto} self-start text-sm`}>Ver as {agora.length} no mapa</Link>
+                <p className="text-sm text-ink-muted">Exibindo 8 de {agora.length} ocorrências. A consulta completa está no mapa da cidade.</p>
               )}
             </section>
 
@@ -529,7 +523,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
                   ].map((k) => (
                     <div key={k.rotulo} className="flex flex-col gap-1">
                       <dt className="text-sm text-tinta-600">{k.rotulo}</dt>
-                      <dd className="order-first tabular font-display text-5xl font-bold tracking-[-0.03em] text-tinta-900">{k.valor}</dd>
+                      <dd className="order-first tabular font-display text-5xl font-bold tracking-normal text-tinta-900">{k.valor}</dd>
                     </div>
                   ))}
                 </dl>
@@ -545,8 +539,8 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
             </p>
           </div>
         )}
-      </main>
-      <Rodape />
+      </div>
+      {!embutido && <Rodape />}
     </div>
   );
 }
@@ -638,4 +632,3 @@ function LegendaComunicacoes() {
     </ul>
   );
 }
-

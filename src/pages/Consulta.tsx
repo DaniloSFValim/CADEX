@@ -1,5 +1,4 @@
 import { caixaNome } from '../lib/caixaNome';
-import { AbasConsulta } from '../components/AbasConsulta';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { useEffect, useMemo, useState } from 'react';
@@ -58,7 +57,6 @@ export default function Consulta() {
           descricao="Antes de uma obra na via pública, confira se a empresa está apta a atuar."
         />
 
-        <AbasConsulta />
 
         <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px_200px]">
           <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">

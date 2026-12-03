@@ -1,5 +1,3 @@
-import { Link } from 'react-router-dom';
-import { useAuth } from '../lib/auth';
 
 const DOI = '10.5281/zenodo.23546537';
 
@@ -8,20 +6,13 @@ const DOI = '10.5281/zenodo.23546537';
  * quem o mantém e de onde vem a citação.
  */
 export function Rodape() {
-  const { session } = useAuth();
-  const link = 'text-marca-600 underline-offset-4 hover:underline';
   // Links dentro de um parágrafo precisam de sublinhado fixo, não só cor (WCAG).
   const linkNoTexto = 'text-marca-600 underline underline-offset-4';
   return (
-    <footer className="mt-20 border-t border-tinta-200 bg-white text-tinta-500">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-2">
-        <p className="max-w-md">
-          Consulta pública de empresas executoras e de obras e serviços licenciados em Niterói.
-        </p>
-        <ul className="space-y-2">
-          {!session && <li><Link to="/consulta" className={link}>Consulta pública</Link></li>}
-          {!session && <li><Link to="/empresa/entrar" className={link}>Acesso para empresas</Link></li>}
-        </ul>
+    <footer className="mt-10 border-t border-line bg-surface text-tinta-500">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm">
+        <span className="font-semibold text-ink">CADEX NITERÓI</span>
+        <span>Prefeitura de Niterói · SECONSER</span>
       </div>
       <div className="border-t border-tinta-100">
         <div className="mx-auto max-w-7xl space-y-1 px-4 py-4 text-xs text-tinta-400">
