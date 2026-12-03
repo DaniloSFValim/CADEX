@@ -85,7 +85,7 @@ export default function ConsultaEmpresa() {
     <div className="flex min-h-svh flex-col bg-tinta-50">
       <Cabecalho />
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-        <Link to="/consulta" className={`${linkTexto} text-sm`}>← Empresas registradas</Link>
+        <Link to="/consulta" className="inline-flex items-center gap-1.5 rounded-md border border-tinta-200 bg-white px-3 py-1.5 text-sm font-semibold text-tinta-800 shadow-sm transition-colors hover:border-marca-500 hover:text-marca-700">← Empresas registradas</Link>
         <ErrorNote error={error} />
         {!linhas && !error && (
           <div aria-busy="true" aria-label="Carregando a ficha" className="mt-8 motion-safe:animate-pulse">

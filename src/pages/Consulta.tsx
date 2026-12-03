@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { PublicIcon } from '../components/PublicIcon';
 import { Indicadores } from '../components/Indicadores';
 import { SeloSituacao } from '../components/SeloSituacao';
-import { Empty, ErrorNote, Titulo, inputClass, linkTexto } from '../components/ui';
+import { Empty, ErrorNote, inputClass, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { formatCnpj, onlyDigits } from '../lib/cnpj';
 import {
@@ -57,12 +57,15 @@ export default function Consulta() {
       <Cabecalho />
 
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:py-8">
-        <Titulo
-          trilha="Consulta pública"
-          titulo="Empresas registradas no CADEX"
-          descricao="Antes de uma obra na via pública, confira se a empresa está apta a atuar."
-        />
-
+        <Link to="/" className={`${linkTexto} text-sm`}>← Início</Link>
+        <header className="mt-4 flex items-start gap-4">
+          <span className="grid h-12 w-12 flex-none place-items-center rounded-lg bg-marca-50 text-marca-700"><PublicIcon name="check" width={26} height={26} /></span>
+          <div>
+            <p className="text-sm font-medium text-tinta-500">Consulta pública</p>
+            <h1 className="font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">Empresas registradas no CADEX</h1>
+            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Antes de uma obra na via pública, confira se a empresa está apta a atuar. Pela LGPD, a consulta mostra só dados da empresa e da inscrição.</p>
+          </div>
+        </header>
 
         {linhas && (
           <div className="mt-6"><Indicadores itens={indicadores} /></div>
@@ -99,9 +102,9 @@ export default function Consulta() {
         <section className="mt-8" aria-live="polite">
           <ErrorNote error={error} />
           {!linhas && !error && (
-            <ul aria-busy="true" aria-label="Carregando empresas" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 motion-safe:animate-pulse">
-              {[0, 1, 2, 3, 4, 5].map((k) => <li key={k} className="h-44 rounded-superficie bg-tinta-200/60" />)}
-            </ul>
+            <div aria-busy="true" aria-label="Carregando empresas" className="flex flex-col gap-2 motion-safe:animate-pulse">
+              {[0, 1, 2, 3, 4, 5].map((k) => <div key={k} className="h-14 rounded-md bg-tinta-200/60" />)}
+            </div>
           )}
           {/* Sem filtro, a linha não aparece. */}
           {linhas && filtradas.length !== linhas.length && (
@@ -118,39 +121,58 @@ export default function Consulta() {
           )}
 
           {filtradas.length > 0 && (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filtradas.map((l) => (
-                <li key={l.codigo_cadex} className="relative flex flex-col rounded-lg border border-tinta-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-marca-500 hover:shadow-md focus-within:border-marca-500">
-                  <div className="flex items-start justify-between gap-3">
-                    <SeloSituacao situacao={l.situacao} />
-                    {l.logo_arquivo && (
-                      <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy"
-                           className="h-10 w-10 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
-                    )}
-                  </div>
-                  {l.validade_ate && (
-                    <div className={`tabular mt-1.5 text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>
-                      Válida até {dataBR(l.validade_ate)}
-                    </div>
-                  )}
-
-                  <h3 className="mt-3 text-base font-semibold leading-snug text-tinta-900 text-pretty">{caixaNome(l.razao_social)}</h3>
-                  {l.nome_fantasia && <div className="text-sm text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
-                  <div className="mb-4 mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-tinta-700"><PublicIcon name="company" width={15} height={15} className="text-marca-700" />{TIPO_LABEL[l.tipo]}</div>
-                  {!SITUACOES_HABILITADAS.includes(l.situacao) && (
-                    <p className="mt-2 text-sm text-baixa">{oQueAEmpresaFaz(l)}</p>
-                  )}
-
-                  <div className="mt-auto border-t border-tinta-100 pt-3">
-                    <dl className="tabular flex gap-4 text-xs text-tinta-600">
-                      <div><dt className="sr-only">Código CADEX</dt><dd className="font-semibold text-tinta-800">{l.codigo_cadex}</dd></div>
-                      <div><dt className="sr-only">CNPJ</dt><dd>{formatCnpj(l.cnpj)}</dd></div>
-                    </dl>
-                    <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} mt-3 inline-block text-sm after:absolute after:inset-0 after:rounded-superficie after:content-['']`}>Ver ficha da empresa</Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto rounded-lg border border-tinta-200 bg-white shadow-sm">
+              <table className="w-full min-w-[56rem] text-left text-sm">
+                <caption className="sr-only">Empresas registradas no CADEX</caption>
+                <thead className="border-b border-tinta-200 bg-tinta-50 text-xs font-semibold uppercase tracking-wide text-tinta-500">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">Empresa</th>
+                    <th scope="col" className="px-4 py-3">CNPJ</th>
+                    <th scope="col" className="px-4 py-3">Tipo</th>
+                    <th scope="col" className="px-4 py-3">Setores</th>
+                    <th scope="col" className="px-4 py-3">Situação</th>
+                    <th scope="col" className="px-4 py-3"><span className="sr-only">Ficha</span></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-tinta-100">
+                  {filtradas.map((l) => (
+                    <tr key={l.codigo_cadex} className="align-top transition-colors hover:bg-marca-50/40">
+                      <td className="px-4 py-3">
+                        <div className="flex items-start gap-3">
+                          {l.logo_arquivo
+                            ? <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy" className="h-9 w-9 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
+                            : <span className="grid h-9 w-9 flex-none place-items-center rounded-sm bg-marca-50 text-marca-700"><PublicIcon name="company" width={18} height={18} /></span>}
+                          <div className="min-w-0">
+                            <div className="font-semibold leading-snug text-tinta-900 text-pretty">{caixaNome(l.razao_social)}</div>
+                            {l.nome_fantasia && <div className="text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
+                            <div className="tabular mt-0.5 text-xs font-semibold text-tinta-500">{l.codigo_cadex}</div>
+                            {!SITUACOES_HABILITADAS.includes(l.situacao) && (
+                              <p className="mt-1 text-xs text-baixa">{oQueAEmpresaFaz(l)}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="tabular whitespace-nowrap px-4 py-3 font-mono text-xs text-tinta-700">{formatCnpj(l.cnpj)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-tinta-700">{TIPO_LABEL[l.tipo]}</td>
+                      <td className="px-4 py-3">
+                        <ul className="flex flex-wrap gap-1" aria-label="Setores">
+                          {l.setores.map((s) => <li key={s} className="rounded-full bg-tinta-100 px-2 py-0.5 text-xs font-medium text-tinta-700">{SETOR_LABEL[s]}</li>)}
+                        </ul>
+                      </td>
+                      <td className="px-4 py-3">
+                        <SeloSituacao situacao={l.situacao} />
+                        {l.validade_ate && (
+                          <div className={`tabular mt-1.5 whitespace-nowrap text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} text-sm`}>Ver ficha da empresa</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </main>
