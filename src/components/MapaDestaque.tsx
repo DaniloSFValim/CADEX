@@ -33,9 +33,9 @@ export default function MapaDestaque() {
       <ErrorNote error={erro} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
         <span className="text-ink-muted">{loading ? 'Carregando intervenções…' : `${obras.length} ${obras.length === 1 ? 'obra licenciada' : 'obras licenciadas'} no mapa`}</span>
-        <Link to="/consulta/mapa" className="inline-flex items-center gap-2 font-semibold text-action underline underline-offset-4"><PublicIcon name="arrow" />Abrir mapa completo</Link>
       </div>
-      <div className="cadex-map-preview overflow-hidden rounded-lg border border-line bg-surface" aria-busy={loading}>
+      <div className="cadex-map-preview relative overflow-hidden rounded-lg border border-line bg-surface shadow-sm" aria-busy={loading}>
+        <Link to="/consulta/mapa" className="absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:text-action"><PublicIcon name="expand" />Tela cheia</Link>
         <MapaObras obras={obras} comunicacoes={comunicacoes} intervencoes={intervencoes}
           onSelecionar={(codigo) => navigate(`/consulta/mapa?obra=${encodeURIComponent(codigo)}`)}
           onIntervencao={(dados) => navigate(`/consulta/mapa?categoria=${dados.tipo === 'emergencia' ? 'emergencia' : 'sem_licenca'}`)} />
