@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { PAPEL_LABEL, useAuth, type Servidor } from '../lib/auth';
 import { FaixaMarca, type ItemMenu } from './FaixaMarca';
+import { PublicIcon } from './PublicIcon';
 import { Button } from './ui';
 
 export type { ItemMenu };
@@ -40,7 +41,7 @@ export function UsuarioSaida() {
 /** Entrada da área restrita para quem não está conectado. */
 const AREA_RESTRITA = (
   <Link to="/entrar" className="cadex-access">
-    Área restrita
+    <PublicIcon name="lock" />Área restrita
   </Link>
 );
 
