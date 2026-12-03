@@ -7,6 +7,7 @@ import { ErrorNote, linkTexto } from '../components/ui';
 import { PublicIcon } from '../components/PublicIcon';
 import { Indicadores } from '../components/Indicadores';
 import { SeloSituacao } from '../components/SeloSituacao';
+import { AcoesFichaPublica } from '../components/empresa/AcoesFichaPublica';
 import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { formatCnpj } from '../lib/cnpj';
@@ -82,10 +83,10 @@ export default function ConsultaEmpresa() {
     : []), [obras, chave]);
 
   return (
-    <div className="flex min-h-svh flex-col bg-tinta-50">
+    <div className="cadex-company-sheet flex min-h-svh flex-col bg-tinta-50">
       <Cabecalho />
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-        <Link to="/consulta" className="inline-flex items-center gap-1.5 rounded-md border border-tinta-200 bg-white px-3 py-1.5 text-sm font-semibold text-tinta-800 shadow-sm transition-colors hover:border-marca-500 hover:text-marca-700">← Empresas registradas</Link>
+        <Link to="/consulta" className="cadex-company-actions inline-flex items-center gap-1.5 rounded-md border border-tinta-200 bg-white px-3 py-1.5 text-sm font-semibold text-tinta-800 shadow-sm transition-colors hover:border-marca-500 hover:text-marca-700">← Empresas registradas</Link>
         <ErrorNote error={error} />
         {!linhas && !error && (
           <div aria-busy="true" aria-label="Carregando a ficha" className="mt-8 motion-safe:animate-pulse">
@@ -110,6 +111,7 @@ export default function ConsultaEmpresa() {
 
         {l && (
           <>
+            <div className="mt-4"><AcoesFichaPublica codigo={l.codigo_cadex} /></div>
             {/* Cabeçalho de situação: a pergunta da página primeiro, a empresa pode atuar? */}
             <header className="mt-6 overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
               <div className={`h-1.5 ${impedida ? 'bg-baixa' : 'bg-alta'}`} aria-hidden="true" />
@@ -154,7 +156,7 @@ export default function ConsultaEmpresa() {
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-            <section aria-label="Onde a empresa atua agora" className="overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-2">
+            <section aria-label="Onde a empresa atua agora" className="cadex-company-map overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-2">
               <div className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">
                 <PublicIcon name="map" className="text-marca-700" />
                 <h2 className="font-display text-base font-bold text-tinta-900">Onde atua agora</h2>
