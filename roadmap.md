@@ -4,3 +4,11 @@
 - [x] Atalho para consulta processual oficial, sem inventar acesso direto ao processo.
 - [x] Testes unitários, navegador, celular e pacote PWA.
 - [x] Documentar limites e abrir PR no CADEX, sem publicar.
+
+# Melhorias da vistoria — CADEX
+- [x] Campos complementares e GPS com alternativa manual.
+- [x] Edição segura, reanálise e invalidação de relatório obsoleto.
+- [x] PDF paginado com fotos e parecer do fiscal.
+- [x] Chat Completions com mensagens distintas para cota, limite e chave inválida.
+- [x] Testes unitários, banco temporário e navegador com serviço simulado.
+- [x] Entrega das melhorias por PR, sem integrar ou aplicar alterações em produção.

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { CAMPOS_VAZIOS, camposEditaveis, problemaCampos, type CamposVistoria } from './vistoriaCampos';
 
 // ---------------------------------------------------------------------
 // Vistoria assistida por IA: o fiscal envia descrição e fotos; a função
@@ -40,7 +41,8 @@ export interface RelatorioVistoria {
   prioridades: AcaoPrioritaria[];
   limitacoes: string;
 }
-export interface VistoriaIa {
+export interface VistoriaIa extends CamposVistoria {
+  atualizado_em: string;
   id: string;
   tipo: TipoVistoria;
   licenca_id: string | null;
@@ -86,9 +88,11 @@ export interface DadosVistoria {
   licencaId: string | null;
   local: string;
   descricao: string;
+  campos?: CamposVistoria;
 }
 
 export function problemaEnvio(dados: DadosVistoria, fotos: { type: string; size: number }[]): string | null {
+  if (dados.campos) { const erro = problemaCampos(dados.campos); if (erro) return erro; }
   const { tipo, licencaId, descricao } = dados;
   const local = dados.local.trim();
   if (tipo === 'obra_licenciada' && !licencaId) return 'Vistoria de obra licenciada precisa da licença.';
@@ -117,7 +121,7 @@ export async function listarVistorias(licencaId?: string): Promise<VistoriaIa[]>
   if (licencaId) q = q.eq('licenca_id', licencaId);
   const { data, error } = await q.order('criado_em', { ascending: false }).limit(licencaId ? 20 : 50);
   if (error) throw error;
-  return (data ?? []) as VistoriaIa[];
+  return (data ?? []).map((row) => ({ ...row, ...camposEditaveis(row) })) as VistoriaIa[];
 }
 
 /** Envia fotos, cria o pedido e pede a análise. Devolve o id da vistoria. */
@@ -127,6 +131,7 @@ export async function enviarVistoria(dados: DadosVistoria, fotos: File[]): Promi
   const local = dados.local.trim() || null;
   if (problema) throw new Error(problema);
 
+  let registrado = false;
   const caminhos: string[] = [];
   try {
     for (const f of fotos) {
@@ -136,8 +141,9 @@ export async function enviarVistoria(dados: DadosVistoria, fotos: File[]): Promi
       caminhos.push(caminho);
     }
     const { data, error } = await supabase.from('vistorias_ia')
-      .insert({ tipo, licenca_id: licencaId, local, descricao: descricao.trim(), fotos: caminhos }).select('id').single();
+      .insert({ ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo, licenca_id: licencaId, local, descricao: descricao.trim(), fotos: caminhos }).select('id').single();
     if (error) throw error;
+    registrado = true;
     const id = (data as { id: string }).id;
     const { error: erroAnalise } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
     if (erroAnalise) {
@@ -146,7 +152,7 @@ export async function enviarVistoria(dados: DadosVistoria, fotos: File[]): Promi
     }
     return id;
   } catch (e) {
-    if (caminhos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(caminhos);
+    if (!registrado && caminhos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(caminhos);
     throw e;
   }
 }
@@ -154,4 +160,34 @@ export async function enviarVistoria(dados: DadosVistoria, fotos: File[]): Promi
 export async function linkFoto(caminho: string): Promise<string | null> {
   const { data } = await supabase.storage.from(BUCKET_VISTORIAS).createSignedUrl(caminho, 300);
   return data?.signedUrl ?? null;
+}
+
+/** Input-only UPDATE grants protect status/model/report; RPC alone resets processing. */
+export async function editarVistoria(v: VistoriaIa, dados: DadosVistoria, novasFotos: File[]): Promise<void> {
+  const erro = problemaEnvio(dados, [...v.fotos.map(() => ({ type: 'image/jpeg', size: 0 })), ...novasFotos]);
+  if (erro) throw new Error(erro);
+  const caminhos: string[] = [];
+  let salvo = false;
+  try {
+    for (const foto of novasFotos) {
+      const caminho = caminhoFoto(v.licenca_id, foto.type, crypto.randomUUID());
+      const { error } = await supabase.storage.from(BUCKET_VISTORIAS).upload(caminho, foto, { contentType: foto.type });
+      if (error) throw error;
+      caminhos.push(caminho);
+    }
+    const { data, error } = await supabase.from('vistorias_ia').update({
+      ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo: dados.tipo, local: dados.local.trim() || null, descricao: dados.descricao.trim(), fotos: [...v.fotos, ...caminhos],
+    }).eq('id', v.id).eq('atualizado_em', v.atualizado_em).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('A vistoria foi atualizada por outra pessoa. Atualize a página antes de editar.');
+    salvo = true;
+  } finally {
+    if (!salvo && caminhos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(caminhos);
+  }
+}
+export async function reanalisarVistoria(id: string): Promise<void> {
+  const { error } = await supabase.rpc('reiniciar_vistoria', { p_id: id });
+  if (error) throw error;
+  const { error: falha } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
+  if (falha) throw new Error('A análise não foi concluída. Atualize a vistoria para consultar o motivo.');
 }
