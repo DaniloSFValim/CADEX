@@ -131,7 +131,6 @@ export default function Consulta() {
                     <th scope="col" className="px-4 py-3">Tipo</th>
                     <th scope="col" className="px-4 py-3">Setores</th>
                     <th scope="col" className="px-4 py-3">Situação</th>
-                    <th scope="col" className="px-4 py-3"><span className="sr-only">Ficha</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-tinta-100">
@@ -143,7 +142,7 @@ export default function Consulta() {
                             ? <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy" className="h-9 w-9 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
                             : <span className="grid h-9 w-9 flex-none place-items-center rounded-sm bg-marca-50 text-marca-700"><PublicIcon name="company" width={18} height={18} /></span>}
                           <div className="min-w-0">
-                            <div className="font-semibold leading-snug text-tinta-900 text-pretty">{caixaNome(l.razao_social)}</div>
+                            <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className="font-semibold leading-snug text-tinta-900 text-pretty underline-offset-2 hover:text-marca-700 hover:underline focus-visible:underline">{caixaNome(l.razao_social)}</Link>
                             {l.nome_fantasia && <div className="text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
                             <div className="tabular mt-0.5 text-xs font-semibold text-tinta-500">{l.codigo_cadex}</div>
                             {!SITUACOES_HABILITADAS.includes(l.situacao) && (
@@ -164,9 +163,6 @@ export default function Consulta() {
                         {l.validade_ate && (
                           <div className={`tabular mt-1.5 whitespace-nowrap text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
                         )}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className={`${linkTexto} text-sm`}>Ver ficha da empresa</Link>
                       </td>
                     </tr>
                   ))}
