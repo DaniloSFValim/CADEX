@@ -5,6 +5,7 @@ import { SuspensaoECorrecoes } from '../components/SuspensaoECorrecoes';
 import { RegistroAnterior } from '../components/RegistroAnterior';
 import { DocumentoLicenca } from '../components/DocumentoLicenca';
 import { dataBR } from '../components/Situacao';
+import { LinkSei } from '../components/LinkSei';
 import { useAuth } from '../lib/auth';
 import { SETOR_LABEL, hojeISO, listarEmpresas, listarVinculos, type Empresa, type Vinculo } from '../lib/empresas';
 import { ESTADO_LICENCA_LABEL, TOM_ESTADO_LICENCA, buscarLicenca, definirEmitidaEmSistemaAnterior, estadoLicenca, type LicencaComTrechos } from '../lib/licencas';
@@ -60,7 +61,7 @@ export default function LicencaPage() {
               <Badge tom={TOM_ESTADO_LICENCA[estado!]}>{ESTADO_LICENCA_LABEL[estado!]}</Badge>
               <Badge>{SETOR_LABEL[licenca.setor]}</Badge>
               {licenca.setor === 'telecom' && licenca.anterior_resolucao && <Badge>Anterior à Resolução</Badge>}
-              <span>Processo {licenca.processo_sei}, protocolado em {dataBR(licenca.protocolo_data)}.</span>
+              <span>Processo <LinkSei numero={licenca.processo_sei} />, protocolado em {dataBR(licenca.protocolo_data)}.</span>
             </span>
           : 'Lance os dados do processo: executora habilitada no setor, trechos da obra e a situação (em execução ou concluída).'}
       />

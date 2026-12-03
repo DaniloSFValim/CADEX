@@ -4,6 +4,7 @@ import { PAPEL_LABEL, useAuth, type Servidor } from '../lib/auth';
 import { FaixaMarca, type ItemMenu } from './FaixaMarca';
 import { PublicIcon } from './PublicIcon';
 import { Button } from './ui';
+import { BotaoLeitorQr } from './qr/BotaoLeitorQr';
 
 export type { ItemMenu };
 
@@ -57,6 +58,6 @@ export function Cabecalho({ itens, direita }: { itens?: ItemMenu[]; direita?: Re
   // Na própria tela de entrada, o link para a área restrita repetiria a página aberta.
   const entrada = pathname === '/entrar' ? undefined : AREA_RESTRITA;
   if (itens || direita) return <FaixaMarca itens={itens ?? []} direita={direita ?? entrada} />;
-  if (session && servidor) return <FaixaMarca itens={itensRestritos(servidor)} direita={<UsuarioSaida />} />;
-  return <FaixaMarca itens={[]} direita={entrada} />;
+  if (session && servidor) return <FaixaMarca itens={itensRestritos(servidor)} direita={<><BotaoLeitorQr /><UsuarioSaida /></>} />;
+  return <FaixaMarca itens={[]} direita={<><BotaoLeitorQr />{entrada}</>} />;
 }

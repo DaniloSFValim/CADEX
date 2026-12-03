@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, ErrorNote, Field, inputClass } from '../components/ui';
 import { SituacaoBadge, dataBR } from '../components/Situacao';
+import { LinkSei } from '../components/LinkSei';
 import {
   SITUACAO_LABEL, hojeISO, listarDocumentos, listarHistorico, listarTiposDocumento, resumoDocumentos,
   salvarInscricao, situacaoEfetiva, somaDias, tiposDaEmpresa,
@@ -61,6 +62,7 @@ export function Inscricao({
 
   return (
     <Card title="Inscrição no CADEX" action={<SituacaoBadge s={efetiva} />}>
+      <div className="mb-4 text-sm text-tinta-700">Processo <LinkSei numero={empresa.processo_numero} /></div>
       <dl className="mb-4 grid gap-3 text-sm sm:grid-cols-4">
         <div><dt className="text-xs text-tinta-500">Portaria</dt><dd>{empresa.portaria_numero ?? <span className="text-tinta-500">Ainda não publicada</span>}</dd></div>
         <div><dt className="text-xs text-tinta-500">Publicada em</dt><dd>{empresa.portaria_data ? dataBR(empresa.portaria_data) : <span className="text-tinta-500">Ainda não publicada</span>}</dd></div>

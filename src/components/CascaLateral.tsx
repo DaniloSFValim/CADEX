@@ -1,6 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { PublicIcon } from './PublicIcon';
+import { BotaoLeitorQr } from './qr/BotaoLeitorQr';
 
 type Icone = ComponentProps<typeof PublicIcon>['name'];
 /** Item do menu lateral: `para` vira link de rota; `ancora` vira link para uma seção da página. */
@@ -86,7 +87,8 @@ export function CascaLateral({ subtitulo, rotuloMenu, itens, usuario, papel, aco
           <button type="button" className="hidden rounded-md p-2 text-tinta-700 hover:bg-tinta-100 lg:inline-flex" aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} aria-pressed={recolhido} onClick={() => setRecolhido((v) => !v)}>
             <PublicIcon name="sidebar" />
           </button>
-          <span className="truncate text-sm font-medium text-tinta-700">{titulo}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-tinta-700">{titulo}</span>
+          <BotaoLeitorQr />
         </header>
         <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 lg:px-8">
           {children}

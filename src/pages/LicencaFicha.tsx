@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Badge, Button, ErrorNote, Spinner, Titulo } from '../components/ui';
 import { ExcluirLicenca } from '../components/ExclusaoLicenca';
 import { dataBR } from '../components/Situacao';
+import { LinkSei } from '../components/LinkSei';
 import { useAuth } from '../lib/auth';
 import { SETOR_LABEL, hojeISO, listarEmpresas, type Empresa } from '../lib/empresas';
 import {
@@ -122,7 +123,7 @@ export default function LicencaFicha() {
             <p className="text-xs font-semibold text-marca-700">FISCALIZAÇÃO DE SERVIÇOS CONCEDIDOS</p>
           </div>
           <h2 className="mt-4 text-xl font-bold text-tinta-900">Licença para execução de obras e serviços em vias públicas</h2>
-          <p className="mt-1 text-tinta-600">Número {licenca.numero ?? 'não informado'} · Processo SEI {licenca.processo_sei}</p>
+          <p className="mt-1 text-tinta-600">Número {licenca.numero ?? 'não informado'} · Processo SEI <LinkSei numero={licenca.processo_sei} /></p>
           {cancelada && <p className="mt-2 font-semibold text-baixa">Licença cancelada.</p>}
         </header>
 
