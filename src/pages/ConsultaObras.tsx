@@ -18,7 +18,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
           <section id="mapa-destaque" aria-label="Mapa em destaque" className="mt-5">
             <Suspense fallback={<div className="h-[55svh] min-h-80 rounded-lg border border-line bg-surface" aria-busy="true" />}><MapaDestaque /></Suspense>
           </section>
-          <a href="#obras-autorizadas" className="cadex-section-anchor">Obras e serviços em andamento <span aria-hidden="true">↓</span></a>
+          <a href="#obras-autorizadas" className="cadex-section-anchor">Ver lista de obras <span aria-hidden="true">↓</span></a>
         </section>
         <div id="obras-autorizadas"><ConsultaObrasConteudo embutido /></div>
       </main>
