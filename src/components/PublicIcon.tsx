@@ -1,5 +1,7 @@
 import type { SVGProps } from 'react';
 const paths = {
+  qr: 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M7 7h2v2H7zM15 7h2v2h-2zM7 15h2v2H7zM14 14h3v3h-3z',
+  switchCamera: 'M4 7h16v13H4zM8 7l2-4h4l2 4M9 12l-2 2 2 2M7 14h10M15 12l2 2-2 2',
   copy: 'M9 9h12v12H9zM5 15H3V3h12v2',
   print: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h.01',
   map: 'M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3M9 3v15M15 6v15',

@@ -19,3 +19,8 @@
 
 - Public company actions live in `components/empresa/AcoesFichaPublica`; print styles are scoped to `.cadex-company-sheet`. Why: share and print must not change permissions or other document layouts.
 - Work detail columns respond to their container width, not viewport breakpoints. Why: the desktop map sidebar remains narrow on wide screens.
+- QR decoding is lazy-loaded in `components/qr/`; `lib/leitorQr` only accepts known public paths on approved origins and camera sessions own their tracks. Why: scanning must not execute arbitrary URLs or leave the camera running.
+- PWA registration belongs only in `lib/pwa`, with preview/dev/iframe guards; generated Workbox caches static shell assets and NetworkFirst HTML only, never API data. Why: offline screens must not attest current regulatory status.
+- Process links use `LinkSei` and the official search portal, preserving the recorded number and requiring municipal/captcha input. Why: the official portal has no documented public deep-link contract.
+
+- Run PWA production regression separately with `playwright.pwa.config.ts` after building; keep ordinary e2e in development. Why: service-worker lifecycle cannot be tested against a dev server.

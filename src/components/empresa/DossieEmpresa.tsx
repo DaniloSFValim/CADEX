@@ -1,5 +1,6 @@
 import { dataBR } from './datas';
 import { Link } from 'react-router-dom';
+import { LinkSei } from '../LinkSei';
 import { useAuth } from '../../lib/auth';
 import { formatCnpj } from '../../lib/cnpj';
 import { TIPO_LABEL, descricaoEmpresa, urlLogo, hojeISO, nomeEmpresa, situacaoEfetiva, SITUACAO_LABEL, type Empresa, type SituacaoEfetiva } from '../../lib/empresas';
@@ -51,6 +52,7 @@ export function DossieEmpresa({ empresa }: { empresa: Empresa }) {
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-bold tracking-[-0.01em] text-white sm:text-3xl">{nomeEmpresa(empresa)}</h1>
             <p className="mt-1 text-sm text-marca-100/80">{descricaoEmpresa(empresa)}</p>
+            {empresa.processo_numero && <div className="mt-2 text-sm">Processo <LinkSei numero={empresa.processo_numero} /></div>}
             <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-sm font-semibold text-white">
               <span className="h-2 w-2 rounded-full" style={{ background: corSelo(s) }} aria-hidden />
               {SITUACAO_LABEL[s]}

@@ -10,6 +10,7 @@ import {
 } from '../lib/documentos';
 import { gerarPdfDocumento } from '../lib/documentosPdf';
 import { lerBrasao } from '../lib/brasao';
+import { LinkSei } from '../components/LinkSei';
 
 /** Documentos oficiais de uma empresa: emissão (só gestor) e lista com o PDF de cada um. */
 export default function Documentos() {
@@ -223,6 +224,7 @@ function LinhaEmitido({ documento }: { documento: DocumentoOficial }) {
         <span className="font-semibold text-tinta-900">{TITULO_DOCUMENTO[documento.tipo]}</span>{' '}
         <span className="tabular text-tinta-600">nº {numeroDocumento(documento.numero, documento.tipo, documento.emitido_em)}</span>
         <div className="text-xs text-tinta-500">Código {codigoLegivel(documento.codigo_verificacao)}</div>
+        {typeof documento.dados['processo'] === 'string' && <div className="mt-1">Processo <LinkSei numero={documento.dados['processo']} /></div>}
         <ErrorNote error={erro} />
       </div>
       <Button variant="secondary" className="px-3! py-1.5!" disabled={busy} onClick={() => void baixar()}>
