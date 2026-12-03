@@ -1,0 +1,18 @@
+# Vistoria assistida por IA
+
+Serve para **qualquer vistoria**: obra licenciada, obra sem licença, denúncia ou reclamação, fiscalização de rotina, pós-obra (garantia) ou outra. O fiscal da SECONSER (gestor, com verificação em duas etapas) abre **Vistorias** no menu (ou, para uma obra licenciada, a ficha da licença → **Vistoria assistida**), escolhe o tipo, informa o local, descreve o que viu e envia até 6 fotos (no celular, abre a câmera). A licença é opcional: quando vinculada, a IA compara com ela (serviços autorizados, trechos, período, situação); sem licença, avalia pelo tipo, local e boas práticas. A IA aponta inconsistências com a evidência (foto ou trecho da descrição) e ordena as ações por prioridade: imediata, alta, média, baixa.
+
+O relatório é **apoio à decisão**: não é ato oficial, não altera a licença e não é visto por empresas nem pelo público.
+
+## Peças
+- `supabase/migrations/20261150120000_vistoria_ia.sql`: tabela `vistorias_ia` (só gestor lê/cria; navegador não altera relatório) e bucket privado `vistorias`.
+- `supabase/functions/vistoria-ia`: confere o gestor com o token de quem chamou, envia descrição + fotos + dados da licença à OpenAI (Responses API, saída estruturada) e grava o relatório.
+- Telas `/vistorias` (qualquer tipo, sem licença; `pages/VistoriasPage`) e `/obras/:id/vistoria` (vinculada à licença; `pages/VistoriaIaPage`), com `components/vistoria/`. Fotos sem licença ficam em `vistorias/avulsas/`.
+- Testes: `supabase/tests/63_vistoria_ia.sql` e `src/lib/vistoriaIa.test.ts`.
+
+## Ativação
+1. Aplicar a migração.
+2. Segredos da função: `OPENAI_API_KEY` (chave da Prefeitura) e, opcional, `OPENAI_MODEL` (padrão `gpt-4.1-mini`, com visão). `ORIGENS_PERMITIDAS` igual à da `admin-contas`.
+3. `supabase functions deploy vistoria-ia`.
+
+Sem a chave, a vistoria é registrada e marcada como "não concluída" com o motivo. As fotos são enviadas ao provedor de IA; avaliar com a Prefeitura a adequação à LGPD (evitar rostos e placas de veículos).

@@ -26,3 +26,5 @@
 - Run PWA production regression separately with `playwright.pwa.config.ts` after building; keep ordinary e2e in development. Why: service-worker lifecycle cannot be tested against a dev server.
 
 - Regulatory e-mail alerts: the database computes recipients (`alertas_pendentes`, service key only) and `alertas_email_envios` dedupes; the `alertas-email` function only sends and logs, and simulates without provider secrets. Why: companies must only receive their own alerts and nothing is sent before the Prefeitura authorizes activation.
+
+- AI-assisted inspection (`vistorias_ia`): browser only creates the request (trigger forces processing state and photo paths in the licence folder, or `avulsas/` when there is no licence); licence is optional so any inspection type works, but then a location is required; the `vistoria-ia` function verifies gestor with the caller token, calls OpenAI (own Prefeitura key, since Lovable AI Gateway is unavailable outside Lovable) and writes the report with the service key. Why: reports must not be forged and are decision support, never official acts.
