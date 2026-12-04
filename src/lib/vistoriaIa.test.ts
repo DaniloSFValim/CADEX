@@ -22,8 +22,8 @@ describe('relatório de vistoria: entrada do fiscal', () => {
     expect(problemaEnvio(comLicenca('Vala aberta sem sinalização'), [])).toMatch(/pelo menos uma foto/);
     expect(problemaEnvio(comLicenca('Vala aberta sem sinalização'), [foto()])).toBeNull();
   });
-  it('limita a 6 fotos JPG/PNG/WebP de até 8 MB', () => {
-    expect(problemaEnvio(comLicenca('Vala aberta sem sinalização'), Array.from({ length: 7 }, () => foto()))).toMatch(/no máximo 6/);
+  it('aceita qualquer quantidade de fotos JPG/PNG/WebP de até 8 MB', () => {
+    expect(problemaEnvio(comLicenca('Vala aberta sem sinalização'), Array.from({ length: 13 }, () => foto()))).toBeNull();
     expect(problemaEnvio(comLicenca('Vala aberta sem sinalização'), [foto('image/gif')])).toMatch(/JPG, PNG ou WebP/);
     expect(problemaEnvio(comLicenca('Vala aberta sem sinalização'), [foto('image/png', 8 * 1024 * 1024 + 1)])).toMatch(/até 8 MB/);
   });

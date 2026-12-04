@@ -9,7 +9,6 @@ import { legendasDe, problemaLegendas, type ItemFoto } from './vistoriaFotos';
 // ---------------------------------------------------------------------
 
 export const BUCKET_VISTORIAS = 'vistorias';
-export const MAX_FOTOS = 6;
 export const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 export const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const DESCRICAO_MIN = 10;
@@ -69,7 +68,6 @@ export function problemaEnvio(dados: DadosVistoria, fotos: { type: string; size:
   if (d.length < DESCRICAO_MIN) return `Descreva a vistoria com pelo menos ${DESCRICAO_MIN} caracteres.`;
   if (d.length > DESCRICAO_MAX) return `A descrição passa de ${DESCRICAO_MAX} caracteres.`;
   if (fotos.length === 0) return 'Envie pelo menos uma foto da intervenção.';
-  if (fotos.length > MAX_FOTOS) return `Envie no máximo ${MAX_FOTOS} fotos.`;
   if (fotos.some((f) => !(TIPOS_FOTO as readonly string[]).includes(f.type))) return 'Use fotos JPG, PNG ou WebP.';
   if (fotos.some((f) => f.size > MAX_FOTO_BYTES)) return 'Cada foto deve ter até 8 MB.';
   return null;

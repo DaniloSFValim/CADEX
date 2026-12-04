@@ -1,29 +1,35 @@
 import { useRef, useState } from 'react';
 import { Button, inputClass } from '../ui';
 import { PublicIcon } from '../PublicIcon';
-import { MAX_FOTOS } from '../../lib/vistoriaIa';
+import { paginarFotos } from '../../lib/vistoriaPdf';
 import { LEGENDA_MAX, moverItem, prepararFoto, type ItemFoto } from '../../lib/vistoriaFotos';
 
 /**
  * Seleciona (câmera ou arquivos), reordena e legenda as fotos.
  * A ordem aqui é a ordem da grade do PDF; a legenda sai abaixo de cada foto.
  */
+/** Resumo de folhas: 6 fotos por folha paisagem; sobra de até 4 vai numa folha retrato. */
+function folhasTexto(n: number): string {
+  if (!n) return 'sem folhas';
+  const f = paginarFotos(n);
+  const p = f.filter((x) => x.orientacao === 'paisagem').length, r = f.length - p;
+  return [p && `${p} paisagem`, r && `${r} retrato`].filter(Boolean).join(' + ') + (f.length > 1 ? ' folhas' : ' folha');
+}
+
 export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFoto[]; onChange: (i: ItemFoto[]) => void; disabled: boolean }) {
   const camera = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
   const [preparando, setPreparando] = useState(false);
   const [erro, setErro] = useState('');
-  const restantes = MAX_FOTOS - itens.length;
 
   async function adicionar(lista: FileList | null, input: HTMLInputElement | null) {
     const arquivos = Array.from(lista ?? []);
     if (input) input.value = '';
     if (!arquivos.length) return;
     setErro('');
-    if (arquivos.length > restantes) setErro(`Limite de ${MAX_FOTOS} fotos: ${arquivos.length - Math.max(restantes, 0)} foto(s) não foram adicionadas.`);
     setPreparando(true);
     const novos: ItemFoto[] = [];
-    for (const f of arquivos.slice(0, Math.max(restantes, 0))) {
+    for (const f of arquivos) {
       try {
         const arquivo = await prepararFoto(f);
         novos.push({ id: crypto.randomUUID(), arquivo, legenda: '', previa: URL.createObjectURL(arquivo) });
@@ -43,9 +49,9 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={() => camera.current?.click()} disabled={ocupado || restantes <= 0}><PublicIcon name="switchCamera" />Tirar foto</Button>
-        <Button variant="secondary" onClick={() => galeria.current?.click()} disabled={ocupado || restantes <= 0}><PublicIcon name="file" />Escolher da galeria</Button>
-        <span className="text-xs text-tinta-500">{preparando ? 'Preparando fotos…' : `${itens.length}/${MAX_FOTOS} fotos`}</span>
+        <Button variant="secondary" onClick={() => camera.current?.click()} disabled={ocupado}><PublicIcon name="switchCamera" />Tirar foto</Button>
+        <Button variant="secondary" onClick={() => galeria.current?.click()} disabled={ocupado}><PublicIcon name="file" />Escolher da galeria</Button>
+        <span className="text-xs text-tinta-500">{preparando ? 'Preparando fotos…' : `${itens.length} foto(s) · ${folhasTexto(itens.length)}`}</span>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label="Tirar foto com a câmera"
                onChange={(e) => void adicionar(e.currentTarget.files, e.currentTarget)} />
         <input ref={galeria} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Fotos da vistoria"

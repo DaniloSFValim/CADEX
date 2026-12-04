@@ -93,7 +93,7 @@ export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licenc
         {erro && <Aviso tom="erro" role="alert">{erro}</Aviso>}
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => void enviar()} disabled={enviando}>{enviando ? 'Salvando…' : vistoria ? 'Salvar alterações' : 'Registrar relatório'}</Button>
-          <span className="text-xs text-tinta-500">Até 4 fotos: folha em retrato. 5 ou 6 fotos: folha em paisagem.</span>
+          <span className="text-xs text-tinta-500">Sem limite de fotos: 6 por folha em paisagem; a sobra de até 4 fica numa folha em retrato.</span>
         </div>
       </div>
     </Card>
