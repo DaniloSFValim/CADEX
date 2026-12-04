@@ -44,6 +44,11 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await page.getByLabel('Fotos da vistoria').setInputFiles([
     { name: 'geral.png', mimeType: 'image/png', buffer: png }, { name: 'detalhe.png', mimeType: 'image/png', buffer: png },
   ]);
+  await expect(page.getByText(/Com 2 fotos não é possível montar folhas completas/)).toBeVisible();
+  await page.getByLabel('Fotos da vistoria').setInputFiles([
+    { name: 'c.png', mimeType: 'image/png', buffer: png }, { name: 'd.png', mimeType: 'image/png', buffer: png },
+  ]);
+  await expect(page.getByText('4 foto(s) · 1 retrato (1 folha)')).toBeVisible();
   await page.getByRole('textbox', { name: 'Legenda da foto 1' }).fill('Vista geral');
   await page.getByRole('textbox', { name: 'Legenda da foto 2' }).fill('Detalhe da vala');
   await page.getByRole('button', { name: 'Mover foto 2 para cima' }).click();
@@ -51,9 +56,9 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await expect(page.getByRole('button', { name: 'Gerar rascunho do despacho' })).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Parecer do fiscal' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Registrar relatório', exact: true }).click();
-  await expect(page.getByText('Vala aberta sem proteção na calçada.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Editar vistoria', exact: true })).toBeVisible();
   expect(vistorias[0]?.latitude).toBe(-22.898);
-  expect(vistorias[0]?.legendas).toEqual(['Detalhe da vala', 'Vista geral']);
+  expect(vistorias[0]?.legendas).toEqual(['Detalhe da vala', 'Vista geral', '', '']);
   await expect(page.getByText('1. Detalhe da vala', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Editar vistoria', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Editar vistoria', exact: true });
@@ -62,17 +67,24 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await dialog.getByRole('textbox', { name: /Fatos verificados/ }).fill('Vala aberta sem tapume nem sinalização.');
   await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page.getByText('Vala aberta sem tapume nem sinalização.', { exact: true })).toBeVisible();
-  expect(vistorias[0]?.legendas).toEqual(['Detalhe da vala', 'Vista geral da calçada']);
+  expect(vistorias[0]?.legendas).toEqual(['Detalhe da vala', 'Vista geral da calçada', '', '']);
   await expect(page.getByRole('button', { name: 'Reexecutar IA' })).toHaveCount(0);
   await page.screenshot({ path: '/tmp/browser/cadex-desktop.png' });
   await page.setViewportSize({ width: 459, height: 1067 });
   await page.screenshot({ path: '/tmp/browser/cadex-mobile.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Visualizar PDF' }).click();
+  const previa = page.getByRole('dialog', { name: 'Pré-visualização do relatório' });
+  await expect(previa.getByText('1 retrato (1 folha)')).toBeVisible();
+  await expect(previa.getByTestId('hash-previa')).toHaveText(/^([0-9A-F]{4} ){15}[0-9A-F]{4}$/);
+  await expect(previa.getByTitle('Relatório em PDF')).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar PDF' }).click();
+  await previa.getByRole('button', { name: 'Baixar PDF' }).click();
   const arquivo = await download;
   expect(arquivo.suggestedFilename()).toBe('RVC-128-040_123_2026.pdf');
   await arquivo.saveAs('/tmp/cadex-align/qa/fluxo-rvc.pdf');
+  await previa.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(previa).toHaveCount(0);
   await page.getByRole('button', { name: 'Excluir relatório' }).click();
   await page.getByRole('dialog', { name: 'Excluir relatório' }).getByRole('button', { name: 'Excluir definitivamente' }).click();
   await expect(page.getByText('Vala aberta sem tapume nem sinalização.', { exact: true })).toHaveCount(0);

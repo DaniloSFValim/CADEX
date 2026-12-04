@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { textoLegenda, dataExtenso, diaSemana, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos, recorteCobrir } from './vistoriaPdf';
+import { textoLegenda, dataExtenso, diaSemana, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos, recorteCobrir, validarDistribuicaoFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
 const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null };
@@ -8,16 +8,24 @@ describe('Relatório fotográfico (RVC)', () => {
   it('gera PDF sem fotos', async () => {
     expect((await (await gerarVistoriaPdf(v)).text()).startsWith('%PDF-')).toBe(true);
   });
-  it('até 4 fotos: uma folha em retrato', () => {
-    expect(paginarFotos(1)).toEqual([{ orientacao: 'retrato', inicio: 0, fotos: 1 }]);
-    expect(paginarFotos(4)).toEqual([{ orientacao: 'retrato', inicio: 0, fotos: 4 }]);
+  const forma = (n: number) => paginarFotos(n)?.map((f) => [f.orientacao, f.fotos]) ?? null;
+  it('cada folha tem exatamente 4 (retrato) ou 6 (paisagem) fotos', () => {
+    expect(forma(4)).toEqual([['retrato', 4]]);
+    expect(forma(6)).toEqual([['paisagem', 6]]);
+    expect(forma(8)).toEqual([['retrato', 4], ['retrato', 4]]);
+    expect(forma(10)).toEqual([['paisagem', 6], ['retrato', 4]]);
+    expect(forma(14)).toEqual([['paisagem', 6], ['retrato', 4], ['retrato', 4]]);
+    expect(paginarFotos(10)![1].inicio).toBe(6);
   });
-  it('5 ou 6 fotos: uma folha em paisagem', () => {
-    expect(paginarFotos(5)).toEqual([{ orientacao: 'paisagem', inicio: 0, fotos: 5 }]);
-    expect(paginarFotos(6)).toEqual([{ orientacao: 'paisagem', inicio: 0, fotos: 6 }]);
+  it('bloqueia totais que não fecham folhas completas', () => {
+    for (const n of [1, 2, 3, 5, 7, 9]) {
+      expect(paginarFotos(n)).toBeNull();
+      expect(validarDistribuicaoFotos(n)).toMatch(/não é possível/);
+    }
+    expect(validarDistribuicaoFotos(10)).toBeNull();
   });
-  it('mais fotos: folhas de 6 em paisagem e sobra de até 4 em retrato', () => {
-    expect(paginarFotos(10).map((f) => [f.orientacao, f.fotos])).toEqual([['paisagem', 6], ['retrato', 4]]);
+  it('não gera PDF com distribuição inválida', async () => {
+    await expect(gerarVistoriaPdf({ ...v, fotos: Array(5).fill('x') }, Array(5).fill(px))).rejects.toThrow(/folhas completas/);
   });
   it('PDF de 6 fotos sai em paisagem, sem página de despacho', async () => {
     const texto = await (await gerarVistoriaPdf({ ...v, fotos: Array(6).fill('x') }, Array(6).fill(px))).text();

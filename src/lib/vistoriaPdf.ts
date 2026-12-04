@@ -37,20 +37,38 @@ export function dataExtenso(iso: string): string {
 }
 
 /**
- * Distribui as fotos em folhas de 6 (paisagem) e, no fim, uma folha de 4 (retrato)
- * quando sobram até 4. Ex.: 4 → [retrato 4]; 5 → [paisagem 5]; 10 → [paisagem 6, retrato 4].
+ * Distribui as fotos em folhas de exatamente 6 (paisagem, 3×2) ou 4 (retrato, 2×2),
+ * usando o máximo de folhas de 6. Ex.: 4 → [R4]; 6 → [P6]; 8 → [R4, R4]; 10 → [P6, R4]; 14 → [P6, R4, R4].
+ * Devolve null quando o total não fecha em folhas completas (2 ou número ímpar).
+ * Sem fotos: uma folha retrato só com a identificação.
  */
-export function paginarFotos(total: number): FolhaFotos[] {
-  const folhas: FolhaFotos[] = [];
-  let i = 0;
-  while (total - i > 0) {
-    const resto = total - i;
-    const orientacao: Orientacao = resto <= 4 ? 'retrato' : 'paisagem';
-    const n = Math.min(resto, orientacao === 'retrato' ? 4 : 6);
-    folhas.push({ orientacao, inicio: i, fotos: n });
-    i += n;
+export function paginarFotos(total: number): FolhaFotos[] | null {
+  if (total === 0) return [{ orientacao: 'retrato', inicio: 0, fotos: 0 }];
+  for (let seis = Math.floor(total / 6); seis >= 0; seis--) {
+    const resto = total - seis * 6;
+    if (resto % 4 !== 0) continue;
+    const folhas: FolhaFotos[] = [];
+    for (let k = 0; k < seis; k++) folhas.push({ orientacao: 'paisagem', inicio: k * 6, fotos: 6 });
+    for (let k = 0; k < resto / 4; k++) folhas.push({ orientacao: 'retrato', inicio: seis * 6 + k * 4, fotos: 4 });
+    return folhas;
   }
-  return folhas.length ? folhas : [{ orientacao: 'retrato', inicio: 0, fotos: 0 }];
+  return null;
+}
+
+/** Mensagem de bloqueio quando o total de fotos não fecha folhas de 4 ou 6; null se estiver válido. */
+export function validarDistribuicaoFotos(total: number): string | null {
+  if (total === 0 || paginarFotos(total)) return null;
+  const acima = total < 4 ? 4 : total + 1;
+  const abaixo = total > 4 ? total - 1 : null;
+  const add = `inclua mais ${acima - total} foto${acima - total > 1 ? 's' : ''}`;
+  const sug = abaixo ? `${add} ou remova 1` : add;
+  return `Com ${total} foto${total > 1 ? 's' : ''} não é possível montar folhas completas de 4 (retrato) ou 6 (paisagem): ${sug}.`;
+}
+
+/** "1 paisagem + 1 retrato (2 folhas)". */
+export function resumoFolhas(folhas: FolhaFotos[]): string {
+  const p = folhas.filter((x) => x.orientacao === 'paisagem').length, r = folhas.length - p;
+  return [p && `${p} paisagem`, r && `${r} retrato`].filter(Boolean).join(' + ') + ` (${folhas.length} folha${folhas.length > 1 ? 's' : ''})`;
 }
 
 /** Recorte centralizado da imagem (sw×sh) para a proporção da célula (cw×ch): preenche sem distorcer. */
@@ -218,6 +236,7 @@ function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: 
 export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const folhas = paginarFotos(fotos.length);
+  if (!folhas) throw new Error(validarDistribuicaoFotos(fotos.length) ?? 'Distribuição de fotos inválida.');
   const formato = (o: Orientacao) => (o === 'paisagem' ? 'landscape' : 'portrait');
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: formato(folhas[0].orientacao) });
   const legendas = v.legendas ?? [];
@@ -246,7 +265,12 @@ export function nomeArquivoRvc(v: VistoriaIa): string {
   return `RVC-${v.numero ?? v.id.slice(0, 8)}${proc ? `-${proc}` : ''}.pdf`;
 }
 
-export async function baixarVistoriaPdf(v: VistoriaIa): Promise<void> {
+export interface PdfPreparado { blob: Blob; hash: string; folhas: FolhaFotos[]; nome: string }
+
+/** Gera o PDF uma única vez: o mesmo arquivo serve para a pré-visualização e para o download. */
+export async function prepararVistoriaPdf(v: VistoriaIa): Promise<PdfPreparado> {
+  const folhas = paginarFotos(v.fotos.length);
+  if (!folhas) throw new Error(validarDistribuicaoFotos(v.fotos.length) ?? 'Distribuição de fotos inválida.');
   const fotos: string[] = [];
   for (const caminho of v.fotos) {
     const { data, error } = await supabase.storage.from('vistorias').download(caminho);
@@ -254,7 +278,11 @@ export async function baixarVistoriaPdf(v: VistoriaIa): Promise<void> {
     fotos.push(await lerComoDataUrl(data));
   }
   const blob = await gerarVistoriaPdf(v, fotos, await lerBrasao());
+  return { blob, hash: await hashRelatorio(v), folhas, nome: nomeArquivoRvc(v) };
+}
+
+export function baixarBlob(blob: Blob, nome: string): void {
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
-  a.href = url; a.download = nomeArquivoRvc(v); a.click();
+  a.href = url; a.download = nome; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
