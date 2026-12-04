@@ -7,8 +7,7 @@ import {
 import type { ItemFoto } from '../../lib/vistoriaFotos';
 import { CamposComplementares } from './CamposComplementares';
 import { GerenciadorFotos } from './GerenciadorFotos';
-import { RascunhoDespacho } from './RascunhoDespacho';
-import { CAMPOS_VAZIOS, GRAVIDADES_FISCAL, camposEditaveis, type CamposVistoria } from '../../lib/vistoriaCampos';
+import { CAMPOS_VAZIOS, camposEditaveis, type CamposVistoria } from '../../lib/vistoriaCampos';
 
 const TIPOS = Object.entries(TIPO_VISTORIA_LABEL) as [TipoVistoria, string][];
 
@@ -16,7 +15,7 @@ const itensSalvos = (v?: VistoriaIa): ItemFoto[] =>
   (v?.fotos ?? []).map((caminho, i) => ({ id: caminho, caminho, legenda: v?.legendas?.[i] ?? '', previa: null }));
 
 /**
- * Tipo, local, descrição e fotos (ordenadas e legendadas) da vistoria; ao enviar, a análise por IA começa.
+ * Tipo, local, descrição e fotos (ordenadas e legendadas) da vistoria, que formam o relatório fotográfico.
  * Com `licencaId`, a vistoria fica vinculada à licença; sem ele, serve para qualquer vistoria.
  */
 export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licencaId?: string | null; onEnviada: () => void; vistoria?: VistoriaIa }) {
@@ -62,7 +61,7 @@ export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licenc
   };
 
   return (
-    <Card title={vistoria ? 'Editar vistoria' : 'Relatório de vistoria de campo (RVC)'}>
+    <Card title={vistoria ? 'Editar vistoria' : 'Relatório fotográfico de vistoria (RVC)'}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo de vistoria" required>
@@ -90,21 +89,11 @@ export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licenc
           <GerenciadorFotos itens={itens} onChange={setItens} disabled={enviando} />
         </section>
           </>}
-          antesDoDespacho={
-            <RascunhoDespacho
-              disabled={enviando} despachoAtual={campos.parecer_fiscal}
-              onRascunho={(t) => setCampos((c) => ({ ...c, parecer_fiscal: t }))}
-              contexto={{
-                tipo: TIPO_VISTORIA_LABEL[tipo], local, demanda: campos.demanda, processo: campos.processo_sei, empresa: campos.empresa_nome,
-                gravidade: GRAVIDADES_FISCAL[campos.gravidade], descricao, legendas: itens.map((i) => i.legenda.trim()),
-              }}
-            />
-          }
         />
         {erro && <Aviso tom="erro" role="alert">{erro}</Aviso>}
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => void enviar()} disabled={enviando}>{enviando ? 'Salvando…' : vistoria ? 'Salvar alterações' : 'Enviar e analisar'}</Button>
-          <span className="text-xs text-tinta-500">A análise pode levar até um minuto.</span>
+          <Button onClick={() => void enviar()} disabled={enviando}>{enviando ? 'Salvando…' : vistoria ? 'Salvar alterações' : 'Registrar relatório'}</Button>
+          <span className="text-xs text-tinta-500">Até 4 fotos: folha em retrato. 5 ou 6 fotos: folha em paisagem.</span>
         </div>
       </div>
     </Card>

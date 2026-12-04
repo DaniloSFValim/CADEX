@@ -1,31 +1,27 @@
 import type { jsPDF } from 'jspdf';
 import type { VistoriaIa } from './vistoriaIa';
-import { CONFORMIDADE_LABEL, ordenarPrioridades, ordenarInconsistencias } from './vistoriaIa';
-import { COR_TINTA, COR_CINZA, COR_FIO, Folha, cabecalhoOficial, rodape as rodapeOficial } from './pdfFolha';
+import { COR_CINZA, COR_FIO, COR_MARCA, COR_TINTA } from './pdfFolha';
 import { lerBrasao } from './brasao';
 import { supabase } from './supabase';
 
 // ---------------------------------------------------------------------
-// Relatório de Vistoria de Campo (RVC) no modelo Word da SECONSER:
-// pág. 1 = logo, quadro de identificação e grade de fotos 2×3;
-// depois DESPACHO com assinatura; a análise da IA vai como anexo.
+// Relatório fotográfico de vistoria de campo (RVC).
+// Cada folha leva 4 fotos (retrato, grade 2×2) ou 6 fotos (paisagem, grade 3×2),
+// escolhido automaticamente. Sem página de despacho. O rodapé de cada folha traz
+// o hash de autenticação (SHA-256 do conteúdo), como nos demais documentos.
 // As fotos são recortadas para preencher a célula (nunca no tamanho original).
 // ---------------------------------------------------------------------
 
-const M = 15;
-const W = 210;
-const UTIL = W - 2 * M;
-const LIMITE = 272; // fim do corpo, acima do rodapé
-const FOTOS_POR_PAGINA = 6;
-const PRETO = COR_TINTA;
-const FIO = COR_FIO;
-const FUNDO: [number, number, number] = [238, 238, 238];
+const M = 12;
 const FUSO = 'America/Sao_Paulo';
-export const RODAPE_SECONSER = [
-  'Avenida Visconde do Rio Branco, 11 – Ponta D’Areia – Niterói – RJ – CEP: 24020-000.',
-  'E-mail: seconser@seconser.niteroi.rj.gov.br – Tel.: (21) 4040-1650',
-  'http://seconser.niteroi.rj.gov.br',
-];
+const FUNDO: [number, number, number] = [238, 238, 238];
+
+export type Orientacao = 'retrato' | 'paisagem';
+export interface FolhaFotos { orientacao: Orientacao; inicio: number; fotos: number }
+export const FOTOS_FOLHA: Record<Orientacao, { colunas: number; linhas: number }> = {
+  retrato: { colunas: 2, linhas: 2 },
+  paisagem: { colunas: 3, linhas: 2 },
+};
 
 export function dataCurta(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO });
@@ -39,12 +35,24 @@ export function diaSemana(iso: string): string {
 export function dataExtenso(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO, day: 'numeric', month: 'long', year: 'numeric' });
 }
-/** Fotos em grupos de seis (uma folha cada). */
-export function paginarFotos<T>(fotos: T[]): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < fotos.length; i += FOTOS_POR_PAGINA) out.push(fotos.slice(i, i + FOTOS_POR_PAGINA));
-  return out;
+
+/**
+ * Distribui as fotos em folhas de 6 (paisagem) e, no fim, uma folha de 4 (retrato)
+ * quando sobram até 4. Ex.: 4 → [retrato 4]; 5 → [paisagem 5]; 10 → [paisagem 6, retrato 4].
+ */
+export function paginarFotos(total: number): FolhaFotos[] {
+  const folhas: FolhaFotos[] = [];
+  let i = 0;
+  while (total - i > 0) {
+    const resto = total - i;
+    const orientacao: Orientacao = resto <= 4 ? 'retrato' : 'paisagem';
+    const n = Math.min(resto, orientacao === 'retrato' ? 4 : 6);
+    folhas.push({ orientacao, inicio: i, fotos: n });
+    i += n;
+  }
+  return folhas.length ? folhas : [{ orientacao: 'retrato', inicio: 0, fotos: 0 }];
 }
+
 /** Recorte centralizado da imagem (sw×sh) para a proporção da célula (cw×ch): preenche sem distorcer. */
 export function recorteCobrir(sw: number, sh: number, cw: number, ch: number): { x: number; y: number; w: number; h: number } {
   const alvo = cw / ch;
@@ -53,7 +61,35 @@ export function recorteCobrir(sw: number, sh: number, cw: number, ch: number): {
   return { x: 0, y: (sh - h) / 2, w: sw, h };
 }
 
-/** Recorta a foto no navegador para a proporção da célula. Sem canvas (testes), devolve a original. */
+/** Legenda numerada da foto ("Foto 3 – Vista geral"). */
+export function textoLegenda(n: number, legenda: string | undefined): string {
+  const l = (legenda ?? '').trim();
+  return l ? `Foto ${n} – ${l}` : `Foto ${n}`;
+}
+
+const ou = (t: string | null | undefined) => (t && String(t).trim() ? String(t).trim() : '-');
+
+/** Conteúdo autenticado: identificação, fatos, fotos (caminhos) e legendas, em ordem fixa. */
+export function conteudoAutenticado(v: VistoriaIa): string {
+  return JSON.stringify([
+    v.id, v.numero, v.criado_em, v.tipo, v.licenca_id, v.local, v.descricao, v.processo_sei, v.demanda, v.demandante,
+    v.empresa_nome, v.resp_nome, v.resp_cargo, v.resp_matricula, v.prazo_decorrido, v.prazo_a_vencer,
+    v.latitude, v.longitude, v.fotos, v.legendas,
+  ]);
+}
+
+/** SHA-256 hexadecimal do conteúdo do relatório. */
+export async function hashRelatorio(v: VistoriaIa): Promise<string> {
+  const bytes = new TextEncoder().encode(conteudoAutenticado(v));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** "A1B2 C3D4 …" para leitura humana. */
+export function hashLegivel(hex: string): string {
+  return hex.toUpperCase().match(/.{1,4}/g)?.join(' ') ?? hex;
+}
+
 async function encaixarFoto(src: string, cw: number, ch: number): Promise<string> {
   if (typeof document === 'undefined' || typeof Image === 'undefined') return src;
   const img = await new Promise<HTMLImageElement | null>((resolve) => {
@@ -75,145 +111,127 @@ function formatoImagem(src: string): string {
   return m ? (m[1].toLowerCase().startsWith('jp') ? 'JPEG' : m[1].toUpperCase()) : 'JPEG';
 }
 
-function cabecalho(pdf: jsPDF, logo?: string): number {
-  const folha = new Folha(pdf, 0.8);
-  cabecalhoOficial(folha, logo);
-  return folha.y;
+const larg = (pdf: jsPDF) => pdf.internal.pageSize.getWidth();
+const alt = (pdf: jsPDF) => pdf.internal.pageSize.getHeight();
+
+/** Cabeçalho oficial (brasão e órgão), compacto, centralizado na largura da folha. */
+function cabecalho(pdf: jsPDF, logo: string | undefined, compacto: boolean): number {
+  const W = larg(pdf);
+  let y = M - 2;
+  const h = compacto ? 13 : 17;
+  if (logo) {
+    const { width, height } = pdf.getImageProperties(logo);
+    pdf.addImage(logo, 'PNG', (W - h * (width / height)) / 2, y, h * (width / height), h);
+  }
+  y += h + 1.5;
+  const orgao: [string, number, [number, number, number], 'normal' | 'bold'][] = [
+    ['PREFEITURA MUNICIPAL DE NITERÓI', 8.5, COR_TINTA, 'bold'],
+    ['SECRETARIA DE CONSERVAÇÃO E SERVIÇOS PÚBLICOS', 6.8, COR_CINZA, 'normal'],
+    ['FISCALIZAÇÃO DE SERVIÇOS CONCEDIDOS', 6.8, COR_MARCA, 'bold'],
+  ];
+  for (const [t, tam, cor, estilo] of orgao) {
+    pdf.setFont('helvetica', estilo).setFontSize(tam).setTextColor(...cor);
+    pdf.text(t, W / 2, y + 2.8, { align: 'center' });
+    y += 3.5;
+  }
+  return y + 2;
 }
 
-function rodape(pdf: jsPDF, v: VistoriaIa, pagina: number, total: number) {
-  pdf.setDrawColor(...COR_FIO).setLineWidth(0.3).line(M, 278, W - M, 278);
-  rodapeOficial(pdf, [...RODAPE_SECONSER, `RVC nº ${v.numero ?? '-'} · ${dataCurta(v.criado_em)} · Página ${pagina} de ${total}`]);
+/** Faixa de título azul. */
+function faixa(pdf: jsPDF, texto: string, y: number): number {
+  const W = larg(pdf);
+  pdf.setFillColor(...COR_MARCA).rect(M, y, W - 2 * M, 6.5, 'F');
+  pdf.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(255, 255, 255);
+  pdf.text(texto, W / 2, y + 4.5, { align: 'center' });
+  pdf.setTextColor(...COR_TINTA);
+  return y + 6.5;
 }
 
-/** Texto numa célula: reduz a fonte até caber numa linha. */
-function celula(pdf: jsPDF, x: number, y: number, w: number, h: number, texto: string, o: { negrito?: boolean; tam?: number; alinhar?: 'left' | 'center'; fundo?: boolean } = {}) {
-  if (o.fundo) { pdf.setFillColor(...FUNDO); pdf.rect(x, y, w, h, 'F'); }
-  pdf.setDrawColor(...FIO).setLineWidth(0.25).rect(x, y, w, h);
-  if (!texto) return;
-  pdf.setFont('helvetica', o.negrito ? 'bold' : 'normal').setTextColor(...PRETO);
-  let tam = o.tam ?? 9.5;
-  pdf.setFontSize(tam);
-  while (tam > 5.5 && pdf.getTextWidth(texto) > w - 3) { tam -= 0.25; pdf.setFontSize(tam); }
-  const ty = y + h / 2 + tam * 0.35 * 0.3528 * 1.0;
-  if (o.alinhar === 'center') pdf.text(texto, x + w / 2, ty, { align: 'center' });
-  else pdf.text(texto, x + 1.8, ty);
+/** Linha de células "rótulo / valor" ocupando a largura útil. */
+function linhaCampos(pdf: jsPDF, itens: [string, string][], y: number): number {
+  const W = larg(pdf) - 2 * M; const w = W / itens.length; const h = 9;
+  itens.forEach(([rotulo, valor], i) => {
+    const x = M + i * w;
+    pdf.setDrawColor(...COR_FIO).setLineWidth(0.25).rect(x, y, w, h);
+    pdf.setFont('helvetica', 'bold').setFontSize(5.8).setTextColor(...COR_CINZA);
+    pdf.text(rotulo.toUpperCase(), x + 1.5, y + 3);
+    pdf.setFont('helvetica', 'normal').setTextColor(...COR_TINTA);
+    let tam = 8.5; pdf.setFontSize(tam);
+    while (tam > 6 && pdf.getTextWidth(valor) > w - 3) { tam -= 0.25; pdf.setFontSize(tam); }
+    const [l] = pdf.splitTextToSize(valor, w - 3) as string[];
+    pdf.text(l ?? '', x + 1.5, y + 7.2);
+  });
+  return y + h;
 }
 
-const ou = (t: string | null | undefined) => (t && t.trim() ? t.trim() : '-');
-
-/** Quadro de identificação; devolve o y abaixo dele. */
-function quadro(pdf: jsPDF, v: VistoriaIa, totalFotos: number, y0: number): number {
-  const folha = new Folha(pdf, 0.85);
-  folha.y = y0;
-  folha.faixa('RELATÓRIO DE VISTORIA DE CAMPO (RVC)');
-  folha.secao('Subsecretaria de Serviços Concedidos');
-  folha.tabela([
-    ['Relatório nº', v.numero !== null ? String(v.numero) : '-'],
-    ['Data do relatório', dataCurta(v.criado_em)],
-    ['Dia da semana', diaSemana(v.criado_em)],
-    ['Processo', ou(v.processo_sei)],
-  ], 4);
-  folha.tabela([['Demanda', ou(v.demanda)], ['Local', ou(v.local)]]);
-  folha.tabela([['Demandante', ou(v.demandante)], ['Responsável técnico', ou(v.resp_nome)]]);
-  folha.tabela([
-    ['Prazo decorrido', ou(v.prazo_decorrido)], ['Prazo a vencer', ou(v.prazo_a_vencer)],
-    ['Coordenadas', v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '-'],
-    ['Empresa envolvida', ou(v.empresa_nome)],
-  ], 4);
-  folha.secao(`Registros fotográficos (${String(totalFotos).padStart(2, '0')})`);
-  return folha.y;
+function quadro(pdf: jsPDF, v: VistoriaIa, totalFotos: number, y0: number, orientacao: Orientacao): number {
+  let y = faixa(pdf, 'RELATÓRIO FOTOGRÁFICO DE VISTORIA DE CAMPO (RVC)', y0);
+  const coords = v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '-';
+  const campos: [string, string][] = [
+    ['Relatório nº', v.numero !== null ? String(v.numero) : '-'], ['Data', dataCurta(v.criado_em)],
+    ['Dia da semana', diaSemana(v.criado_em)], ['Processo', ou(v.processo_sei)],
+    ['Demanda', ou(v.demanda)], ['Local', ou(v.local)], ['Demandante', ou(v.demandante)], ['Empresa envolvida', ou(v.empresa_nome)],
+    ['Responsável técnico', ou(v.resp_nome)], ['Prazo decorrido', ou(v.prazo_decorrido)], ['Prazo a vencer', ou(v.prazo_a_vencer)], ['Coordenadas', coords],
+  ];
+  const porLinha = orientacao === 'paisagem' ? 6 : 4;
+  for (let i = 0; i < campos.length; i += porLinha) y = linhaCampos(pdf, campos.slice(i, i + porLinha), y);
+  const W = larg(pdf);
+  pdf.setFillColor(...FUNDO).rect(M, y, W - 2 * M, 6, 'F');
+  pdf.setDrawColor(...COR_FIO).rect(M, y, W - 2 * M, 6);
+  pdf.setFont('helvetica', 'bold').setFontSize(8).setTextColor(...COR_TINTA);
+  pdf.text(`Registros fotográficos (${String(totalFotos).padStart(2, '0')})`, W / 2, y + 4.1, { align: 'center' });
+  return y + 6;
 }
 
-/** Grade 2×3: cada foto preenche sua célula, com margem interna. */
-/** Legenda numerada da foto ("Foto 3 – Vista geral"), cortada para caber em uma linha da célula. */
-export function textoLegenda(n: number, legenda: string | undefined): string {
-  const l = (legenda ?? '').trim();
-  return l ? `Foto ${n} – ${l}` : `Foto ${n}`;
-}
+const RODAPE_H = 13;
 
-/** Grade 2×3: cada foto preenche sua célula, com margem interna e legenda abaixo. */
-async function gradeFotos(pdf: jsPDF, fotos: string[], legendas: string[], primeira: number, y0: number) {
-  const linhas = 3; const cw = UTIL / 2; const ch = (LIMITE - y0) / linhas; const pad = 4; const hLeg = 6;
-  for (let i = 0; i < linhas * 2; i++) {
-    const x = M + (i % 2) * cw; const y = y0 + Math.floor(i / 2) * ch;
-    pdf.setDrawColor(...PRETO).setLineWidth(0.25).rect(x, y, cw, ch);
-    const foto = fotos[i];
+async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], legendas: string[], y0: number) {
+  const { colunas, linhas } = FOTOS_FOLHA[folha.orientacao];
+  const W = larg(pdf) - 2 * M; const H = alt(pdf) - RODAPE_H - 2 - y0;
+  const cw = W / colunas; const ch = H / linhas; const pad = 2.5; const hLeg = 5;
+  for (let i = 0; i < colunas * linhas; i++) {
+    const x = M + (i % colunas) * cw; const y = y0 + Math.floor(i / colunas) * ch;
+    pdf.setDrawColor(...COR_TINTA).setLineWidth(0.25).rect(x, y, cw, ch);
+    const foto = i < folha.fotos ? fotos[folha.inicio + i] : undefined;
     if (!foto) continue;
     const iw = cw - 2 * pad; const ih = ch - 2 * pad - hLeg;
     const recortada = await encaixarFoto(foto, iw, ih);
     pdf.addImage(recortada, formatoImagem(recortada), x + pad, y + pad, iw, ih);
-    pdf.setDrawColor(...COR_CINZA).setLineWidth(0.2).rect(x + pad, y + pad, iw, ih);
-    pdf.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...PRETO);
-    const [linha] = pdf.splitTextToSize(textoLegenda(primeira + i + 1, legendas[i]), iw) as string[];
-    pdf.text(linha ?? '', x + cw / 2, y + pad + ih + 4.2, { align: 'center' });
+    pdf.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR_TINTA);
+    const [linha] = pdf.splitTextToSize(textoLegenda(folha.inicio + i + 1, legendas[folha.inicio + i]), iw) as string[];
+    pdf.text(linha ?? '', x + cw / 2, y + pad + ih + 3.6, { align: 'center' });
   }
 }
 
-function despacho(pdf: jsPDF, v: VistoriaIa, logo?: string) {
-  pdf.addPage(); const inicio = cabecalho(pdf, logo);
-  pdf.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...PRETO);
-  const titulo = 'DESPACHO'; const tw = pdf.getTextWidth(titulo);
-  pdf.text(titulo, W / 2, inicio + 7, { align: 'center' });
-  pdf.setLineWidth(0.4).line(W / 2 - tw / 2, inicio + 8.2, W / 2 + tw / 2, inicio + 8.2);
-  pdf.setFont('helvetica', 'normal').setFontSize(11.5);
-  let y = inicio + 18;
-  const passo = 6;
-  const corpo = ou(v.parecer_fiscal) === '-' ? v.descricao : v.parecer_fiscal;
-  const garantir = (h: number) => { if (y + h > LIMITE) { pdf.addPage(); pdf.setFont('helvetica', 'normal').setFontSize(11.5).setTextColor(...PRETO); y = cabecalho(pdf, logo) + 8; } };
-  for (const par of corpo.trim().split(/\n+/)) {
-    for (const l of pdf.splitTextToSize(par, UTIL) as string[]) { garantir(passo); pdf.text(l, M, y); y += passo; }
-    y += 2;
-  }
-  y += 6; garantir(passo); pdf.text('Atenciosamente,', M, y);
-  y += 14; garantir(passo); pdf.text(`Niterói, ${dataExtenso(v.criado_em)}`, W - M, y, { align: 'right' });
-  y += 16; garantir(18);
-  pdf.setFont('helvetica', 'bold').text(ou(v.resp_nome), W / 2, y, { align: 'center' });
-  pdf.setFont('helvetica', 'normal');
-  if (v.resp_cargo.trim()) { y += 5.5; pdf.text(v.resp_cargo.trim(), W / 2, y, { align: 'center' }); }
-  if (v.resp_matricula.trim()) { y += 5.5; pdf.text(`Mat.: ${v.resp_matricula.trim()}`, W / 2, y, { align: 'center' }); }
-}
-
-async function anexoIa(pdf: jsPDF, v: VistoriaIa, logo?: string) {
-  const r = v.relatorio;
-  if (v.status !== 'concluida' || !r) return;
-  const { autoTable } = await import('jspdf-autotable');
-  pdf.addPage(); const inicio = cabecalho(pdf, logo);
-  pdf.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...PRETO);
-  pdf.text('ANEXO – ANÁLISE ASSISTIDA POR IA', W / 2, inicio + 7, { align: 'center' });
-  pdf.setFont('helvetica', 'italic').setFontSize(8.5).setTextColor(...COR_CINZA);
-  pdf.text('Apoio técnico à fiscalização. Não é ato oficial e depende de verificação e decisão humana.', W / 2, inicio + 12, { align: 'center' });
-  const linhas: string[][] = [['Conformidade', CONFORMIDADE_LABEL[r.conformidade]], ['Resumo', r.resumo]];
-  for (const i of ordenarInconsistencias(r.inconsistencias)) linhas.push([`Inconsistência (${i.gravidade})`, `${i.titulo}\nEvidência: ${i.evidencia}\nReferência sugerida (conferir): ${i.referencia}`]);
-  for (const p of ordenarPrioridades(r.prioridades)) linhas.push([`Prioridade ${p.prioridade}`, `${p.acao}\nPrazo sugerido: ${p.prazo_sugerido}\n${p.justificativa}`]);
-  linhas.push(['Limitações', r.limitacoes]);
-  if (v.modelo) linhas.push(['Modelo', v.modelo]);
-  autoTable(pdf, {
-    startY: inicio + 18, margin: { top: inicio + 4, bottom: 30, left: M, right: M }, body: linhas, theme: 'grid',
-    styles: { fontSize: 9, cellPadding: 2.4, overflow: 'linebreak', textColor: PRETO, lineColor: FIO, lineWidth: 0.25 },
-    columnStyles: { 0: { cellWidth: 42, fontStyle: 'bold', fillColor: FUNDO } },
-    didDrawPage: (d) => { if (d.pageNumber > 1) cabecalho(pdf, logo); },
-  });
+function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: number) {
+  const W = larg(pdf); const H = alt(pdf); const y = H - RODAPE_H;
+  pdf.setFillColor(238, 246, 246).rect(M, y, W - 2 * M, RODAPE_H - 4, 'F');
+  pdf.setFont('helvetica', 'bold').setFontSize(6.8).setTextColor(...COR_MARCA);
+  pdf.text('Hash de autenticação (SHA-256):', M + 2, y + 3.6);
+  pdf.setFont('courier', 'bold').setFontSize(6.6).setTextColor(...COR_TINTA);
+  pdf.text(hashLegivel(hash), M + 42, y + 3.6);
+  pdf.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(...COR_CINZA);
+  pdf.text(`RVC nº ${v.numero ?? '-'} · Emitido em ${dataCurta(v.criado_em)} · Qualquer alteração no conteúdo muda o hash.`, M + 2, y + 7.2);
+  pdf.text(`Página ${pagina} de ${total}`, W - M - 2, y + 7.2, { align: 'right' });
 }
 
 export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
-  const inicio = cabecalho(pdf, logo);
-  const paginas = paginarFotos(fotos);
-  const yFotos = quadro(pdf, v, fotos.length, inicio) + 4;
+  const folhas = paginarFotos(fotos.length);
+  const formato = (o: Orientacao) => (o === 'paisagem' ? 'landscape' : 'portrait');
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: formato(folhas[0].orientacao) });
   const legendas = v.legendas ?? [];
-  const grupoLeg = (n: number) => legendas.slice(n * FOTOS_POR_PAGINA, (n + 1) * FOTOS_POR_PAGINA);
-  await gradeFotos(pdf, paginas[0] ?? [], grupoLeg(0), 0, yFotos);
-  for (let n = 1; n < paginas.length; n++) {
-    pdf.addPage(); const topo = cabecalho(pdf, logo);
-    celula(pdf, M, topo, UTIL, 7.4, 'Fotos (continuação)', { negrito: true, alinhar: 'center', fundo: true });
-    await gradeFotos(pdf, paginas[n], grupoLeg(n), n * FOTOS_POR_PAGINA, topo + 11.4);
+  for (let n = 0; n < folhas.length; n++) {
+    const f = folhas[n];
+    if (n > 0) pdf.addPage('a4', formato(f.orientacao));
+    const compacto = f.orientacao === 'paisagem';
+    let y = cabecalho(pdf, logo, compacto);
+    y = n === 0 ? quadro(pdf, v, fotos.length, y, f.orientacao) : faixa(pdf, `RVC nº ${v.numero ?? '-'} · Registros fotográficos (continuação)`, y);
+    await gradeFotos(pdf, f, fotos, legendas, y + 2);
   }
-  despacho(pdf, v, logo);
-  await anexoIa(pdf, v, logo);
+  const hash = await hashRelatorio(v);
   const total = pdf.getNumberOfPages();
-  for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, n, total); }
+  for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total); }
   return pdf.output('blob');
 }
 

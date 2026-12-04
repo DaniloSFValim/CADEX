@@ -4,8 +4,8 @@ import { PublicIcon } from '../PublicIcon';
 import { listarEmpresas } from '../../lib/empresas';
 import { GRAVIDADES_FISCAL, LIMITES_RVC, obterGps, type CamposVistoria } from '../../lib/vistoriaCampos';
 import { ultimoResponsavel } from '../../lib/vistoriaIa';
-export function CamposComplementares({ campos, onChange, disabled, onGps, evidencias, antesDoDespacho }: {
-  campos: CamposVistoria; onChange: (c: CamposVistoria) => void; disabled: boolean; onGps: (local: string) => void; evidencias?: ReactNode; antesDoDespacho?: ReactNode;
+export function CamposComplementares({ campos, onChange, disabled, onGps, evidencias }: {
+  campos: CamposVistoria; onChange: (c: CamposVistoria) => void; disabled: boolean; onGps: (local: string) => void; evidencias?: ReactNode;
 }) {
   const [nomes, setNomes] = useState<string[]>([]);
   const [gps, setGps] = useState(false);
@@ -57,8 +57,6 @@ export function CamposComplementares({ campos, onChange, disabled, onGps, eviden
     </div>
     {evidencias}
     <div className="space-y-4 border-t border-tinta-100 pt-5">
-    {antesDoDespacho}
-    <Field label="Despacho / parecer do fiscal"><textarea aria-label="Parecer do fiscal" placeholder="Texto do DESPACHO no relatório" className={`${inputClass} min-h-40`} disabled={disabled} maxLength={4000} value={campos.parecer_fiscal} onChange={(e) => onChange({ ...campos, parecer_fiscal: e.target.value })}/></Field>
     </div>
   </div>;
 }

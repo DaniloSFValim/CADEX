@@ -4,7 +4,7 @@ import { Dialogo } from '../Dialogo';
 import { Aviso } from '../Aviso';
 import { PublicIcon } from '../PublicIcon';
 import { FormVistoria } from './FormVistoria';
-import { excluirVistoria, reanalisarVistoria, type VistoriaIa } from '../../lib/vistoriaIa';
+import { excluirVistoria, type VistoriaIa } from '../../lib/vistoriaIa';
 import { baixarVistoriaPdf } from '../../lib/vistoriaPdf';
 export function AcoesVistoria({ vistoria, onAtualizada }: { vistoria: VistoriaIa; onAtualizada: () => void }) {
   const [aberto, setAberto] = useState(false);
@@ -19,8 +19,7 @@ export function AcoesVistoria({ vistoria, onAtualizada }: { vistoria: VistoriaIa
   return <div className="space-y-3">
     <div className="flex flex-wrap gap-2">
       <Button variant="secondary" onClick={() => setAberto(true)} disabled={ocupado}>Editar vistoria</Button>
-      <Button variant="secondary" onClick={() => void executar(() => baixarVistoriaPdf(vistoria))} disabled={ocupado}><PublicIcon name="print"/>Exportar PDF</Button>
-      <Button variant="secondary" onClick={() => void executar(() => reanalisarVistoria(vistoria.id))} disabled={ocupado}>{ocupado ? 'Aguarde…' : 'Reexecutar IA'}</Button>
+      <Button variant="secondary" onClick={() => void executar(() => baixarVistoriaPdf(vistoria))} disabled={ocupado}><PublicIcon name="print"/>{ocupado ? 'Aguarde…' : 'Exportar PDF'}</Button>
       <Button variant="secondary" onClick={() => setConfirmarExclusao(true)} disabled={ocupado}>Excluir relatório</Button>
     </div>
     {erro && <Aviso tom="erro" role="alert">{erro}</Aviso>}

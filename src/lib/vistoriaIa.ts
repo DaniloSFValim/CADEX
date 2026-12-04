@@ -3,10 +3,9 @@ import { CAMPOS_VAZIOS, camposEditaveis, problemaCampos, type CamposVistoria } f
 import { legendasDe, problemaLegendas, type ItemFoto } from './vistoriaFotos';
 
 // ---------------------------------------------------------------------
-// Vistoria assistida por IA: o fiscal envia descrição e fotos; a função
-// `vistoria-ia` aponta inconsistências e prioridades. Serve para qualquer
-// vistoria; a licença é opcional (quando houver, a IA compara com ela).
-// É apoio ao fiscal: não é ato oficial nem altera licenças.
+// Relatório fotográfico de vistoria: o fiscal registra identificação, fatos e
+// fotos legendadas, e exporta o PDF oficial. Serve para qualquer vistoria;
+// a licença é opcional. Não há análise automática.
 // ---------------------------------------------------------------------
 
 export const BUCKET_VISTORIAS = 'vistorias';
@@ -29,19 +28,6 @@ export const TIPO_VISTORIA_LABEL: Record<TipoVistoria, string> = {
   outra: 'Outra',
 };
 
-export type Gravidade = 'alta' | 'media' | 'baixa';
-export type Prioridade = 'imediata' | 'alta' | 'media' | 'baixa';
-export type Conformidade = 'conforme' | 'conforme_com_ressalvas' | 'nao_conforme' | 'inconclusivo';
-
-export interface Inconsistencia { titulo: string; evidencia: string; referencia: string; gravidade: Gravidade }
-export interface AcaoPrioritaria { acao: string; prioridade: Prioridade; prazo_sugerido: string; justificativa: string }
-export interface RelatorioVistoria {
-  resumo: string;
-  conformidade: Conformidade;
-  inconsistencias: Inconsistencia[];
-  prioridades: AcaoPrioritaria[];
-  limitacoes: string;
-}
 export interface VistoriaIa extends CamposVistoria {
   /** Número sequencial do RVC, atribuído pelo banco. */
   numero: number | null;
@@ -54,37 +40,13 @@ export interface VistoriaIa extends CamposVistoria {
   fotos: string[];
   /** Legenda de cada foto, na mesma ordem de `fotos`. */
   legendas: string[];
+  /** Colunas legadas da antiga análise automática; a tela não as usa. */
   status: 'processando' | 'concluida' | 'falhou';
-  relatorio: RelatorioVistoria | null;
+  relatorio: unknown;
   modelo: string | null;
   erro: string | null;
   criado_em: string;
   concluido_em: string | null;
-}
-
-export const CONFORMIDADE_LABEL: Record<Conformidade, string> = {
-  conforme: 'Conforme',
-  conforme_com_ressalvas: 'Conforme com ressalvas',
-  nao_conforme: 'Não conforme',
-  inconclusivo: 'Inconclusivo',
-};
-export const PRIORIDADE_LABEL: Record<Prioridade, string> = { imediata: 'Imediata', alta: 'Alta', media: 'Média', baixa: 'Baixa' };
-export const GRAVIDADE_LABEL: Record<Gravidade, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
-
-const ORDEM_PRIORIDADE: Record<Prioridade, number> = { imediata: 0, alta: 1, media: 2, baixa: 3 };
-const ORDEM_GRAVIDADE: Record<Gravidade, number> = { alta: 0, media: 1, baixa: 2 };
-
-/** Ações da mais urgente para a menos urgente, mantendo a ordem do modelo dentro do mesmo nível. */
-export function ordenarPrioridades(acoes: AcaoPrioritaria[]): AcaoPrioritaria[] {
-  return acoes.map((a, i) => ({ a, i }))
-    .sort((x, y) => ORDEM_PRIORIDADE[x.a.prioridade] - ORDEM_PRIORIDADE[y.a.prioridade] || x.i - y.i)
-    .map(({ a }) => a);
-}
-
-export function ordenarInconsistencias(itens: Inconsistencia[]): Inconsistencia[] {
-  return itens.map((a, i) => ({ a, i }))
-    .sort((x, y) => ORDEM_GRAVIDADE[x.a.gravidade] - ORDEM_GRAVIDADE[y.a.gravidade] || x.i - y.i)
-    .map(({ a }) => a);
 }
 
 /** Problema na entrada do fiscal, ou null se pode enviar. */
@@ -153,7 +115,7 @@ async function enviarFotos(licencaId: string | null, itens: ItemFoto[], enviados
   return caminhos;
 }
 
-/** Envia fotos (na ordem e com legenda), cria o pedido e pede a análise. Devolve o id da vistoria. */
+/** Envia fotos (na ordem e com legenda) e registra o relatório. Devolve o id da vistoria. */
 export async function enviarVistoria(dados: DadosVistoria, itens: ItemFoto[]): Promise<string> {
   const problema = problemaItens(dados, itens);
   if (problema) throw new Error(problema);
@@ -167,10 +129,7 @@ export async function enviarVistoria(dados: DadosVistoria, itens: ItemFoto[]): P
       .insert({ ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo, licenca_id: licencaId, local, descricao: descricao.trim(), fotos, legendas: legendasDe(itens) }).select('id').single();
     if (error) throw error;
     registrado = true;
-    const id = (data as { id: string }).id;
-    const { error: erroAnalise } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
-    if (erroAnalise) console.error(erroAnalise); // A função grava o motivo na própria vistoria; a tela mostra.
-    return id;
+    return (data as { id: string }).id;
   } catch (e) {
     if (!registrado && enviados.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(enviados);
     throw e;
@@ -209,32 +168,6 @@ export async function excluirVistoria(v: Pick<VistoriaIa, 'id' | 'fotos'>): Prom
   if (error) throw new Error('Não foi possível excluir a vistoria.');
   if (!data?.length) throw new Error('Vistoria não encontrada ou sem permissão para excluir.');
   if (v.fotos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(v.fotos);
-}
-
-export interface PedidoDespacho {
-  constatacoes: string; evidencias: string; tipo: string; local: string; demanda: string; processo: string;
-  empresa: string; gravidade: string; descricao: string; legendas: string[];
-}
-export const CONSTATACOES_MIN = 10;
-
-/** Pede à IA um rascunho de despacho; o fiscal revisa antes de salvar. */
-export async function gerarRascunhoDespacho(pedido: PedidoDespacho): Promise<string> {
-  if (pedido.constatacoes.trim().length < CONSTATACOES_MIN) throw new Error(`Descreva as constatações com pelo menos ${CONSTATACOES_MIN} caracteres.`);
-  const { data, error } = await supabase.functions.invoke('despacho-ia', { body: pedido });
-  if (error) {
-    const ctx = (error as { context?: Response }).context;
-    const corpo = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
-    throw new Error((corpo as { erro?: string } | null)?.erro ?? 'Não foi possível gerar o rascunho agora.');
-  }
-  const rascunho = (data as { rascunho?: string } | null)?.rascunho;
-  if (!rascunho) throw new Error('A IA não devolveu texto. Tente de novo.');
-  return rascunho;
-}
-export async function reanalisarVistoria(id: string): Promise<void> {
-  const { error } = await supabase.rpc('reiniciar_vistoria', { p_id: id });
-  if (error) throw error;
-  const { error: falha } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
-  if (falha) throw new Error('A análise não foi concluída. Atualize a vistoria para consultar o motivo.');
 }
 
 /** Identificação do responsável usada na última vistoria do fiscal, para pré-preencher a próxima. */
