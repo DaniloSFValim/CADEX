@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
+import { cabecalhoContinuacao, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
 const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null };
@@ -71,4 +71,22 @@ describe('Relatório fotográfico (RVC)', () => {
   });
   it('nomeia arquivo com número e processo', () => expect(nomeArquivoRvc({ ...v, processo_sei: 'NIT-050120/001158/2026' })).toBe('RVC-128-NIT-050120_001158_2026.pdf'));
   it('legenda numerada', () => expect(textoLegenda(3, ' Vista geral ')).toBe('Foto 3 – Vista geral'));
+  it('primeira folha tem menos espaço (cabeçalho completo); as seguintes cabem mais fotos', () => {
+    const f = paginarFotos(Array(12).fill(DEITADA), { largura: 180, altura: 240 }, 195);
+    expect(f[0].linhas.reduce((t, l) => t + l.altura, 0)).toBeLessThanOrEqual(195 + 1e-6);
+    expect(f.length).toBeGreaterThanOrEqual(2);
+    expect(f[1].fotos).toBeGreaterThanOrEqual(f[0].fotos);
+    expect(todas(f).sort((a, b) => a - b)).toEqual([...Array(12).keys()]);
+  });
+  it('cabeçalho das folhas seguintes é bem menor que o completo', async () => {
+    const { jsPDF } = await import('jspdf');
+    expect(cabecalhoContinuacao(new jsPDF({ unit: 'mm', format: 'a4' }), v, 'Fotos')).toBeLessThan(30);
+  });
+  it('rodapé traz data e hora com segundos, IP, emissor e código', () => {
+    const e = { emitido_em: '2026-12-04T19:15:32Z', ip: '200.1.2.3', emissor_nome: 'Bino', codigo_verificacao: 'AB12-CD34' };
+    expect(dataHoraEmissao(e.emitido_em)).toBe('04/12/2026 16:15:32 (horário de Brasília)');
+    const t = detalhesEmissao(e, v.criado_em);
+    for (const p of ['16:15:32', 'IP 200.1.2.3', 'por Bino', 'Código AB12-CD34']) expect(t).toContain(p);
+    expect(detalhesEmissao({ ...e, ip: null }, v.criado_em)).toContain('IP não identificado');
+  });
 });

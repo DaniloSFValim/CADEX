@@ -7,9 +7,10 @@ import { supabase } from './supabase';
 // ---------------------------------------------------------------------
 // Relatório fotográfico de vistoria de campo (RVC).
 // Todas as folhas são A4 retrato e, por último, sempre há uma folha de informações
-// complementares. Cabeçalho igual ao modelo SECONSER
-// em todas as folhas. Sem página de despacho. O rodapé de cada folha traz
-// o hash de autenticação (SHA-256 do conteúdo), como nos demais documentos.
+// complementares. Cabeçalho completo igual ao modelo SECONSER só na primeira
+// folha; nas demais, uma faixa fina com RVC nº e processo. Sem página de despacho.
+// O rodapé de cada folha traz o hash de autenticação (SHA-256 do conteúdo) e os
+// dados da emissão registrada (data/hora, IP, emissor e código de verificação).
 // As fotos NUNCA são recortadas: cada uma aparece inteira, sem distorção, centralizada
 // no seu quadro. Fotos em pé e deitadas são reorganizadas automaticamente em linhas de
 // até 2 (pares em pé, pares deitadas, linha mista ou foto sozinha) para usar o menor
@@ -85,20 +86,23 @@ const minimaLinha = (h: number) => 2 * PAD + H_LEG + (h - 2 * PAD - H_LEG) * COM
  * Empacota as linhas (maiores primeiro) no menor número de folhas; em cada folha, as linhas
  * crescem até a altura natural, sem quadros vazios esticados. Sem fotos: nenhuma folha de fotos.
  */
-export function paginarFotos(proporcoes: number[], area: AreaFotos): FolhaFotos[] {
+export function paginarFotos(proporcoes: number[], area: AreaFotos, alturaPrimeira: number = area.altura): FolhaFotos[] {
   const linhas = formarLinhas(proporcoes).map((itens) => ({ itens, nat: alturaLinha(itens, proporcoes, area) }));
   linhas.sort((a, b) => b.nat - a.nat || a.itens[0] - b.itens[0]);
   const grupos: { linhas: typeof linhas; usado: number }[] = [];
+  // A primeira folha tem o cabeçalho completo, logo menos altura para fotos.
+  const cap = (i: number) => (i === 0 ? alturaPrimeira : area.altura);
   for (const l of linhas) {
     const min = minimaLinha(l.nat);
-    const g = grupos.find((x) => x.usado + min <= area.altura + 1e-6);
+    const g = grupos.find((x, i) => x.usado + min <= cap(i) + 1e-6);
     if (g) { g.linhas.push(l); g.usado += min; } else grupos.push({ linhas: [l], usado: min });
   }
   let numero = 0;
-  return grupos.map((g) => {
+  return grupos.map((g, gi) => {
+    const altura = cap(gi);
     g.linhas.sort((a, b) => a.itens[0] - b.itens[0]);
     const mins = g.linhas.map((l) => minimaLinha(l.nat));
-    const folga = area.altura - mins.reduce((t, h) => t + h, 0);
+    const folga = altura - mins.reduce((t, h) => t + h, 0);
     const falta = g.linhas.reduce((t, l, i) => t + (l.nat - mins[i]), 0);
     const cresce = falta > 0 ? Math.min(1, folga / falta) : 0;
     const alturas = g.linhas.map((l, i) => mins[i] + (l.nat - mins[i]) * cresce);
@@ -266,7 +270,41 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
   return y + h;
 }
 
-const RODAPE_H = 13;
+/**
+ * Cabeçalho das folhas seguintes à primeira: brasão/órgão compactos e uma faixa fina
+ * com o RVC e o processo, seguida da faixa da seção.
+ */
+export function cabecalhoContinuacao(pdf: jsPDF, v: VistoriaIa, secao: string): number {
+  const W = larg(pdf) - 2 * M; const h = 6; let y = M - 4;
+  pdf.setFont('helvetica', 'bold').setFontSize(7).setTextColor(...COR_CINZA);
+  pdf.text('PREFEITURA MUNICIPAL DE NITERÓI · SUBSECRETARIA DE SERVIÇOS CONCEDIDOS', M + W / 2, y + 3, { align: 'center' });
+  pdf.setTextColor(...COR_TINTA); y += 5;
+  const metade = W / 2;
+  celula(pdf, M, y, metade, h, `Relatório de Vistoria de Campo (RVC) nº ${v.numero ?? '-'}`, { negrito: true, tam: 8, fundo: true });
+  celula(pdf, M + metade, y, metade, h, `Processo ${ou(v.processo_sei)}`, { tam: 7.5, alinh: 'center' });
+  y += h;
+  celula(pdf, M, y, W, h, secao, { negrito: true, marca: true, alinh: 'center' });
+  return y + h;
+}
+
+/** Dados da emissão registrada no sistema, impressos no rodapé de autenticação. */
+export interface EmissaoRvc { emitido_em: string; ip: string | null; emissor_nome: string; codigo_verificacao: string }
+
+/** "04/12/2026 16:15:32 (horário de Brasília)". */
+export function dataHoraEmissao(iso: string): string {
+  const d = new Date(iso);
+  const data = d.toLocaleDateString('pt-BR', { timeZone: FUSO });
+  const hora = d.toLocaleTimeString('pt-BR', { timeZone: FUSO, hour12: false });
+  return `${data} ${hora} (horário de Brasília)`;
+}
+
+/** Linha de detalhes do rodapé: data/hora, IP, emissor e código. */
+export function detalhesEmissao(e: EmissaoRvc | undefined, criadoEm: string): string {
+  if (!e) return `Emitido em ${dataCurta(criadoEm)} · emissão não registrada`;
+  return `Emitido em ${dataHoraEmissao(e.emitido_em)} · IP ${e.ip ?? 'não identificado'} · por ${e.emissor_nome} · Código ${e.codigo_verificacao}`;
+}
+
+const RODAPE_H = 17;
 
 /** Área disponível para as fotos abaixo do cabeçalho (igual em todas as folhas). */
 function areaFotos(pdf: jsPDF, y0: number): AreaFotos {
@@ -297,7 +335,7 @@ async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], propor
   }
 }
 
-function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: number) {
+function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: number, emissao?: EmissaoRvc) {
   const W = larg(pdf); const H = alt(pdf); const y = H - RODAPE_H;
   pdf.setFillColor(238, 246, 246).rect(M, y, W - 2 * M, RODAPE_H - 4, 'F');
   pdf.setFont('helvetica', 'bold').setFontSize(6.8).setTextColor(...COR_MARCA);
@@ -305,8 +343,10 @@ function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: 
   pdf.setFont('courier', 'bold').setFontSize(6.6).setTextColor(...COR_TINTA);
   pdf.text(hashLegivel(hash), M + 42, y + 3.6);
   pdf.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(...COR_CINZA);
-  pdf.text(`RVC nº ${v.numero ?? '-'} · Emitido em ${dataCurta(v.criado_em)} · Qualquer alteração no conteúdo muda o hash.`, M + 2, y + 7.2);
-  pdf.text(`Página ${pagina} de ${total}`, W - M - 2, y + 7.2, { align: 'right' });
+  const [det] = pdf.splitTextToSize(detalhesEmissao(emissao, v.criado_em), W - 2 * M - 4) as string[];
+  pdf.text(det ?? '', M + 2, y + 7.4);
+  pdf.text(`RVC nº ${v.numero ?? '-'} · Qualquer alteração no conteúdo muda o hash.`, M + 2, y + 11.2);
+  pdf.text(`Página ${pagina} de ${total}`, W - M - 2, y + 11.2, { align: 'right' });
 }
 
 /** Última folha: informações complementares (fatos, parecer e dados da vistoria), encolhendo a fonte para caber. */
@@ -339,7 +379,7 @@ function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number) {
 }
 
 /** Monta o RVC: folhas retrato com fotos inteiras reorganizadas e, sempre por último, a folha de informações complementares. */
-async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string): Promise<{ blob: Blob; folhas: FolhaFotos[] }> {
+async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, emissao?: EmissaoRvc): Promise<{ blob: Blob; folhas: FolhaFotos[] }> {
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const legendas = v.legendas ?? [];
@@ -349,24 +389,29 @@ async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string):
     // O cabeçalho tem altura fixa: mede-se num rascunho para calcular a área das fotos.
     const rascunho = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
     proporcoes = lerProporcoes(rascunho, fotos);
-    folhas = paginarFotos(proporcoes, areaFotos(rascunho, cabecalhoRvc(rascunho, v, 'Fotos', logo)));
+    const primeira = areaFotos(rascunho, cabecalhoRvc(rascunho, v, 'Fotos', logo));
+    rascunho.addPage('a4', 'portrait');
+    const demais = areaFotos(rascunho, cabecalhoContinuacao(rascunho, v, 'Fotos'));
+    folhas = paginarFotos(proporcoes, demais, primeira.altura);
   }
+  // Cabeçalho completo só na primeira folha do relatório.
+  const cabecalho = (n: number, secao: string) => (n === 0 ? cabecalhoRvc(pdf, v, secao, logo) : cabecalhoContinuacao(pdf, v, secao));
   for (let n = 0; n < folhas.length; n++) {
     const f = folhas[n];
     if (n > 0) pdf.addPage('a4', 'portrait');
-    const y = cabecalhoRvc(pdf, v, `Fotos (${String(f.fotos).padStart(2, '0')})`, logo);
+    const y = cabecalho(n, `Fotos (${String(f.fotos).padStart(2, '0')})`);
     await gradeFotos(pdf, f, fotos, proporcoes, legendas, y);
   }
   if (folhas.length) pdf.addPage('a4', 'portrait');
-  folhaComplementar(pdf, v, cabecalhoRvc(pdf, v, 'Informações complementares', logo));
+  folhaComplementar(pdf, v, cabecalho(folhas.length, 'Informações complementares'));
   const hash = await hashRelatorio(v);
   const total = pdf.getNumberOfPages();
-  for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total); }
+  for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total, emissao); }
   return { blob: pdf.output('blob'), folhas };
 }
 
-export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
-  return (await montarVistoriaPdf(v, fotos, logo)).blob;
+export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string, emissao?: EmissaoRvc): Promise<Blob> {
+  return (await montarVistoriaPdf(v, fotos, logo, emissao)).blob;
 }
 
 async function lerComoDataUrl(blob: Blob): Promise<string> {
@@ -380,7 +425,17 @@ export function nomeArquivoRvc(v: VistoriaIa): string {
   return `RVC-${v.numero ?? v.id.slice(0, 8)}${proc ? `-${proc}` : ''}.pdf`;
 }
 
-export interface PdfPreparado { blob: Blob; hash: string; folhas: FolhaFotos[]; nome: string }
+export interface PdfPreparado { blob: Blob; hash: string; folhas: FolhaFotos[]; nome: string; emissao: EmissaoRvc }
+
+/** Registra a emissão no servidor (data/hora, IP, emissor) e devolve os dados para o rodapé. */
+async function registrarEmissao(v: VistoriaIa, hash: string): Promise<EmissaoRvc> {
+  const { data, error } = await supabase.rpc('registrar_emissao_vistoria', {
+    _vistoria: v.id, _hash: hash, _user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
+  });
+  const linha = Array.isArray(data) ? data[0] : data;
+  if (error || !linha) throw new Error('Não foi possível registrar a emissão do relatório. O PDF não foi gerado.');
+  return linha as EmissaoRvc;
+}
 
 /** Gera o PDF uma única vez: o mesmo arquivo serve para a pré-visualização e para o download. */
 export async function prepararVistoriaPdf(v: VistoriaIa): Promise<PdfPreparado> {
@@ -390,8 +445,10 @@ export async function prepararVistoriaPdf(v: VistoriaIa): Promise<PdfPreparado> 
     if (error || !data) throw new Error('Não foi possível carregar todas as fotos. O PDF não foi gerado.');
     fotos.push(await lerComoDataUrl(data));
   }
-  const { blob, folhas } = await montarVistoriaPdf(v, fotos, await lerBrasao());
-  return { blob, hash: await hashRelatorio(v), folhas, nome: nomeArquivoRvc(v) };
+  const hash = await hashRelatorio(v);
+  const emissao = await registrarEmissao(v, hash);
+  const { blob, folhas } = await montarVistoriaPdf(v, fotos, await lerBrasao(), emissao);
+  return { blob, hash, folhas, nome: nomeArquivoRvc(v), emissao };
 }
 
 export function baixarBlob(blob: Blob, nome: string): void {
