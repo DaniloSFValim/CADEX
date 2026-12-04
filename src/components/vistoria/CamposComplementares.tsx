@@ -4,8 +4,8 @@ import { PublicIcon } from '../PublicIcon';
 import { listarEmpresas } from '../../lib/empresas';
 import { GRAVIDADES_FISCAL, LIMITES_RVC, obterGps, type CamposVistoria } from '../../lib/vistoriaCampos';
 import { ultimoResponsavel } from '../../lib/vistoriaIa';
-export function CamposComplementares({ campos, onChange, disabled, onGps, antesDoDespacho }: {
-  campos: CamposVistoria; onChange: (c: CamposVistoria) => void; disabled: boolean; onGps: (local: string) => void; antesDoDespacho?: ReactNode;
+export function CamposComplementares({ campos, onChange, disabled, onGps, evidencias, antesDoDespacho }: {
+  campos: CamposVistoria; onChange: (c: CamposVistoria) => void; disabled: boolean; onGps: (local: string) => void; evidencias?: ReactNode; antesDoDespacho?: ReactNode;
 }) {
   const [nomes, setNomes] = useState<string[]>([]);
   const [gps, setGps] = useState(false);
@@ -40,7 +40,7 @@ export function CamposComplementares({ campos, onChange, disabled, onGps, antesD
       {campos.latitude !== null && campos.longitude !== null && <p className="text-sm text-tinta-600">{campos.latitude.toFixed(6)}, {campos.longitude.toFixed(6)} · precisão ±{Math.round(campos.precisao_gps ?? 0)} m</p>}
       {erro && <p role="alert" className="text-sm text-tinta-700">{erro}</p>}
     </div>
-    <fieldset className="grid gap-4 sm:grid-cols-2">
+    <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
       <legend className="mb-2 text-sm font-semibold text-tinta-800">Identificação do relatório (RVC)</legend>
       <div className="sm:col-span-2">{texto('demanda', 'Demanda', 'Ex.: Solicitação de instalação de poste – Ingá')}</div>
       {texto('demandante', 'Demandante')}
@@ -55,7 +55,10 @@ export function CamposComplementares({ campos, onChange, disabled, onGps, antesD
       <Field label="Processo SEI / Protocolo"><input aria-label="Processo SEI / Protocolo" className={inputClass} disabled={disabled} maxLength={50} value={campos.processo_sei} onChange={(e) => onChange({ ...campos, processo_sei: e.target.value })}/></Field>
       <Field label="Gravidade percebida"><select aria-label="Gravidade percebida" className={inputClass} disabled={disabled} value={campos.gravidade} onChange={(e) => onChange({ ...campos, gravidade: e.target.value as CamposVistoria['gravidade'] })}>{Object.entries(GRAVIDADES_FISCAL).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
     </div>
+    {evidencias}
+    <div className="space-y-4 border-t border-tinta-100 pt-5">
     {antesDoDespacho}
     <Field label="Despacho / parecer do fiscal"><textarea aria-label="Parecer do fiscal" placeholder="Texto do DESPACHO no relatório" className={`${inputClass} min-h-40`} disabled={disabled} maxLength={4000} value={campos.parecer_fiscal} onChange={(e) => onChange({ ...campos, parecer_fiscal: e.target.value })}/></Field>
+    </div>
   </div>;
 }

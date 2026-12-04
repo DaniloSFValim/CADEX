@@ -22,8 +22,8 @@ export default function VistoriasPage() {
   return (
     <div className="space-y-6">
       <Titulo
-        titulo="Vistoria assistida"
-        descricao="Para qualquer vistoria: obra sem licença, denúncia, rotina, pós-obra e outras. Envie local, descrição e fotos; a IA aponta inconsistências e sugere prioridades de ação para sua decisão. Para comparar com uma licença, abra a vistoria pela ficha da obra."
+        titulo="Relatórios de vistoria"
+        descricao="Fiscalização de Serviços Concedidos · SECONSER"
         acoes={<Button variant="secondary" onClick={carregar}>Atualizar</Button>}
       />
       <FormVistoria onEnviada={carregar} />
