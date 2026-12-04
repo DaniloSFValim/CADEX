@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Field, inputClass } from '../ui';
 import { PublicIcon } from '../PublicIcon';
 import { listarEmpresas } from '../../lib/empresas';
 import { GRAVIDADES_FISCAL, LIMITES_RVC, obterGps, type CamposVistoria } from '../../lib/vistoriaCampos';
 import { ultimoResponsavel } from '../../lib/vistoriaIa';
-export function CamposComplementares({ campos, onChange, disabled, onGps }: {
-  campos: CamposVistoria; onChange: (c: CamposVistoria) => void; disabled: boolean; onGps: (local: string) => void;
+export function CamposComplementares({ campos, onChange, disabled, onGps, antesDoDespacho }: {
+  campos: CamposVistoria; onChange: (c: CamposVistoria) => void; disabled: boolean; onGps: (local: string) => void; antesDoDespacho?: ReactNode;
 }) {
   const [nomes, setNomes] = useState<string[]>([]);
   const [gps, setGps] = useState(false);
@@ -55,6 +55,7 @@ export function CamposComplementares({ campos, onChange, disabled, onGps }: {
       <Field label="Processo SEI / Protocolo"><input aria-label="Processo SEI / Protocolo" className={inputClass} disabled={disabled} maxLength={50} value={campos.processo_sei} onChange={(e) => onChange({ ...campos, processo_sei: e.target.value })}/></Field>
       <Field label="Gravidade percebida"><select aria-label="Gravidade percebida" className={inputClass} disabled={disabled} value={campos.gravidade} onChange={(e) => onChange({ ...campos, gravidade: e.target.value as CamposVistoria['gravidade'] })}>{Object.entries(GRAVIDADES_FISCAL).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
     </div>
-    <Field label="Despacho / parecer do fiscal"><textarea aria-label="Parecer do fiscal" placeholder="Texto do DESPACHO no relatório" className={inputClass} disabled={disabled} maxLength={4000} value={campos.parecer_fiscal} onChange={(e) => onChange({ ...campos, parecer_fiscal: e.target.value })}/></Field>
+    {antesDoDespacho}
+    <Field label="Despacho / parecer do fiscal"><textarea aria-label="Parecer do fiscal" placeholder="Texto do DESPACHO no relatório" className={`${inputClass} min-h-40`} disabled={disabled} maxLength={4000} value={campos.parecer_fiscal} onChange={(e) => onChange({ ...campos, parecer_fiscal: e.target.value })}/></Field>
   </div>;
 }

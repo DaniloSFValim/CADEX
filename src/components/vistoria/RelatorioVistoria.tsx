@@ -52,10 +52,11 @@ export function RelatorioVistoria({ vistoria, onAtualizada }: { vistoria: Vistor
           <p className="whitespace-pre-wrap text-tinta-800">{vistoria.descricao}</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {vistoria.fotos.map((f, i) => { const link = links[i]; return (
-              <li key={f}>
+              <li key={f} className="w-24">
                 {link
-                  ? <a href={link} target="_blank" rel="noreferrer"><img src={link} alt={`Foto ${i + 1}`} className="h-24 w-24 rounded-md object-cover ring-1 ring-tinta-200" /></a>
+                  ? <a href={link} target="_blank" rel="noreferrer"><img src={link} alt={vistoria.legendas[i] || `Foto ${i + 1}`} className="h-24 w-24 rounded-md object-cover ring-1 ring-tinta-200" /></a>
                   : <span className="grid h-24 w-24 place-items-center rounded-md bg-tinta-100 text-xs text-tinta-500">Foto {i + 1}</span>}
+                <p className="mt-1 text-xs text-tinta-600">{i + 1}. {vistoria.legendas[i] || 'Sem legenda'}</p>
               </li>
             ); })}
           </ul>

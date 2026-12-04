@@ -137,17 +137,27 @@ function quadro(pdf: jsPDF, v: VistoriaIa, totalFotos: number, y0: number): numb
 }
 
 /** Grade 2×3: cada foto preenche sua célula, com margem interna. */
-async function gradeFotos(pdf: jsPDF, fotos: string[], y0: number) {
-  const linhas = 3; const cw = UTIL / 2; const ch = (LIMITE - y0) / linhas; const pad = 4;
+/** Legenda numerada da foto ("Foto 3 – Vista geral"), cortada para caber em uma linha da célula. */
+export function textoLegenda(n: number, legenda: string | undefined): string {
+  const l = (legenda ?? '').trim();
+  return l ? `Foto ${n} – ${l}` : `Foto ${n}`;
+}
+
+/** Grade 2×3: cada foto preenche sua célula, com margem interna e legenda abaixo. */
+async function gradeFotos(pdf: jsPDF, fotos: string[], legendas: string[], primeira: number, y0: number) {
+  const linhas = 3; const cw = UTIL / 2; const ch = (LIMITE - y0) / linhas; const pad = 4; const hLeg = 6;
   for (let i = 0; i < linhas * 2; i++) {
     const x = M + (i % 2) * cw; const y = y0 + Math.floor(i / 2) * ch;
     pdf.setDrawColor(...PRETO).setLineWidth(0.25).rect(x, y, cw, ch);
     const foto = fotos[i];
     if (!foto) continue;
-    const iw = cw - 2 * pad; const ih = ch - 2 * pad;
+    const iw = cw - 2 * pad; const ih = ch - 2 * pad - hLeg;
     const recortada = await encaixarFoto(foto, iw, ih);
     pdf.addImage(recortada, formatoImagem(recortada), x + pad, y + pad, iw, ih);
     pdf.setDrawColor(...COR_CINZA).setLineWidth(0.2).rect(x + pad, y + pad, iw, ih);
+    pdf.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...PRETO);
+    const [linha] = pdf.splitTextToSize(textoLegenda(primeira + i + 1, legendas[i]), iw) as string[];
+    pdf.text(linha ?? '', x + cw / 2, y + pad + ih + 4.2, { align: 'center' });
   }
 }
 
@@ -203,11 +213,13 @@ export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo
   cabecalho(pdf, logo);
   const paginas = paginarFotos(fotos);
   const yFotos = quadro(pdf, v, fotos.length, 36) + 4;
-  await gradeFotos(pdf, paginas[0] ?? [], yFotos);
-  for (const grupo of paginas.slice(1)) {
+  const legendas = v.legendas ?? [];
+  const grupoLeg = (n: number) => legendas.slice(n * FOTOS_POR_PAGINA, (n + 1) * FOTOS_POR_PAGINA);
+  await gradeFotos(pdf, paginas[0] ?? [], grupoLeg(0), 0, yFotos);
+  for (let n = 1; n < paginas.length; n++) {
     pdf.addPage(); cabecalho(pdf, logo);
     celula(pdf, M, 36, UTIL, 7.4, 'Fotos (continuação)', { negrito: true, alinhar: 'center', fundo: true });
-    await gradeFotos(pdf, grupo, 47.4);
+    await gradeFotos(pdf, paginas[n], grupoLeg(n), n * FOTOS_POR_PAGINA, 47.4);
   }
   despacho(pdf, v, logo);
   await anexoIa(pdf, v, logo);

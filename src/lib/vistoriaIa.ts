@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { CAMPOS_VAZIOS, camposEditaveis, problemaCampos, type CamposVistoria } from './vistoriaCampos';
+import { legendasDe, problemaLegendas, type ItemFoto } from './vistoriaFotos';
 
 // ---------------------------------------------------------------------
 // Vistoria assistida por IA: o fiscal envia descrição e fotos; a função
@@ -51,6 +52,8 @@ export interface VistoriaIa extends CamposVistoria {
   local: string | null;
   descricao: string;
   fotos: string[];
+  /** Legenda de cada foto, na mesma ordem de `fotos`. */
+  legendas: string[];
   status: 'processando' | 'concluida' | 'falhou';
   relatorio: RelatorioVistoria | null;
   modelo: string | null;
@@ -123,38 +126,53 @@ export async function listarVistorias(licencaId?: string): Promise<VistoriaIa[]>
   if (licencaId) q = q.eq('licenca_id', licencaId);
   const { data, error } = await q.order('criado_em', { ascending: false }).limit(licencaId ? 20 : 50);
   if (error) throw error;
-  return (data ?? []).map((row) => ({ ...row, ...camposEditaveis(row) })) as VistoriaIa[];
+  return (data ?? []).map((row) => ({ ...row, ...camposEditaveis(row), legendas: (row as { legendas?: string[] | null }).legendas ?? [] })) as VistoriaIa[];
 }
 
-/** Envia fotos, cria o pedido e pede a análise. Devolve o id da vistoria. */
-export async function enviarVistoria(dados: DadosVistoria, fotos: File[]): Promise<string> {
-  const problema = problemaEnvio(dados, fotos);
+/** Tamanho/tipo usados na validação: fotos já salvas contam como JPEG válido. */
+function amostras(itens: ItemFoto[]): { type: string; size: number }[] {
+  return itens.map((i) => i.arquivo ? { type: i.arquivo.type, size: i.arquivo.size } : { type: 'image/jpeg', size: 0 });
+}
+
+export function problemaItens(dados: DadosVistoria, itens: ItemFoto[]): string | null {
+  return problemaEnvio(dados, amostras(itens)) ?? problemaLegendas(itens.map((i) => i.legenda));
+}
+
+/** Envia as fotos novas na ordem escolhida; devolve os caminhos na mesma ordem dos itens. */
+async function enviarFotos(licencaId: string | null, itens: ItemFoto[], enviados: string[]): Promise<string[]> {
+  const caminhos: string[] = [];
+  for (const item of itens) {
+    if (item.caminho) { caminhos.push(item.caminho); continue; }
+    const f = item.arquivo!;
+    const caminho = caminhoFoto(licencaId, f.type, crypto.randomUUID());
+    const up = await supabase.storage.from(BUCKET_VISTORIAS).upload(caminho, f, { contentType: f.type });
+    if (up.error) throw new Error('Não foi possível enviar uma das fotos. Verifique a conexão e tente de novo.');
+    enviados.push(caminho);
+    caminhos.push(caminho);
+  }
+  return caminhos;
+}
+
+/** Envia fotos (na ordem e com legenda), cria o pedido e pede a análise. Devolve o id da vistoria. */
+export async function enviarVistoria(dados: DadosVistoria, itens: ItemFoto[]): Promise<string> {
+  const problema = problemaItens(dados, itens);
+  if (problema) throw new Error(problema);
   const { tipo, licencaId, descricao } = dados;
   const local = dados.local.trim() || null;
-  if (problema) throw new Error(problema);
-
   let registrado = false;
-  const caminhos: string[] = [];
+  const enviados: string[] = [];
   try {
-    for (const f of fotos) {
-      const caminho = caminhoFoto(licencaId, f.type, crypto.randomUUID());
-      const up = await supabase.storage.from(BUCKET_VISTORIAS).upload(caminho, f, { contentType: f.type });
-      if (up.error) throw up.error;
-      caminhos.push(caminho);
-    }
+    const fotos = await enviarFotos(licencaId, itens, enviados);
     const { data, error } = await supabase.from('vistorias_ia')
-      .insert({ ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo, licenca_id: licencaId, local, descricao: descricao.trim(), fotos: caminhos }).select('id').single();
+      .insert({ ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo, licenca_id: licencaId, local, descricao: descricao.trim(), fotos, legendas: legendasDe(itens) }).select('id').single();
     if (error) throw error;
     registrado = true;
     const id = (data as { id: string }).id;
     const { error: erroAnalise } = await supabase.functions.invoke('vistoria-ia', { body: { id } });
-    if (erroAnalise) {
-      // A função grava o motivo na própria vistoria; a tela mostra.
-      console.error(erroAnalise);
-    }
+    if (erroAnalise) console.error(erroAnalise); // A função grava o motivo na própria vistoria; a tela mostra.
     return id;
   } catch (e) {
-    if (!registrado && caminhos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(caminhos);
+    if (!registrado && enviados.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(enviados);
     throw e;
   }
 }
@@ -164,28 +182,53 @@ export async function linkFoto(caminho: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-/** Input-only UPDATE grants protect status/model/report; RPC alone resets processing. */
-export async function editarVistoria(v: VistoriaIa, dados: DadosVistoria, novasFotos: File[]): Promise<void> {
-  const erro = problemaEnvio(dados, [...v.fotos.map(() => ({ type: 'image/jpeg', size: 0 })), ...novasFotos]);
+/** Input-only UPDATE grants protect status/model/report; RPC alone resets processing. Fotos retiradas saem do bucket. */
+export async function editarVistoria(v: VistoriaIa, dados: DadosVistoria, itens: ItemFoto[]): Promise<void> {
+  const erro = problemaItens(dados, itens);
   if (erro) throw new Error(erro);
-  const caminhos: string[] = [];
+  const enviados: string[] = [];
   let salvo = false;
   try {
-    for (const foto of novasFotos) {
-      const caminho = caminhoFoto(v.licenca_id, foto.type, crypto.randomUUID());
-      const { error } = await supabase.storage.from(BUCKET_VISTORIAS).upload(caminho, foto, { contentType: foto.type });
-      if (error) throw error;
-      caminhos.push(caminho);
-    }
+    const fotos = await enviarFotos(v.licenca_id, itens, enviados);
     const { data, error } = await supabase.from('vistorias_ia').update({
-      ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo: dados.tipo, local: dados.local.trim() || null, descricao: dados.descricao.trim(), fotos: [...v.fotos, ...caminhos],
+      ...camposEditaveis(dados.campos ?? CAMPOS_VAZIOS), tipo: dados.tipo, local: dados.local.trim() || null, descricao: dados.descricao.trim(), fotos, legendas: legendasDe(itens),
     }).eq('id', v.id).eq('atualizado_em', v.atualizado_em).select('id');
     if (error) throw error;
     if (!data?.length) throw new Error('A vistoria foi atualizada por outra pessoa. Atualize a página antes de editar.');
     salvo = true;
+    const retiradas = v.fotos.filter((c) => !fotos.includes(c));
+    if (retiradas.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(retiradas);
   } finally {
-    if (!salvo && caminhos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(caminhos);
+    if (!salvo && enviados.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(enviados);
   }
+}
+
+/** Exclui a vistoria e, em seguida, as fotos dela. */
+export async function excluirVistoria(v: Pick<VistoriaIa, 'id' | 'fotos'>): Promise<void> {
+  const { data, error } = await supabase.from('vistorias_ia').delete().eq('id', v.id).select('id');
+  if (error) throw new Error('Não foi possível excluir a vistoria.');
+  if (!data?.length) throw new Error('Vistoria não encontrada ou sem permissão para excluir.');
+  if (v.fotos.length) await supabase.storage.from(BUCKET_VISTORIAS).remove(v.fotos);
+}
+
+export interface PedidoDespacho {
+  constatacoes: string; evidencias: string; tipo: string; local: string; demanda: string; processo: string;
+  empresa: string; gravidade: string; descricao: string; legendas: string[];
+}
+export const CONSTATACOES_MIN = 10;
+
+/** Pede à IA um rascunho de despacho; o fiscal revisa antes de salvar. */
+export async function gerarRascunhoDespacho(pedido: PedidoDespacho): Promise<string> {
+  if (pedido.constatacoes.trim().length < CONSTATACOES_MIN) throw new Error(`Descreva as constatações com pelo menos ${CONSTATACOES_MIN} caracteres.`);
+  const { data, error } = await supabase.functions.invoke('despacho-ia', { body: pedido });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const corpo = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+    throw new Error((corpo as { erro?: string } | null)?.erro ?? 'Não foi possível gerar o rascunho agora.');
+  }
+  const rascunho = (data as { rascunho?: string } | null)?.rascunho;
+  if (!rascunho) throw new Error('A IA não devolveu texto. Tente de novo.');
+  return rascunho;
 }
 export async function reanalisarVistoria(id: string): Promise<void> {
   const { error } = await supabase.rpc('reiniciar_vistoria', { p_id: id });
