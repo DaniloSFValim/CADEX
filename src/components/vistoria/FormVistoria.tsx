@@ -62,7 +62,7 @@ export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licenc
   };
 
   return (
-    <Card title={vistoria ? 'Editar vistoria' : 'Nova vistoria'} icone="switchCamera">
+    <Card title={vistoria ? 'Editar vistoria' : 'Relatório de vistoria de campo (RVC)'}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo de vistoria" required>
@@ -76,19 +76,20 @@ export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licenc
                    onChange={(e) => setLocal(e.target.value)} placeholder="Ex.: Rua da Conceição, 100 — Centro" />
           </Field>
         </div>
-        <Field label="O que foi observado em campo" required hint={`${descricao.trim().length}/${DESCRICAO_MAX} caracteres`}>
+        <CamposComplementares
+          campos={campos} onChange={setCampos} disabled={enviando}
+          onGps={(p) => { if (!local) setLocal(`Coordenadas: ${p}`); }}
+          evidencias={<>
+        <Field label="Fatos verificados" required hint={`${descricao.trim().length}/${DESCRICAO_MAX} caracteres`}>
           <textarea className={`${inputClass} min-h-32`} value={descricao} maxLength={DESCRICAO_MAX} disabled={enviando}
                     onChange={(e) => setDescricao(e.target.value)}
                     placeholder="Ex.: vala aberta na calçada sem tapume; placa ausente; entulho junto ao meio-fio." />
         </Field>
         <section aria-labelledby="fotos-vistoria" className="space-y-1.5">
-          <h3 id="fotos-vistoria" className="text-sm font-medium text-tinta-800">Fotos <span className="text-red-700">*</span></h3>
-          <p className="text-xs text-tinta-500">A ordem abaixo é a ordem no PDF. Use as setas para reordenar e escreva uma legenda para cada foto.</p>
+          <h3 id="fotos-vistoria" className="text-sm font-medium text-tinta-800">Elementos de convicção e registros fotográficos <span className="text-baixa">*</span></h3>
           <GerenciadorFotos itens={itens} onChange={setItens} disabled={enviando} />
         </section>
-        <CamposComplementares
-          campos={campos} onChange={setCampos} disabled={enviando}
-          onGps={(p) => { if (!local) setLocal(`Coordenadas: ${p}`); }}
+          </>}
           antesDoDespacho={
             <RascunhoDespacho
               disabled={enviando} despachoAtual={campos.parecer_fiscal}

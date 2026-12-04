@@ -12,3 +12,8 @@
 - [x] Chat Completions com mensagens distintas para cota, limite e chave inválida.
 - [x] Testes unitários, banco temporário e navegador com serviço simulado.
 - [x] Entrega das melhorias por PR, sem integrar ou aplicar alterações em produção.
+
+# Harmonia dos documentos de vistoria
+- [x] Alinhar organização e rótulos do formulário aos documentos oficiais.
+- [x] Reutilizar cabeçalho, cores e rodapé oficiais no RVC, mantendo fotos 2×3 e despacho.
+- [x] Verificar PDF visualmente e executar testes; entregar por PR.

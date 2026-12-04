@@ -52,7 +52,7 @@ test('fiscal ordena e legenda fotos, gera rascunho de despacho, edita, reanalisa
   await expect(page.getByRole('textbox', { name: 'Local', exact: true })).toHaveValue('Coordenadas: -22.898, -43.12');
   await page.getByRole('combobox', { name: 'Empresa envolvida' }).fill('Empresa Teste');
   await page.getByRole('textbox', { name: 'Processo SEI / Protocolo' }).fill('040/123/2026');
-  await page.getByRole('textbox', { name: /O que foi observado em campo/ }).fill('Vala aberta sem proteção na calçada.');
+  await page.getByRole('textbox', { name: /Fatos verificados/ }).fill('Vala aberta sem proteção na calçada.');
   await page.getByLabel('Fotos da vistoria').setInputFiles([
     { name: 'geral.png', mimeType: 'image/png', buffer: png }, { name: 'detalhe.png', mimeType: 'image/png', buffer: png },
   ]);
@@ -86,7 +86,9 @@ test('fiscal ordena e legenda fotos, gera rascunho de despacho, edita, reanalisa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar PDF' }).click();
-  expect((await download).suggestedFilename()).toBe('RVC-128-040_123_2026.pdf');
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toBe('RVC-128-040_123_2026.pdf');
+  await arquivo.saveAs('/tmp/cadex-align/qa/fluxo-rvc.pdf');
   await page.getByRole('button', { name: 'Excluir relatório' }).click();
   await page.getByRole('dialog', { name: 'Excluir relatório' }).getByRole('button', { name: 'Excluir definitivamente' }).click();
   await expect(page.getByText('Notificar e isolar área.', { exact: true })).toHaveCount(0);

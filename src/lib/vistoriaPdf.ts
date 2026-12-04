@@ -1,7 +1,8 @@
 import type { jsPDF } from 'jspdf';
 import type { VistoriaIa } from './vistoriaIa';
 import { CONFORMIDADE_LABEL, ordenarPrioridades, ordenarInconsistencias } from './vistoriaIa';
-import { COR_TINTA, COR_CINZA } from './pdfFolha';
+import { COR_TINTA, COR_CINZA, COR_FIO, Folha, cabecalhoOficial, rodape as rodapeOficial } from './pdfFolha';
+import { lerBrasao } from './brasao';
 import { supabase } from './supabase';
 
 // ---------------------------------------------------------------------
@@ -16,8 +17,8 @@ const W = 210;
 const UTIL = W - 2 * M;
 const LIMITE = 272; // fim do corpo, acima do rodapé
 const FOTOS_POR_PAGINA = 6;
-const PRETO: [number, number, number] = [0, 0, 0];
-const FIO: [number, number, number] = [90, 90, 90];
+const PRETO = COR_TINTA;
+const FIO = COR_FIO;
 const FUNDO: [number, number, number] = [238, 238, 238];
 const FUSO = 'America/Sao_Paulo';
 export const RODAPE_SECONSER = [
@@ -74,18 +75,15 @@ function formatoImagem(src: string): string {
   return m ? (m[1].toLowerCase().startsWith('jp') ? 'JPEG' : m[1].toUpperCase()) : 'JPEG';
 }
 
-function cabecalho(pdf: jsPDF, logo?: string) {
-  if (logo) pdf.addImage(logo, 'PNG', (W - 66) / 2, 8, 66, 20);
-  else {
-    pdf.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...PRETO);
-    pdf.text('Prefeitura de Niterói  |  SECONSER', W / 2, 20, { align: 'center' });
-  }
+function cabecalho(pdf: jsPDF, logo?: string): number {
+  const folha = new Folha(pdf, 0.8);
+  cabecalhoOficial(folha, logo);
+  return folha.y;
 }
 
-function rodape(pdf: jsPDF) {
-  pdf.setDrawColor(...PRETO).setLineWidth(0.3).line(M - 1, 278, W - M + 1, 278);
-  pdf.setFont('times', 'normal').setFontSize(8.5).setTextColor(...COR_TINTA);
-  RODAPE_SECONSER.forEach((t, i) => pdf.text(t, W / 2, 282 + i * 3.6, { align: 'center' }));
+function rodape(pdf: jsPDF, v: VistoriaIa, pagina: number, total: number) {
+  pdf.setDrawColor(...COR_FIO).setLineWidth(0.3).line(M, 278, W - M, 278);
+  rodapeOficial(pdf, [...RODAPE_SECONSER, `RVC nº ${v.numero ?? '-'} · ${dataCurta(v.criado_em)} · Página ${pagina} de ${total}`]);
 }
 
 /** Texto numa célula: reduz a fonte até caber numa linha. */
@@ -106,34 +104,25 @@ const ou = (t: string | null | undefined) => (t && t.trim() ? t.trim() : '-');
 
 /** Quadro de identificação; devolve o y abaixo dele. */
 function quadro(pdf: jsPDF, v: VistoriaIa, totalFotos: number, y0: number): number {
-  const xr = 135; const lr = 27; const vr = W - M - xr - lr; // rótulo e valor à direita
-  const esq = xr - M; const h = 7.4;
-  const rotE = 26; // largura dos rótulos à esquerda
-  const coord = v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '-';
-  const dir: [string, string][] = [
-    ['Relatório n°', v.numero !== null ? String(v.numero) : '-'], ['Data do relatório', dataCurta(v.criado_em)],
-    ['Dia da semana', diaSemana(v.criado_em)], ['Processo', ou(v.processo_sei)],
-    ['Prazo decorrido', ou(v.prazo_decorrido)], ['Prazo a vencer', ou(v.prazo_a_vencer)], ['Coordenadas', coord],
-  ];
-  dir.forEach(([r, val], i) => {
-    celula(pdf, xr, y0 + i * h, lr, h, r, { negrito: true, tam: 9 });
-    celula(pdf, xr + lr, y0 + i * h, vr, h, val, { negrito: i < 2, alinhar: 'center', tam: i === 3 || i === 6 ? 8 : 9.5 });
-  });
-  celula(pdf, M, y0, esq, h * 3, 'Subsecretaria de Serviços Concedidos', { negrito: true, tam: 15, alinhar: 'center' });
-  celula(pdf, M, y0 + h * 3, esq, h, 'Relatório de Vistoria de Campo (RVC)', { negrito: true, tam: 11, alinhar: 'center' });
-  let y = y0 + h * 4;
-  celula(pdf, M, y, rotE, h, 'Demanda', { negrito: true }); celula(pdf, M + rotE, y, esq - rotE, h, ou(v.demanda), { negrito: true });
-  y += h;
-  celula(pdf, M, y, rotE, h, 'Local', { negrito: true }); celula(pdf, M + rotE, y, esq - rotE, h, ou(v.local), {});
-  y += h;
-  const wd = 44; const wr = 19;
-  celula(pdf, M, y, rotE, h, 'Demandante', { negrito: true });
-  celula(pdf, M + rotE, y, wd, h, ou(v.demandante));
-  celula(pdf, M + rotE + wd, y, wr, h, 'Resp. Téc.', { negrito: true });
-  celula(pdf, M + rotE + wd + wr, y, esq - rotE - wd - wr, h, ou(v.resp_nome), { alinhar: 'center' });
-  y += h;
-  celula(pdf, M, y, UTIL, h, `Fotos (${String(totalFotos).padStart(2, '0')})`, { negrito: true, alinhar: 'center', fundo: true });
-  return y + h;
+  const folha = new Folha(pdf, 0.85);
+  folha.y = y0;
+  folha.faixa('RELATÓRIO DE VISTORIA DE CAMPO (RVC)');
+  folha.secao('Subsecretaria de Serviços Concedidos');
+  folha.tabela([
+    ['Relatório nº', v.numero !== null ? String(v.numero) : '-'],
+    ['Data do relatório', dataCurta(v.criado_em)],
+    ['Dia da semana', diaSemana(v.criado_em)],
+    ['Processo', ou(v.processo_sei)],
+  ], 4);
+  folha.tabela([['Demanda', ou(v.demanda)], ['Local', ou(v.local)]]);
+  folha.tabela([['Demandante', ou(v.demandante)], ['Responsável técnico', ou(v.resp_nome)]]);
+  folha.tabela([
+    ['Prazo decorrido', ou(v.prazo_decorrido)], ['Prazo a vencer', ou(v.prazo_a_vencer)],
+    ['Coordenadas', v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '-'],
+    ['Empresa envolvida', ou(v.empresa_nome)],
+  ], 4);
+  folha.secao(`Registros fotográficos (${String(totalFotos).padStart(2, '0')})`);
+  return folha.y;
 }
 
 /** Grade 2×3: cada foto preenche sua célula, com margem interna. */
@@ -162,16 +151,16 @@ async function gradeFotos(pdf: jsPDF, fotos: string[], legendas: string[], prime
 }
 
 function despacho(pdf: jsPDF, v: VistoriaIa, logo?: string) {
-  pdf.addPage(); cabecalho(pdf, logo);
+  pdf.addPage(); const inicio = cabecalho(pdf, logo);
   pdf.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...PRETO);
   const titulo = 'DESPACHO'; const tw = pdf.getTextWidth(titulo);
-  pdf.text(titulo, W / 2, 44, { align: 'center' });
-  pdf.setLineWidth(0.4).line(W / 2 - tw / 2, 45.2, W / 2 + tw / 2, 45.2);
+  pdf.text(titulo, W / 2, inicio + 7, { align: 'center' });
+  pdf.setLineWidth(0.4).line(W / 2 - tw / 2, inicio + 8.2, W / 2 + tw / 2, inicio + 8.2);
   pdf.setFont('helvetica', 'normal').setFontSize(11.5);
-  let y = 56;
+  let y = inicio + 18;
   const passo = 6;
   const corpo = ou(v.parecer_fiscal) === '-' ? v.descricao : v.parecer_fiscal;
-  const garantir = (h: number) => { if (y + h > LIMITE) { pdf.addPage(); cabecalho(pdf, logo); pdf.setFont('helvetica', 'normal').setFontSize(11.5).setTextColor(...PRETO); y = 40; } };
+  const garantir = (h: number) => { if (y + h > LIMITE) { pdf.addPage(); pdf.setFont('helvetica', 'normal').setFontSize(11.5).setTextColor(...PRETO); y = cabecalho(pdf, logo) + 8; } };
   for (const par of corpo.trim().split(/\n+/)) {
     for (const l of pdf.splitTextToSize(par, UTIL) as string[]) { garantir(passo); pdf.text(l, M, y); y += passo; }
     y += 2;
@@ -189,18 +178,18 @@ async function anexoIa(pdf: jsPDF, v: VistoriaIa, logo?: string) {
   const r = v.relatorio;
   if (v.status !== 'concluida' || !r) return;
   const { autoTable } = await import('jspdf-autotable');
-  pdf.addPage(); cabecalho(pdf, logo);
+  pdf.addPage(); const inicio = cabecalho(pdf, logo);
   pdf.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...PRETO);
-  pdf.text('ANEXO – ANÁLISE ASSISTIDA POR IA', W / 2, 40, { align: 'center' });
+  pdf.text('ANEXO – ANÁLISE ASSISTIDA POR IA', W / 2, inicio + 7, { align: 'center' });
   pdf.setFont('helvetica', 'italic').setFontSize(8.5).setTextColor(...COR_CINZA);
-  pdf.text('Apoio técnico à fiscalização. Não é ato oficial e depende de verificação e decisão humana.', W / 2, 45, { align: 'center' });
+  pdf.text('Apoio técnico à fiscalização. Não é ato oficial e depende de verificação e decisão humana.', W / 2, inicio + 12, { align: 'center' });
   const linhas: string[][] = [['Conformidade', CONFORMIDADE_LABEL[r.conformidade]], ['Resumo', r.resumo]];
   for (const i of ordenarInconsistencias(r.inconsistencias)) linhas.push([`Inconsistência (${i.gravidade})`, `${i.titulo}\nEvidência: ${i.evidencia}\nReferência sugerida (conferir): ${i.referencia}`]);
   for (const p of ordenarPrioridades(r.prioridades)) linhas.push([`Prioridade ${p.prioridade}`, `${p.acao}\nPrazo sugerido: ${p.prazo_sugerido}\n${p.justificativa}`]);
   linhas.push(['Limitações', r.limitacoes]);
   if (v.modelo) linhas.push(['Modelo', v.modelo]);
   autoTable(pdf, {
-    startY: 50, margin: { top: 36, bottom: 30, left: M, right: M }, body: linhas, theme: 'grid',
+    startY: inicio + 18, margin: { top: inicio + 4, bottom: 30, left: M, right: M }, body: linhas, theme: 'grid',
     styles: { fontSize: 9, cellPadding: 2.4, overflow: 'linebreak', textColor: PRETO, lineColor: FIO, lineWidth: 0.25 },
     columnStyles: { 0: { cellWidth: 42, fontStyle: 'bold', fillColor: FUNDO } },
     didDrawPage: (d) => { if (d.pageNumber > 1) cabecalho(pdf, logo); },
@@ -210,21 +199,21 @@ async function anexoIa(pdf: jsPDF, v: VistoriaIa, logo?: string) {
 export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
-  cabecalho(pdf, logo);
+  const inicio = cabecalho(pdf, logo);
   const paginas = paginarFotos(fotos);
-  const yFotos = quadro(pdf, v, fotos.length, 36) + 4;
+  const yFotos = quadro(pdf, v, fotos.length, inicio) + 4;
   const legendas = v.legendas ?? [];
   const grupoLeg = (n: number) => legendas.slice(n * FOTOS_POR_PAGINA, (n + 1) * FOTOS_POR_PAGINA);
   await gradeFotos(pdf, paginas[0] ?? [], grupoLeg(0), 0, yFotos);
   for (let n = 1; n < paginas.length; n++) {
-    pdf.addPage(); cabecalho(pdf, logo);
-    celula(pdf, M, 36, UTIL, 7.4, 'Fotos (continuação)', { negrito: true, alinhar: 'center', fundo: true });
-    await gradeFotos(pdf, paginas[n], grupoLeg(n), n * FOTOS_POR_PAGINA, 47.4);
+    pdf.addPage(); const topo = cabecalho(pdf, logo);
+    celula(pdf, M, topo, UTIL, 7.4, 'Fotos (continuação)', { negrito: true, alinhar: 'center', fundo: true });
+    await gradeFotos(pdf, paginas[n], grupoLeg(n), n * FOTOS_POR_PAGINA, topo + 11.4);
   }
   despacho(pdf, v, logo);
   await anexoIa(pdf, v, logo);
   const total = pdf.getNumberOfPages();
-  for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf); }
+  for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, n, total); }
   return pdf.output('blob');
 }
 
@@ -232,14 +221,6 @@ async function lerComoDataUrl(blob: Blob): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(new Error('Falha ao ler imagem.')); r.readAsDataURL(blob);
   });
-}
-
-/** Logo horizontal "Prefeitura de Niterói | SECONSER" usado no cabeçalho do RVC. */
-async function lerLogo(): Promise<string | undefined> {
-  try {
-    const r = await fetch('/logo-prefeitura-seconser.png');
-    return r.ok ? await lerComoDataUrl(await r.blob()) : undefined;
-  } catch { return undefined; }
 }
 
 export function nomeArquivoRvc(v: VistoriaIa): string {
@@ -254,7 +235,7 @@ export async function baixarVistoriaPdf(v: VistoriaIa): Promise<void> {
     if (error || !data) throw new Error('Não foi possível carregar todas as fotos. O PDF não foi gerado.');
     fotos.push(await lerComoDataUrl(data));
   }
-  const blob = await gerarVistoriaPdf(v, fotos, await lerLogo());
+  const blob = await gerarVistoriaPdf(v, fotos, await lerBrasao());
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
   a.href = url; a.download = nomeArquivoRvc(v); a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
