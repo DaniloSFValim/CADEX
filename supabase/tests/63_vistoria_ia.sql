@@ -11,9 +11,9 @@ declare
   v_vis uuid;
   r public.vistorias_ia;
 begin
-  if has_table_privilege('authenticated', 'public.vistorias_ia', 'update')
-     or has_table_privilege('authenticated', 'public.vistorias_ia', 'delete') then
-    raise exception 'ASSERT FALHOU: navegador não altera nem apaga vistorias';
+  -- Edição por coluna (64) e exclusão por gestor (66) são permitidas; UPDATE da tabela inteira não.
+  if has_table_privilege('authenticated', 'public.vistorias_ia', 'update') then
+    raise exception 'ASSERT FALHOU: navegador altera qualquer coluna da vistoria';
   end if;
   if has_table_privilege('anon', 'public.vistorias_ia', 'select') then
     raise exception 'ASSERT FALHOU: público não lê vistorias';
