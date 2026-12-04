@@ -6,7 +6,7 @@ import { RelatorioVistoria } from '../components/vistoria/RelatorioVistoria';
 import { useAuth } from '../lib/auth';
 import { listarVistorias, type VistoriaIa } from '../lib/vistoriaIa';
 
-/** Vistoria assistida de qualquer tipo, com ou sem licença: só a fiscalização (SECONSER). */
+/** Local único dos relatórios fotográficos de vistoria, com ou sem licença: só a fiscalização (SECONSER). */
 export default function VistoriasPage() {
   const { podeEditar } = useAuth();
   const [vistorias, setVistorias] = useState<VistoriaIa[] | null>(null);
@@ -15,7 +15,7 @@ export default function VistoriasPage() {
   const carregar = useCallback(() => { listarVistorias().then(setVistorias).catch(setError); }, []);
   useEffect(() => { if (podeEditar) carregar(); }, [podeEditar, carregar]);
 
-  if (!podeEditar) return <Aviso tom="atencao">A vistoria assistida é exclusiva da fiscalização (SECONSER).</Aviso>;
+  if (!podeEditar) return <Aviso tom="atencao">Os relatórios de vistoria são exclusivos da fiscalização (SECONSER).</Aviso>;
   if (error) return <ErrorNote error={error} />;
   if (!vistorias) return <Spinner />;
 
