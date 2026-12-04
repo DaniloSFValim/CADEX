@@ -10,7 +10,7 @@ maplibregl.setWorkerUrl(workerUrl);
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef, useState } from 'react';
-import { COR_SITUACAO, anosDasObras, obrasParaGeoJSON, pontosDeCalor, type ObraPublica } from '../lib/obras';
+import { COR_SITUACAO, anosDasObras, obrasParaGeoJSON, obrasParaMapa, pontosDeCalor, type ObraPublica } from '../lib/obras';
 import { comunicacoesParaGeoJSON, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { intervencoesParaGeoJSON, type IntervencaoPublica } from '../lib/intervencoesPublicas';
 import { carregarBairrosGeo, chaveBairro } from '../lib/bairros';
@@ -105,7 +105,7 @@ const RAIO_CALOR = ['interpolate', ['linear'], ['zoom'], 11, 26, 16, 48] as unkn
 const raioCalorPx = (zoom: number) => Math.min(48, Math.max(26, 26 + ((zoom - 11) * 22) / 5));
 
 /** Raio dos agrupamentos por quantidade de obras. */
-const RAIO_AGRUPAMENTO = ['step', ['get', 'point_count'], 16, 10, 20, 50, 26] as unknown as maplibregl.ExpressionSpecification;
+const RAIO_AGRUPAMENTO = ['step', ['get', 'licencas'], 16, 10, 20, 50, 26] as unknown as maplibregl.ExpressionSpecification;
 
 /** Cresce os agrupamentos de zero ao tamanho final, em cerca de 0,9 s. Não roda com "reduzir movimento" ativado. */
 function crescerAgrupamentos(m: maplibregl.Map) {
@@ -206,9 +206,12 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
         sources: {
           ...base.sources,
           obras: {
-            type: 'geojson', data: obrasParaGeoJSON([]), cluster: true, clusterRadius: 28, clusterMaxZoom: 16,
+            type: 'geojson', data: obrasParaMapa([]), cluster: true, clusterRadius: 28, clusterMaxZoom: 16,
             // Quantas obras do grupo estão em execução ou programadas: o agrupamento pisca se for maior que zero.
-            clusterProperties: { emAndamento: ['+', ['match', ['get', 'situacao'], ['vigente', 'aguardando_inicio'], 1, 0]] },
+            clusterProperties: {
+              licencas: ['+', ['get', 'licenca']],
+              emAndamento: ['+', ['*', ['get', 'licenca'], ['match', ['get', 'situacao'], ['vigente', 'aguardando_inicio'], 1, 0]]],
+            },
           },
           // Calor e área de toque usam cada obra, sem agrupar: a densidade precisa contar obra por obra.
           brutas: { type: 'geojson', data: obrasParaGeoJSON([]) },
@@ -258,7 +261,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           {
             id: 'obras-agrupamentos-contagem', type: 'symbol', source: 'obras', filter: ['has', 'point_count'],
             layout: {
-              'text-field': ['to-string', ['get', 'point_count']], 'text-font': ['Noto Sans Medium'],
+              'text-field': ['to-string', ['max', ['get', 'licencas'], 1]], 'text-font': ['Noto Sans Medium'],
               'text-size': 13, 'text-allow-overlap': true,
             },
             paint: { 'text-color': '#ffffff' },
@@ -275,7 +278,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           {
             // Halo pulsante atrás das obras vigentes: mostra quais trechos estão autorizados agora.
             id: 'obras-vigentes-halo', type: 'circle', source: 'obras',
-            filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'point_count']], ['==', ['get', 'situacao'], 'vigente']],
+            filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'point_count']], ['!', ['has', 'marco']], ['==', ['get', 'situacao'], 'vigente']],
             paint: { 'circle-color': '#1e7b4c', 'circle-radius': 8, 'circle-opacity': 0 },
           },
           {
@@ -327,14 +330,14 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           // Obras em execução ou programadas: anel que pisca, para chamar a atenção. Fica abaixo dos pontos.
           {
             id: 'obras-pulso', type: 'circle', source: 'obras',
-            filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'point_count']],
+            filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'point_count']], ['!', ['has', 'marco']],
               ['match', ['get', 'situacao'], ['vigente', 'aguardando_inicio'], true, false]],
             paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': corPorSituacao,
               'circle-stroke-width': 3, 'circle-stroke-opacity': 0.9 },
           },
           {
             id: 'obras-pontos', type: 'circle', source: 'obras',
-            filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'point_count']]],
+            filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'point_count']], ['!', ['has', 'marco']]],
             paint: {
               'circle-color': corPorSituacao, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 8],
               'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
@@ -500,7 +503,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
       m.on('mouseleave', 'obras-pontos', () => { m.getCanvas().style.cursor = ''; sairDaObra(); });
       m.on('mouseleave', 'obras-linhas', () => { m.getCanvas().style.cursor = ''; sairDaObra(); });
       m.on('mousemove', 'obras-agrupamentos', (e: maplibregl.MapLayerMouseEvent) => {
-        const n = Number(e.features?.[0]?.properties?.point_count ?? 0);
+        const n = Math.max(1, Number(e.features?.[0]?.properties?.licencas ?? 0));
         balao.setLngLat(e.lngLat).setText(`${n} obras neste grupo · clique para abrir`).addTo(m);
       });
       m.on('mouseleave', 'obras-agrupamentos', () => { m.getCanvas().style.cursor = ''; balao.remove(); });
@@ -598,7 +601,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
     if (!pronto || !mapa.current) return;
     const m = mapa.current;
     const aplica = () => {
-      (m.getSource('obras') as maplibregl.GeoJSONSource).setData(obrasParaGeoJSON(obras));
+      (m.getSource('obras') as maplibregl.GeoJSONSource).setData(obrasParaMapa(obras));
       (m.getSource('brutas') as maplibregl.GeoJSONSource).setData(obrasParaGeoJSON(obras));
       if (obras.length > 0) crescerAgrupamentos(m);
     };
