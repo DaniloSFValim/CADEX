@@ -7,9 +7,20 @@ export interface CamposVistoria {
   latitude: number | null;
   longitude: number | null;
   precisao_gps: number | null;
+  demanda: string;
+  demandante: string;
+  prazo_decorrido: string;
+  prazo_a_vencer: string;
+  resp_nome: string;
+  resp_cargo: string;
+  resp_matricula: string;
 }
+/** Limites iguais aos do banco (migração vistoria_rvc). */
+export const LIMITES_RVC = { demanda: 200, demandante: 100, prazo_decorrido: 50, prazo_a_vencer: 50, resp_nome: 100, resp_cargo: 100, resp_matricula: 30 } as const;
+export const DEMANDANTE_PADRAO = 'SECONSER';
 export const CAMPOS_VAZIOS: CamposVistoria = {
   empresa_nome: '', processo_sei: '', gravidade: 'rotina', parecer_fiscal: '', latitude: null, longitude: null, precisao_gps: null,
+  demanda: '', demandante: DEMANDANTE_PADRAO, prazo_decorrido: '', prazo_a_vencer: '', resp_nome: '', resp_cargo: '', resp_matricula: '',
 };
 /** Serialize only allowed inputs, even when the source is a complete database row. */
 export function camposEditaveis(c: Partial<{ [K in keyof CamposVistoria]: CamposVistoria[K] | null }>): CamposVistoria {
@@ -17,10 +28,13 @@ export function camposEditaveis(c: Partial<{ [K in keyof CamposVistoria]: Campos
     empresa_nome: c.empresa_nome ?? '', processo_sei: c.processo_sei ?? '',
     gravidade: c.gravidade ?? 'rotina', parecer_fiscal: c.parecer_fiscal ?? '',
     latitude: c.latitude ?? null, longitude: c.longitude ?? null, precisao_gps: c.precisao_gps ?? null,
+    demanda: c.demanda ?? '', demandante: c.demandante ?? DEMANDANTE_PADRAO, prazo_decorrido: c.prazo_decorrido ?? '', prazo_a_vencer: c.prazo_a_vencer ?? '',
+    resp_nome: c.resp_nome ?? '', resp_cargo: c.resp_cargo ?? '', resp_matricula: c.resp_matricula ?? '',
   };
 }
 export function problemaCampos(c: CamposVistoria): string | null {
   if (c.empresa_nome.length > 150 || c.processo_sei.length > 50 || c.parecer_fiscal.length > 4000) return 'Um dos campos excede o limite permitido.';
+  for (const [k, max] of Object.entries(LIMITES_RVC)) if (c[k as keyof typeof LIMITES_RVC].length > max) return 'Um dos campos excede o limite permitido.';
   if (!(c.gravidade in GRAVIDADES_FISCAL)) return 'Gravidade inválida.';
   if ((c.latitude === null) !== (c.longitude === null)) return 'Informe ambas as coordenadas.';
   if (c.latitude !== null && (!Number.isFinite(c.latitude) || Math.abs(c.latitude) > 90)) return 'Latitude inválida.';
