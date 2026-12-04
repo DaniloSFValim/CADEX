@@ -1,19 +1,15 @@
 import { useRef, useState } from 'react';
 import { Button, inputClass } from '../ui';
 import { PublicIcon } from '../PublicIcon';
-import { paginarFotos, resumoFolhas, validarDistribuicaoFotos } from '../../lib/vistoriaPdf';
+import { paginarFotos, resumoFolhas } from '../../lib/vistoriaPdf';
 import { LEGENDA_MAX, moverItem, prepararFoto, type ItemFoto } from '../../lib/vistoriaFotos';
 
 /**
  * Seleciona (câmera ou arquivos), reordena e legenda as fotos.
  * A ordem aqui é a ordem da grade do PDF; a legenda sai abaixo de cada foto.
  */
-/** Resumo de folhas: cada folha tem exatamente 6 fotos (paisagem) ou 4 (retrato). */
-function folhasTexto(n: number): string {
-  if (!n) return 'sem folhas';
-  const f = paginarFotos(n);
-  return f ? resumoFolhas(f) : 'distribuição inválida';
-}
+/** Resumo de folhas: todas em retrato, até 4 fotos cada, mais a folha de informações complementares. */
+const folhasTexto = (n: number) => resumoFolhas(paginarFotos(n));
 
 export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFoto[]; onChange: (i: ItemFoto[]) => void; disabled: boolean }) {
   const camera = useRef<HTMLInputElement>(null);
@@ -57,7 +53,6 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
                onChange={(e) => void adicionar(e.currentTarget.files, e.currentTarget)} />
       </div>
       {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
-      {!preparando && validarDistribuicaoFotos(itens.length) && <p role="status" className="text-sm text-amber-800">{validarDistribuicaoFotos(itens.length)}</p>}
       {itens.length > 0 && (
         <ol className="grid gap-3 sm:grid-cols-2">
           {itens.map((item, i) => (

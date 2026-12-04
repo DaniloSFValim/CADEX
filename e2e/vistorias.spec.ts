@@ -44,11 +44,10 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await page.getByLabel('Fotos da vistoria').setInputFiles([
     { name: 'geral.png', mimeType: 'image/png', buffer: png }, { name: 'detalhe.png', mimeType: 'image/png', buffer: png },
   ]);
-  await expect(page.getByText(/Com 2 fotos não é possível montar folhas completas/)).toBeVisible();
   await page.getByLabel('Fotos da vistoria').setInputFiles([
     { name: 'c.png', mimeType: 'image/png', buffer: png }, { name: 'd.png', mimeType: 'image/png', buffer: png },
   ]);
-  await expect(page.getByText('4 foto(s) · 1 retrato (1 folha)')).toBeVisible();
+  await expect(page.getByText('4 foto(s) · 1 folha de fotos + informações complementares (2 folhas, retrato)')).toBeVisible();
   await page.getByRole('textbox', { name: 'Legenda da foto 1' }).fill('Vista geral');
   await page.getByRole('textbox', { name: 'Legenda da foto 2' }).fill('Detalhe da vala');
   await page.getByRole('button', { name: 'Mover foto 2 para cima' }).click();
@@ -75,7 +74,7 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Visualizar PDF' }).click();
   const previa = page.getByRole('dialog', { name: 'Pré-visualização do relatório' });
-  await expect(previa.getByText('1 retrato (1 folha)')).toBeVisible();
+  await expect(previa.getByText('1 folha de fotos + informações complementares (2 folhas, retrato)')).toBeVisible();
   await expect(previa.getByTestId('hash-previa')).toHaveText(/^([0-9A-F]{4} ){15}[0-9A-F]{4}$/);
   await expect(previa.getByTitle('Relatório em PDF')).toBeVisible();
   const download = page.waitForEvent('download');

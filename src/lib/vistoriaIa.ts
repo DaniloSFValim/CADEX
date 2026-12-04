@@ -1,6 +1,5 @@
 import { supabase } from './supabase';
 import { CAMPOS_VAZIOS, camposEditaveis, problemaCampos, type CamposVistoria } from './vistoriaCampos';
-import { validarDistribuicaoFotos } from './vistoriaPdf';
 import { legendasDe, problemaLegendas, type ItemFoto } from './vistoriaFotos';
 
 // ---------------------------------------------------------------------
@@ -96,7 +95,7 @@ function amostras(itens: ItemFoto[]): { type: string; size: number }[] {
 }
 
 export function problemaItens(dados: DadosVistoria, itens: ItemFoto[]): string | null {
-  return problemaEnvio(dados, amostras(itens)) ?? validarDistribuicaoFotos(itens.length) ?? problemaLegendas(itens.map((i) => i.legenda));
+  return problemaEnvio(dados, amostras(itens)) ?? problemaLegendas(itens.map((i) => i.legenda));
 }
 
 /** Envia as fotos novas na ordem escolhida; devolve os caminhos na mesma ordem dos itens. */

@@ -30,9 +30,10 @@ export function PreviewRelatorio({ previa, onFechar }: { previa: PdfPreparado | 
         <ol className="flex flex-wrap gap-2 text-xs" aria-label="Folhas do relatório">
           {previa.folhas.map((f, i) => (
             <li key={i} className="rounded-md border border-tinta-200 px-2 py-1">
-              Folha {i + 1}: {f.orientacao === 'paisagem' ? 'paisagem' : 'retrato'} · {f.fotos ? `fotos ${f.inicio + 1}–${f.inicio + f.fotos}` : 'sem fotos'}
+              Folha {i + 1}: retrato · fotos {f.inicio + 1}–{f.inicio + f.fotos}
             </li>
           ))}
+          <li className="rounded-md border border-tinta-200 px-2 py-1">Folha {previa.folhas.length + 1}: retrato · informações complementares</li>
         </ol>
         {url && <iframe title="Relatório em PDF" src={url} className="h-[65svh] w-full rounded-md border border-tinta-200 bg-tinta-50" />}
         <div className="flex flex-wrap justify-end gap-2">

@@ -33,4 +33,4 @@
 - Fotos da vistoria: a ordem de `fotos` é a ordem do PDF e `legendas` segue a mesma ordem; o form nunca usa `capture` no seletor de galeria (só no botão de câmera) e `vercel.json` mantém `camera=(self)`, senão a câmera abre preta.
 
 - Inspection forms order identification, findings, photographic evidence and technical opinion using shared form primitives. Why: inspections belong to the same official-document family without changing saved data or authority.
-- Relatório fotográfico: folhas sempre com exatamente 4 (retrato) ou 6 (paisagem) fotos via `paginarFotos`; o PDF é pré-visualizado e o download reutiliza o mesmo Blob, para o hash conferido ser o do arquivo baixado.
+- Relatório fotográfico: todas as folhas em A4 retrato com até 4 fotos (`paginarFotos`), cabeçalho RVC do modelo SECONSER (`cabecalhoRvc`) em todas e a última sempre de informações complementares; o PDF é pré-visualizado e o download reutiliza o mesmo Blob, para o hash conferido ser o do arquivo baixado.
