@@ -1,26 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import { textoLegenda, dataExtenso, diaSemana, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos, recorteCobrir } from './vistoriaPdf';
+import { textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
 const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null };
-const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+/** Foto deitada 4:3. */
+const px43 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAADklEQVR4nGNoQAIMODkAXzYSAY5zHKsAAAAASUVORK5CYII=';
+/** Área de fotos de uma folha A4 retrato abaixo do cabeçalho (mm). */
+const AREA = { largura: 180, altura: 195 };
+const PE = 3 / 4; const DEITADA = 4 / 3;
+const todas = (f: ReturnType<typeof paginarFotos>) => f.flatMap((x) => x.linhas.flatMap((l) => l.itens));
 describe('Relatório fotográfico (RVC)', () => {
   it('gera PDF sem fotos', async () => {
     expect((await (await gerarVistoriaPdf(v)).text()).startsWith('%PDF-')).toBe(true);
   });
   const paginas = (t: string) => (t.match(/\/Type \/Page\n/g) ?? []).length;
-  it('até 4 fotos por folha, sobra na última folha de fotos', () => {
-    expect(paginarFotos(4).map((f) => f.fotos)).toEqual([4]);
-    expect(paginarFotos(7).map((f) => f.fotos)).toEqual([4, 3]);
-    expect(paginarFotos(9).map((f) => [f.inicio, f.fotos])).toEqual([[0, 4], [4, 4], [8, 1]]);
-    expect(paginarFotos(0)).toEqual([]);
+  it('foto inteira dentro do quadro, centralizada e sem distorção', () => {
+    for (const [sw, sh] of [[3000, 4000], [4000, 3000], [1000, 1000]]) {
+      const e = encaixeConter(sw, sh, 80, 60);
+      expect(e.x).toBeGreaterThanOrEqual(-1e-9); expect(e.y).toBeGreaterThanOrEqual(-1e-9);
+      expect(e.x + e.w).toBeLessThanOrEqual(80 + 1e-9); expect(e.y + e.h).toBeLessThanOrEqual(60 + 1e-9);
+      expect(e.w / e.h).toBeCloseTo(sw / sh, 6);
+    }
+    expect(encaixeConter(3000, 4000, 80, 60)).toEqual({ x: 17.5, y: 0, w: 45, h: 60 });
+  });
+  it('agrupa em pé com em pé e deitada com deitada, independente da ordem enviada', () => {
+    expect(formarLinhas([PE, DEITADA, PE, DEITADA])).toEqual([[0, 2], [1, 3]]);
+    expect(formarLinhas([DEITADA, PE, DEITADA])).toEqual([[0, 2], [1]]);
+    expect(formarLinhas([PE, DEITADA])).toEqual([[0, 1]]);
+  });
+  it('mistura fotos em pé e deitadas na mesma folha', () => {
+    const f = paginarFotos([PE, PE, DEITADA, DEITADA], AREA);
+    expect(f).toHaveLength(1);
+    expect(f[0].linhas.map((l) => l.itens)).toEqual([[0, 1], [2, 3]]);
+  });
+  it('usa menos folhas: 6 deitadas cabem numa folha; 4 em pé por folha', () => {
+    expect(paginarFotos(Array(6).fill(DEITADA), AREA).map((f) => f.fotos)).toEqual([6]);
+    expect(paginarFotos(Array(8).fill(PE), AREA).map((f) => f.fotos)).toEqual([4, 4]);
+    expect(paginarFotos([], AREA)).toEqual([]);
+  });
+  it('nenhuma folha passa da área útil e toda foto aparece uma única vez', () => {
+    const props = [PE, DEITADA, DEITADA, PE, 1, PE, DEITADA, 16 / 9, PE, 9 / 16, DEITADA];
+    const f = paginarFotos(props, AREA);
+    for (const folha of f) expect(folha.linhas.reduce((t, l) => t + l.altura, 0)).toBeLessThanOrEqual(AREA.altura + 1e-6);
+    expect([...todas(f)].sort((a, b) => a - b)).toEqual(props.map((_, i) => i));
+    expect(f.map((x) => x.inicio)).toEqual(f.map((_, i) => f.slice(0, i).reduce((t, y) => t + y.fotos, 0)));
   });
   it('todas as folhas em retrato e a última é de informações complementares', async () => {
-    const texto = await (await gerarVistoriaPdf({ ...v, fotos: Array(6).fill('x') }, Array(6).fill(px))).text();
-    expect(paginas(texto)).toBe(3);
+    const texto = await (await gerarVistoriaPdf({ ...v, fotos: Array(6).fill('x') }, Array(6).fill(px43))).text();
+    expect(paginas(texto)).toBe(2);
     expect(texto).not.toMatch(/MediaBox \[0 0 841/);
     expect(texto).toContain('Informa');
     expect(texto).not.toContain('DESPACHO');
+  });
+  it('legenda acompanha a sua foto após a reorganização', async () => {
+    const f = paginarFotos([DEITADA, PE, DEITADA], AREA);
+    expect(todas(f)).toEqual([0, 2, 1]);
   });
   it('cabeçalho traz os campos do modelo', async () => {
     const texto = await (await gerarVistoriaPdf(v)).text();
@@ -34,9 +68,6 @@ describe('Relatório fotográfico (RVC)', () => {
   it('escreve data como no modelo', () => {
     expect(diaSemana(v.criado_em)).toBe('Terça-Feira');
     expect(dataExtenso(v.criado_em)).toBe('10 de novembro de 2026');
-  });
-  it('recorta foto na proporção da célula', () => {
-    expect(recorteCobrir(4000, 2000, 100, 100)).toEqual({ x: 1000, y: 0, w: 2000, h: 2000 });
   });
   it('nomeia arquivo com número e processo', () => expect(nomeArquivoRvc({ ...v, processo_sei: 'NIT-050120/001158/2026' })).toBe('RVC-128-NIT-050120_001158_2026.pdf'));
   it('legenda numerada', () => expect(textoLegenda(3, ' Vista geral ')).toBe('Foto 3 – Vista geral'));

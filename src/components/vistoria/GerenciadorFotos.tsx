@@ -1,16 +1,13 @@
 import { useRef, useState } from 'react';
 import { Button, inputClass } from '../ui';
 import { PublicIcon } from '../PublicIcon';
-import { paginarFotos, resumoFolhas } from '../../lib/vistoriaPdf';
 import { LEGENDA_MAX, moverItem, prepararFoto, type ItemFoto } from '../../lib/vistoriaFotos';
 
 /**
  * Seleciona (câmera ou arquivos), reordena e legenda as fotos.
- * A ordem aqui é a ordem da grade do PDF; a legenda sai abaixo de cada foto.
+ * No PDF, as fotos são reorganizadas automaticamente (em pé e deitadas) para usar menos
+ * folhas, sempre inteiras; a legenda acompanha cada foto.
  */
-/** Resumo de folhas: todas em retrato, até 4 fotos cada, mais a folha de informações complementares. */
-const folhasTexto = (n: number) => resumoFolhas(paginarFotos(n));
-
 export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFoto[]; onChange: (i: ItemFoto[]) => void; disabled: boolean }) {
   const camera = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
@@ -46,7 +43,7 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" onClick={() => camera.current?.click()} disabled={ocupado}><PublicIcon name="switchCamera" />Tirar foto</Button>
         <Button variant="secondary" onClick={() => galeria.current?.click()} disabled={ocupado}><PublicIcon name="file" />Escolher da galeria</Button>
-        <span className="text-xs text-tinta-500">{preparando ? 'Preparando fotos…' : `${itens.length} foto(s) · ${folhasTexto(itens.length)}`}</span>
+        <span className="text-xs text-tinta-500">{preparando ? 'Preparando fotos…' : `${itens.length} foto(s) · organizadas automaticamente no PDF, sem cortes`}</span>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label="Tirar foto com a câmera"
                onChange={(e) => void adicionar(e.currentTarget.files, e.currentTarget)} />
         <input ref={galeria} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Fotos da vistoria"
