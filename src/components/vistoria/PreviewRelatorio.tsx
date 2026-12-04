@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../ui';
 import { Dialogo } from '../Dialogo';
 import { PublicIcon } from '../PublicIcon';
-import { baixarBlob, hashLegivel, resumoFolhas, type PdfPreparado } from '../../lib/vistoriaPdf';
+import { baixarBlob, detalhesEmissao, hashLegivel, resumoFolhas, type PdfPreparado } from '../../lib/vistoriaPdf';
 
 /**
  * Pré-visualiza o relatório fotográfico antes do download: folhas, orientação e hash.
@@ -26,6 +26,8 @@ export function PreviewRelatorio({ previa, onFechar }: { previa: PdfPreparado | 
           <div><dt className="text-tinta-500">Folhas</dt><dd className="font-medium">{resumoFolhas(previa.folhas)}</dd></div>
           <div className="sm:col-span-3"><dt className="text-tinta-500">Hash de autenticação (SHA-256), igual no rodapé de cada folha</dt>
             <dd className="break-all font-mono text-xs font-semibold" data-testid="hash-previa">{hashLegivel(previa.hash)}</dd></div>
+          <div className="sm:col-span-3"><dt className="text-tinta-500">Emissão registrada</dt>
+            <dd className="text-xs" data-testid="emissao-previa">{detalhesEmissao(previa.emissao, previa.emissao.emitido_em)}</dd></div>
         </dl>
         <ol className="flex flex-wrap gap-2 text-xs" aria-label="Folhas do relatório">
           {previa.folhas.map((f, i) => (
