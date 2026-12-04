@@ -1,13 +1,13 @@
 import type { jsPDF } from 'jspdf';
 import type { VistoriaIa } from './vistoriaIa';
-import { COR_CINZA, COR_FIO, COR_MARCA, COR_TINTA } from './pdfFolha';
-import { lerBrasao } from './brasao';
+import { COR_CINZA, COR_MARCA, COR_TINTA } from './pdfFolha';
 import { supabase } from './supabase';
 
 // ---------------------------------------------------------------------
 // Relatório fotográfico de vistoria de campo (RVC).
-// Cada folha leva 4 fotos (retrato, grade 2×2) ou 6 fotos (paisagem, grade 3×2),
-// escolhido automaticamente. Sem página de despacho. O rodapé de cada folha traz
+// Todas as folhas são A4 retrato: até 4 fotos por folha (grade 2×2) e, por último,
+// sempre uma folha de informações complementares. Cabeçalho igual ao modelo SECONSER
+// em todas as folhas. Sem página de despacho. O rodapé de cada folha traz
 // o hash de autenticação (SHA-256 do conteúdo), como nos demais documentos.
 // As fotos são recortadas para preencher a célula (nunca no tamanho original).
 // ---------------------------------------------------------------------
@@ -16,12 +16,11 @@ const M = 12;
 const FUSO = 'America/Sao_Paulo';
 const FUNDO: [number, number, number] = [238, 238, 238];
 
-export type Orientacao = 'retrato' | 'paisagem';
+/** Todas as folhas do relatório são A4 retrato. */
+export type Orientacao = 'retrato';
 export interface FolhaFotos { orientacao: Orientacao; inicio: number; fotos: number }
-export const FOTOS_FOLHA: Record<Orientacao, { colunas: number; linhas: number }> = {
-  retrato: { colunas: 2, linhas: 2 },
-  paisagem: { colunas: 3, linhas: 2 },
-};
+export const FOTOS_POR_FOLHA = 4;
+const GRADE = { colunas: 2, linhas: 2 };
 
 export function dataCurta(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO });
@@ -37,38 +36,20 @@ export function dataExtenso(iso: string): string {
 }
 
 /**
- * Distribui as fotos em folhas de exatamente 6 (paisagem, 3×2) ou 4 (retrato, 2×2),
- * usando o máximo de folhas de 6. Ex.: 4 → [R4]; 6 → [P6]; 8 → [R4, R4]; 10 → [P6, R4]; 14 → [P6, R4, R4].
- * Devolve null quando o total não fecha em folhas completas (2 ou número ímpar).
- * Sem fotos: uma folha retrato só com a identificação.
+ * Distribui as fotos em folhas A4 retrato de até 4 fotos (grade 2×2). Ex.: 4 → [4]; 7 → [4, 3]; 9 → [4, 4, 1].
+ * Sem fotos: nenhuma folha de fotos (o relatório tem só a folha de informações complementares).
  */
-export function paginarFotos(total: number): FolhaFotos[] | null {
-  if (total === 0) return [{ orientacao: 'retrato', inicio: 0, fotos: 0 }];
-  for (let seis = Math.floor(total / 6); seis >= 0; seis--) {
-    const resto = total - seis * 6;
-    if (resto % 4 !== 0) continue;
-    const folhas: FolhaFotos[] = [];
-    for (let k = 0; k < seis; k++) folhas.push({ orientacao: 'paisagem', inicio: k * 6, fotos: 6 });
-    for (let k = 0; k < resto / 4; k++) folhas.push({ orientacao: 'retrato', inicio: seis * 6 + k * 4, fotos: 4 });
-    return folhas;
-  }
-  return null;
+export function paginarFotos(total: number): FolhaFotos[] {
+  const folhas: FolhaFotos[] = [];
+  for (let i = 0; i < total; i += FOTOS_POR_FOLHA) folhas.push({ orientacao: 'retrato', inicio: i, fotos: Math.min(FOTOS_POR_FOLHA, total - i) });
+  return folhas;
 }
 
-/** Mensagem de bloqueio quando o total de fotos não fecha folhas de 4 ou 6; null se estiver válido. */
-export function validarDistribuicaoFotos(total: number): string | null {
-  if (total === 0 || paginarFotos(total)) return null;
-  const acima = total < 4 ? 4 : total + 1;
-  const abaixo = total > 4 ? total - 1 : null;
-  const add = `inclua mais ${acima - total} foto${acima - total > 1 ? 's' : ''}`;
-  const sug = abaixo ? `${add} ou remova 1` : add;
-  return `Com ${total} foto${total > 1 ? 's' : ''} não é possível montar folhas completas de 4 (retrato) ou 6 (paisagem): ${sug}.`;
-}
-
-/** "1 paisagem + 1 retrato (2 folhas)". */
+/** "2 folhas de fotos + informações complementares (3 folhas)". */
 export function resumoFolhas(folhas: FolhaFotos[]): string {
-  const p = folhas.filter((x) => x.orientacao === 'paisagem').length, r = folhas.length - p;
-  return [p && `${p} paisagem`, r && `${r} retrato`].filter(Boolean).join(' + ') + ` (${folhas.length} folha${folhas.length > 1 ? 's' : ''})`;
+  const n = folhas.length;
+  const fotos = n ? `${n} folha${n > 1 ? 's' : ''} de fotos + ` : '';
+  return `${fotos}informações complementares (${n + 1} folha${n + 1 > 1 ? 's' : ''}, retrato)`;
 }
 
 /** Recorte centralizado da imagem (sw×sh) para a proporção da célula (cw×ch): preenche sem distorcer. */
@@ -132,79 +113,74 @@ function formatoImagem(src: string): string {
 const larg = (pdf: jsPDF) => pdf.internal.pageSize.getWidth();
 const alt = (pdf: jsPDF) => pdf.internal.pageSize.getHeight();
 
-/** Cabeçalho oficial (brasão e órgão), compacto, centralizado na largura da folha. */
-function cabecalho(pdf: jsPDF, logo: string | undefined, compacto: boolean): number {
-  const W = larg(pdf);
-  let y = M - 2;
-  const h = compacto ? 13 : 17;
-  if (logo) {
-    const { width, height } = pdf.getImageProperties(logo);
-    pdf.addImage(logo, 'PNG', (W - h * (width / height)) / 2, y, h * (width / height), h);
-  }
-  y += h + 1.5;
-  const orgao: [string, number, [number, number, number], 'normal' | 'bold'][] = [
-    ['PREFEITURA MUNICIPAL DE NITERÓI', 8.5, COR_TINTA, 'bold'],
-    ['SECRETARIA DE CONSERVAÇÃO E SERVIÇOS PÚBLICOS', 6.8, COR_CINZA, 'normal'],
-    ['FISCALIZAÇÃO DE SERVIÇOS CONCEDIDOS', 6.8, COR_MARCA, 'bold'],
-  ];
-  for (const [t, tam, cor, estilo] of orgao) {
-    pdf.setFont('helvetica', estilo).setFontSize(tam).setTextColor(...cor);
-    pdf.text(t, W / 2, y + 2.8, { align: 'center' });
-    y += 3.5;
-  }
-  return y + 2;
+type Alinh = 'left' | 'center';
+/** Célula com borda e texto encolhido para caber em uma linha (ou duas, se `duas`). */
+function celula(pdf: jsPDF, x: number, y: number, w: number, h: number, texto: string,
+  o: { negrito?: boolean; fundo?: boolean; tam?: number; alinh?: Alinh; duas?: boolean } = {}) {
+  if (o.fundo) pdf.setFillColor(...FUNDO).rect(x, y, w, h, 'F');
+  pdf.setDrawColor(...COR_TINTA).setLineWidth(0.2).rect(x, y, w, h);
+  pdf.setFont('helvetica', o.negrito ? 'bold' : 'normal').setTextColor(...COR_TINTA);
+  let tam = o.tam ?? 8; pdf.setFontSize(tam);
+  const cabe = () => o.duas ? (pdf.splitTextToSize(texto, w - 2) as string[]).length <= 2 : pdf.getTextWidth(texto) <= w - 2;
+  while (tam > 5 && !cabe()) { tam -= 0.25; pdf.setFontSize(tam); }
+  const linhas = o.duas ? (pdf.splitTextToSize(texto, w - 2) as string[]).slice(0, 2) : [texto];
+  const lh = tam * 0.38; const y0 = y + h / 2 - ((linhas.length - 1) * lh) / 2 + tam * 0.13;
+  const tx = o.alinh === 'center' ? x + w / 2 : x + 1.2;
+  linhas.forEach((l, i) => pdf.text(l, tx, y0 + i * lh, { align: o.alinh ?? 'left' }));
 }
 
-/** Faixa de título azul. */
-function faixa(pdf: jsPDF, texto: string, y: number): number {
-  const W = larg(pdf);
-  pdf.setFillColor(...COR_MARCA).rect(M, y, W - 2 * M, 6.5, 'F');
-  pdf.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(255, 255, 255);
-  pdf.text(texto, W / 2, y + 4.5, { align: 'center' });
-  pdf.setTextColor(...COR_TINTA);
-  return y + 6.5;
-}
-
-/** Linha de células "rótulo / valor" ocupando a largura útil. */
-function linhaCampos(pdf: jsPDF, itens: [string, string][], y: number): number {
-  const W = larg(pdf) - 2 * M; const w = W / itens.length; const h = 9;
-  itens.forEach(([rotulo, valor], i) => {
-    const x = M + i * w;
-    pdf.setDrawColor(...COR_FIO).setLineWidth(0.25).rect(x, y, w, h);
-    pdf.setFont('helvetica', 'bold').setFontSize(5.8).setTextColor(...COR_CINZA);
-    pdf.text(rotulo.toUpperCase(), x + 1.5, y + 3);
-    pdf.setFont('helvetica', 'normal').setTextColor(...COR_TINTA);
-    let tam = 8.5; pdf.setFontSize(tam);
-    while (tam > 6 && pdf.getTextWidth(valor) > w - 3) { tam -= 0.25; pdf.setFontSize(tam); }
-    const [l] = pdf.splitTextToSize(valor, w - 3) as string[];
-    pdf.text(l ?? '', x + 1.5, y + 7.2);
-  });
-  return y + h;
-}
-
-function quadro(pdf: jsPDF, v: VistoriaIa, totalFotos: number, y0: number, orientacao: Orientacao): number {
-  let y = faixa(pdf, 'RELATÓRIO FOTOGRÁFICO DE VISTORIA DE CAMPO (RVC)', y0);
+/**
+ * Cabeçalho do RVC exatamente como o modelo SECONSER: título da subsecretaria e
+ * nº/data/dia; título do RVC e processo; demanda, local, demandante, resp. técnico,
+ * prazos e coordenadas; por fim a faixa cinza da seção (ex.: "Fotos (04)").
+ */
+export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string): number {
+  const W = larg(pdf) - 2 * M; const x0 = M; const fim = M + W;
+  const lr = 28, vr = 36; const xr = fim - lr - vr; const xrv = xr + lr;
+  const ll = 22; const xl = x0 + ll;
+  const lt = 18, vt = 22; const xt = xr - lt - vt; const xtv = xt + lt;
+  const h = 7; let y = M;
   const coords = v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '-';
-  const campos: [string, string][] = [
-    ['Relatório nº', v.numero !== null ? String(v.numero) : '-'], ['Data', dataCurta(v.criado_em)],
-    ['Dia da semana', diaSemana(v.criado_em)], ['Processo', ou(v.processo_sei)],
-    ['Demanda', ou(v.demanda)], ['Local', ou(v.local)], ['Demandante', ou(v.demandante)], ['Empresa envolvida', ou(v.empresa_nome)],
-    ['Responsável técnico', ou(v.resp_nome)], ['Prazo decorrido', ou(v.prazo_decorrido)], ['Prazo a vencer', ou(v.prazo_a_vencer)], ['Coordenadas', coords],
+  celula(pdf, x0, y, xr - x0, 3 * h, 'Subsecretaria de Serviços Concedidos', { negrito: true, tam: 15, alinh: 'center' });
+  const dir: [string, string, boolean][] = [
+    ['Relatório nº', v.numero !== null ? String(v.numero) : '-', true],
+    ['Data do relatório', dataCurta(v.criado_em), true],
+    ['Dia da semana', diaSemana(v.criado_em), false],
   ];
-  const porLinha = orientacao === 'paisagem' ? 6 : 4;
-  for (let i = 0; i < campos.length; i += porLinha) y = linhaCampos(pdf, campos.slice(i, i + porLinha), y);
-  const W = larg(pdf);
-  pdf.setFillColor(...FUNDO).rect(M, y, W - 2 * M, 6, 'F');
-  pdf.setDrawColor(...COR_FIO).rect(M, y, W - 2 * M, 6);
-  pdf.setFont('helvetica', 'bold').setFontSize(8).setTextColor(...COR_TINTA);
-  pdf.text(`Registros fotográficos (${String(totalFotos).padStart(2, '0')})`, W / 2, y + 4.1, { align: 'center' });
-  return y + 6;
+  dir.forEach(([r, val, neg], i) => {
+    celula(pdf, xr, y + i * h, lr, h, r, { negrito: true, fundo: true, duas: true });
+    celula(pdf, xrv, y + i * h, vr, h, val, { negrito: neg, alinh: 'center' });
+  });
+  y += 3 * h;
+  celula(pdf, x0, y, xr - x0, h, 'Relatório de Vistoria de Campo (RVC)', { negrito: true, tam: 9, alinh: 'center' });
+  celula(pdf, xr, y, lr, h, 'Processo', { negrito: true, fundo: true });
+  celula(pdf, xrv, y, vr, h, ou(v.processo_sei), { tam: 6.5, alinh: 'center' });
+  y += h;
+  celula(pdf, x0, y, ll, h, 'Demanda', { negrito: true, fundo: true });
+  celula(pdf, xl, y, xr - xl, h, ou(v.demanda), { negrito: true });
+  celula(pdf, xr, y, lr, h, 'Prazo decorrido', { negrito: true, fundo: true });
+  celula(pdf, xrv, y, vr, h, ou(v.prazo_decorrido), { alinh: 'center' });
+  y += h;
+  celula(pdf, x0, y, ll, h, 'Local', { negrito: true, fundo: true });
+  celula(pdf, xl, y, xr - xl, h, ou(v.local));
+  celula(pdf, xr, y, lr, h, 'Prazo a vencer', { negrito: true, fundo: true });
+  celula(pdf, xrv, y, vr, h, ou(v.prazo_a_vencer), { alinh: 'center' });
+  y += h;
+  celula(pdf, x0, y, ll, h, 'Demandante', { negrito: true, fundo: true });
+  celula(pdf, xl, y, xt - xl, h, ou(v.demandante));
+  celula(pdf, xt, y, lt, h, 'Resp. Téc.', { negrito: true, fundo: true });
+  celula(pdf, xtv, y, vt, h, ou(v.resp_nome), { alinh: 'center' });
+  celula(pdf, xr, y, lr, h, 'Coordenadas', { negrito: true, fundo: true });
+  celula(pdf, xrv, y, vr, h, coords, { tam: 6.5, alinh: 'center' });
+  y += h;
+  celula(pdf, x0, y, W, h, secao, { negrito: true, fundo: true, alinh: 'center' });
+  return y + h;
 }
 
 const RODAPE_H = 13;
 
 async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], legendas: string[], y0: number) {
-  const { colunas, linhas } = FOTOS_FOLHA[folha.orientacao];
+  const { colunas, linhas } = GRADE;
   const W = larg(pdf) - 2 * M; const H = alt(pdf) - RODAPE_H - 2 - y0;
   const cw = W / colunas; const ch = H / linhas; const pad = 2.5; const hLeg = 5;
   for (let i = 0; i < colunas * linhas; i++) {
@@ -233,21 +209,49 @@ function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: 
   pdf.text(`Página ${pagina} de ${total}`, W - M - 2, y + 7.2, { align: 'right' });
 }
 
-export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
+/** Última folha: informações complementares (fatos, parecer e dados da vistoria), encolhendo a fonte para caber. */
+function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number) {
+  const W = larg(pdf) - 2 * M; const fimY = alt(pdf) - RODAPE_H - 2;
+  const blocos: [string, string][] = [
+    ['Fatos verificados', ou(v.descricao)],
+    ['Parecer do fiscal', ou(v.parecer_fiscal)],
+    ['Empresa envolvida', ou(v.empresa_nome)],
+  ];
+  pdf.setDrawColor(...COR_TINTA).setLineWidth(0.2).rect(M, y0, W, fimY - y0);
+  let tam = 9.5; let linhas: [boolean, string][] = [];
+  const montar = () => {
+    pdf.setFontSize(tam); linhas = [];
+    for (const [t, txt] of blocos) {
+      linhas.push([true, t]);
+      for (const l of pdf.splitTextToSize(txt, W - 6) as string[]) linhas.push([false, l]);
+      linhas.push([false, '']);
+    }
+  };
+  montar();
+  while (tam > 6 && 4 + linhas.length * tam * 0.42 > fimY - y0) { tam -= 0.5; montar(); }
+  let y = y0 + 3 + tam * 0.35;
+  for (const [neg, l] of linhas) {
+    if (y > fimY - 2) break;
+    pdf.setFont('helvetica', neg ? 'bold' : 'normal').setFontSize(tam).setTextColor(...COR_TINTA);
+    pdf.text(l, M + 3, y);
+    y += tam * 0.42;
+  }
+}
+
+/** Gera o RVC: folhas retrato de até 4 fotos e, sempre por último, a folha de informações complementares. */
+export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], _logo?: string): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const folhas = paginarFotos(fotos.length);
-  if (!folhas) throw new Error(validarDistribuicaoFotos(fotos.length) ?? 'Distribuição de fotos inválida.');
-  const formato = (o: Orientacao) => (o === 'paisagem' ? 'landscape' : 'portrait');
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: formato(folhas[0].orientacao) });
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const legendas = v.legendas ?? [];
   for (let n = 0; n < folhas.length; n++) {
     const f = folhas[n];
-    if (n > 0) pdf.addPage('a4', formato(f.orientacao));
-    const compacto = f.orientacao === 'paisagem';
-    let y = cabecalho(pdf, logo, compacto);
-    y = n === 0 ? quadro(pdf, v, fotos.length, y, f.orientacao) : faixa(pdf, `RVC nº ${v.numero ?? '-'} · Registros fotográficos (continuação)`, y);
-    await gradeFotos(pdf, f, fotos, legendas, y + 2);
+    if (n > 0) pdf.addPage('a4', 'portrait');
+    const y = cabecalhoRvc(pdf, v, `Fotos (${String(f.fotos).padStart(2, '0')})`);
+    await gradeFotos(pdf, f, fotos, legendas, y);
   }
+  if (folhas.length) pdf.addPage('a4', 'portrait');
+  folhaComplementar(pdf, v, cabecalhoRvc(pdf, v, 'Informações complementares'));
   const hash = await hashRelatorio(v);
   const total = pdf.getNumberOfPages();
   for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total); }
@@ -270,14 +274,13 @@ export interface PdfPreparado { blob: Blob; hash: string; folhas: FolhaFotos[]; 
 /** Gera o PDF uma única vez: o mesmo arquivo serve para a pré-visualização e para o download. */
 export async function prepararVistoriaPdf(v: VistoriaIa): Promise<PdfPreparado> {
   const folhas = paginarFotos(v.fotos.length);
-  if (!folhas) throw new Error(validarDistribuicaoFotos(v.fotos.length) ?? 'Distribuição de fotos inválida.');
   const fotos: string[] = [];
   for (const caminho of v.fotos) {
     const { data, error } = await supabase.storage.from('vistorias').download(caminho);
     if (error || !data) throw new Error('Não foi possível carregar todas as fotos. O PDF não foi gerado.');
     fotos.push(await lerComoDataUrl(data));
   }
-  const blob = await gerarVistoriaPdf(v, fotos, await lerBrasao());
+  const blob = await gerarVistoriaPdf(v, fotos);
   return { blob, hash: await hashRelatorio(v), folhas, nome: nomeArquivoRvc(v) };
 }
 
