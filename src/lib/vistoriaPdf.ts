@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 // Relatório fotográfico de vistoria de campo (RVC).
 // Todas as folhas são A4 retrato e, por último, sempre há uma folha de informações
 // complementares. Cabeçalho completo igual ao modelo SECONSER só na primeira
-// folha; nas demais, uma faixa fina com RVC nº e processo. Sem página de despacho.
+// folha; as demais começam direto no conteúdo. Sem página de despacho.
 // O rodapé de cada folha traz o hash de autenticação (SHA-256 do conteúdo) e os
 // dados da emissão registrada (data/hora, IP, emissor e código de verificação).
 // As fotos NUNCA são recortadas: cada uma aparece inteira, sem distorção, centralizada
@@ -19,8 +19,6 @@ import { supabase } from './supabase';
 
 const M = MARGEM;
 const FUSO = 'America/Sao_Paulo';
-/** Fundo dos rótulos: o mesmo tom da tarja de verificação dos documentos oficiais. */
-const FUNDO: [number, number, number] = [238, 246, 246];
 
 /** Todas as folhas do relatório são A4 retrato. */
 export type Orientacao = 'retrato';
@@ -35,6 +33,8 @@ const PAD = 2.5;
 const H_LEG = 5;
 /** Quanto uma linha pode encolher para caber mais fotos na mesma folha. */
 const COMPRESSAO = 0.7;
+/** Respiro uniforme entre blocos (mm). */
+const ESPACO = 3;
 
 export function dataCurta(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO });
@@ -133,7 +133,7 @@ export function textoLegenda(n: number, legenda: string | undefined): string {
   return l ? `Foto ${n} – ${l}` : `Foto ${n}`;
 }
 
-const ou = (t: string | null | undefined) => (t && String(t).trim() ? String(t).trim() : '-');
+const ou = (t: string | null | undefined) => (t && String(t).trim() ? String(t).trim() : '—');
 
 /** Conteúdo autenticado: identificação, fatos, fotos (caminhos) e legendas, em ordem fixa. */
 export function conteudoAutenticado(v: VistoriaIa): string {
@@ -194,16 +194,16 @@ type Alinh = 'left' | 'center';
 function celula(pdf: jsPDF, x: number, y: number, w: number, h: number, texto: string,
   o: { negrito?: boolean; fundo?: boolean; marca?: boolean; tam?: number; alinh?: Alinh; duas?: boolean } = {}) {
   if (o.marca) pdf.setFillColor(...COR_MARCA).rect(x, y, w, h, 'F');
-  else if (o.fundo) pdf.setFillColor(...FUNDO).rect(x, y, w, h, 'F');
-  pdf.setDrawColor(...COR_FIO).setLineWidth(0.3).rect(x, y, w, h);
+  pdf.setDrawColor(...COR_FIO).setLineWidth(0.2).rect(x, y, w, h);
   pdf.setFont('helvetica', o.negrito ? 'bold' : 'normal');
   if (o.marca) pdf.setTextColor(255, 255, 255); else if (o.fundo) pdf.setTextColor(...COR_MARCA); else pdf.setTextColor(...COR_TINTA);
-  let tam = o.tam ?? 8; pdf.setFontSize(tam);
+  if (texto === '—' && !o.fundo && !o.marca) pdf.setTextColor(...COR_CINZA);
+  let tam = o.tam ?? (o.fundo ? 7.5 : 8); pdf.setFontSize(tam);
   const cabe = () => o.duas ? (pdf.splitTextToSize(texto, w - 2) as string[]).length <= 2 : pdf.getTextWidth(texto) <= w - 2;
   while (tam > 5 && !cabe()) { tam -= 0.25; pdf.setFontSize(tam); }
   const linhas = o.duas ? (pdf.splitTextToSize(texto, w - 2) as string[]).slice(0, 2) : [texto];
-  const lh = tam * 0.38; const y0 = y + h / 2 - ((linhas.length - 1) * lh) / 2 + tam * 0.13;
-  const tx = o.alinh === 'center' ? x + w / 2 : x + 1.2;
+  const lh = tam * 0.38; const y0 = y + h / 2 - ((linhas.length - 1) * lh) / 2 + tam * 0.12;
+  const tx = o.alinh === 'center' ? x + w / 2 : x + 1.8;
   linhas.forEach((l, i) => pdf.text(l, tx, y0 + i * lh, { align: o.alinh ?? 'left' }));
   pdf.setTextColor(...COR_TINTA);
 }
@@ -233,8 +233,8 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
   const ll = 22; const xl = x0 + ll;
   const lt = 18, vt = 22; const xt = xr - lt - vt; const xtv = xt + lt;
   const h = 7; let y = brasaoOrgao(pdf, logo);
-  const coords = v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '-';
-  celula(pdf, x0, y, xr - x0, 3 * h, 'Subsecretaria de Serviços Concedidos', { negrito: true, tam: 15, alinh: 'center', fundo: true });
+  const coords = v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(6)}, ${v.longitude.toFixed(6)}` : '—';
+  celula(pdf, x0, y, xr - x0, 3 * h, 'Subsecretaria de Serviços Concedidos', { negrito: true, tam: 13, alinh: 'center', fundo: true });
   const dir: [string, string, boolean][] = [
     ['Relatório nº', v.numero !== null ? String(v.numero) : '-', true],
     ['Data do relatório', dataCurta(v.criado_em), true],
@@ -247,7 +247,7 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
   y += 3 * h;
   celula(pdf, x0, y, xr - x0, h, 'Relatório de Vistoria de Campo (RVC)', { negrito: true, tam: 9, alinh: 'center', marca: true });
   celula(pdf, xr, y, lr, h, 'Processo', { negrito: true, fundo: true });
-  celula(pdf, xrv, y, vr, h, ou(v.processo_sei), { tam: 6.5, alinh: 'center' });
+  celula(pdf, xrv, y, vr, h, ou(v.processo_sei), { tam: 7.5, alinh: 'center' });
   y += h;
   celula(pdf, x0, y, ll, h, 'Demanda', { negrito: true, fundo: true });
   celula(pdf, xl, y, xr - xl, h, ou(v.demanda), { negrito: true });
@@ -264,28 +264,14 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
   celula(pdf, xt, y, lt, h, 'Resp. Téc.', { negrito: true, fundo: true });
   celula(pdf, xtv, y, vt, h, ou(v.resp_nome), { alinh: 'center' });
   celula(pdf, xr, y, lr, h, 'Coordenadas', { negrito: true, fundo: true });
-  celula(pdf, xrv, y, vr, h, coords, { tam: 6.5, alinh: 'center' });
+  celula(pdf, xrv, y, vr, h, coords, { tam: 7.5, alinh: 'center' });
   y += h;
-  celula(pdf, x0, y, W, h, secao, { negrito: true, marca: true, alinh: 'center' });
-  return y + h;
+  celula(pdf, x0, y, W, 5.5, secao, { negrito: true, marca: true, alinh: 'center', tam: 7.5 });
+  return y + 5.5 + ESPACO;
 }
 
-/**
- * Cabeçalho das folhas seguintes à primeira: brasão/órgão compactos e uma faixa fina
- * com o RVC e o processo, seguida da faixa da seção.
- */
-export function cabecalhoContinuacao(pdf: jsPDF, v: VistoriaIa, secao: string): number {
-  const W = larg(pdf) - 2 * M; const h = 6; let y = M - 4;
-  pdf.setFont('helvetica', 'bold').setFontSize(7).setTextColor(...COR_CINZA);
-  pdf.text('PREFEITURA MUNICIPAL DE NITERÓI · SUBSECRETARIA DE SERVIÇOS CONCEDIDOS', M + W / 2, y + 3, { align: 'center' });
-  pdf.setTextColor(...COR_TINTA); y += 5;
-  const metade = W / 2;
-  celula(pdf, M, y, metade, h, `Relatório de Vistoria de Campo (RVC) nº ${v.numero ?? '-'}`, { negrito: true, tam: 8, fundo: true });
-  celula(pdf, M + metade, y, metade, h, `Processo ${ou(v.processo_sei)}`, { tam: 7.5, alinh: 'center' });
-  y += h;
-  celula(pdf, M, y, W, h, secao, { negrito: true, marca: true, alinh: 'center' });
-  return y + h;
-}
+/** Folhas seguintes à primeira: sem cabeçalho, o conteúdo começa no topo da área útil. */
+export const TOPO_CONTINUACAO = MARGEM - 4;
 
 /** Dados da emissão registrada no sistema, impressos no rodapé de autenticação. */
 export interface EmissaoRvc { emitido_em: string; ip: string | null; emissor_nome: string; codigo_verificacao: string }
@@ -304,7 +290,7 @@ export function detalhesEmissao(e: EmissaoRvc | undefined, criadoEm: string): st
   return `Emitido em ${dataHoraEmissao(e.emitido_em)} · IP ${e.ip ?? 'não identificado'} · por ${e.emissor_nome} · Código ${e.codigo_verificacao}`;
 }
 
-const RODAPE_H = 17;
+const RODAPE_H = 16;
 
 /** Área disponível para as fotos abaixo do cabeçalho (igual em todas as folhas). */
 function areaFotos(pdf: jsPDF, y0: number): AreaFotos {
@@ -320,62 +306,78 @@ async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], propor
     for (const i of linha.itens) {
       numero += 1;
       const cw = W * (proporcoes[i] / soma); const ch = linha.altura;
-      pdf.setDrawColor(...COR_TINTA).setLineWidth(0.25).rect(x, y, cw, ch);
       const iw = cw - 2 * PAD; const ih = ch - 2 * PAD - H_LEG;
-      pdf.setFillColor(...FUNDO).rect(x + PAD, y + PAD, iw, ih, 'F');
       const img = await reduzirFoto(fotos[i]);
       const e = encaixeConter(proporcoes[i], 1, iw, ih);
       pdf.addImage(img, formatoImagem(img), x + PAD + e.x, y + PAD + e.y, e.w, e.h);
-      pdf.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR_TINTA);
+      pdf.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR_CINZA);
       const [txt] = pdf.splitTextToSize(textoLegenda(numero, legendas[i]), iw) as string[];
-      pdf.text(txt ?? '', x + cw / 2, y + PAD + ih + 3.6, { align: 'center' });
+      pdf.text(txt ?? '', x + PAD + e.x + e.w / 2, y + PAD + e.y + e.h + 3.4, { align: 'center' });
+      pdf.setTextColor(...COR_TINTA);
       x += cw;
     }
     y += linha.altura;
+    if (linha !== folha.linhas[folha.linhas.length - 1]) pdf.setDrawColor(...COR_FIO).setLineWidth(0.1).line(M + PAD, y, M + W - PAD, y);
   }
 }
 
 function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: number, emissao?: EmissaoRvc) {
   const W = larg(pdf); const H = alt(pdf); const y = H - RODAPE_H;
-  pdf.setFillColor(238, 246, 246).rect(M, y, W - 2 * M, RODAPE_H - 4, 'F');
-  pdf.setFont('helvetica', 'bold').setFontSize(6.8).setTextColor(...COR_MARCA);
-  pdf.text('Hash de autenticação (SHA-256):', M + 2, y + 3.6);
-  pdf.setFont('courier', 'bold').setFontSize(6.6).setTextColor(...COR_TINTA);
-  pdf.text(hashLegivel(hash), M + 42, y + 3.6);
-  pdf.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(...COR_CINZA);
-  const [det] = pdf.splitTextToSize(detalhesEmissao(emissao, v.criado_em), W - 2 * M - 4) as string[];
-  pdf.text(det ?? '', M + 2, y + 7.4);
-  pdf.text(`RVC nº ${v.numero ?? '-'} · Qualquer alteração no conteúdo muda o hash.`, M + 2, y + 11.2);
-  pdf.text(`Página ${pagina} de ${total}`, W - M - 2, y + 11.2, { align: 'right' });
+  pdf.setDrawColor(...COR_FIO).setLineWidth(0.2).line(M, y, W - M, y);
+  const rotulo = 'Hash de autenticação (SHA-256):';
+  pdf.setFont('helvetica', 'bold').setFontSize(7).setTextColor(...COR_MARCA);
+  pdf.text(rotulo, M, y + 4);
+  const xh = M + pdf.getTextWidth(rotulo) + 2;
+  pdf.setFont('helvetica', 'normal').setFontSize(7).setTextColor(...COR_TINTA);
+  pdf.text(hashLegivel(hash), xh, y + 4);
+  pdf.setFontSize(6.5).setTextColor(...COR_CINZA);
+  const [det] = pdf.splitTextToSize(detalhesEmissao(emissao, v.criado_em), W - 2 * M) as string[];
+  pdf.text(det ?? '', M, y + 8);
+  pdf.text(`RVC nº ${v.numero ?? '—'} · Qualquer alteração no conteúdo muda o hash.`, M, y + 11.8);
+  pdf.text(`Página ${pagina} de ${total}`, W - M, y + 11.8, { align: 'right' });
+  pdf.setTextColor(...COR_TINTA);
 }
 
 /** Última folha: informações complementares (fatos, parecer e dados da vistoria), encolhendo a fonte para caber. */
 function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number) {
   const W = larg(pdf) - 2 * M; const fimY = alt(pdf) - RODAPE_H - 2;
-  const blocos: [string, string][] = [
-    ['Fatos verificados', ou(v.descricao)],
-    ['Parecer do fiscal', ou(v.parecer_fiscal)],
-    ['Empresa envolvida', ou(v.empresa_nome)],
-  ];
-  pdf.setDrawColor(...COR_FIO).setLineWidth(0.3).rect(M, y0, W, fimY - y0);
-  let tam = 9.5; let linhas: [boolean, string][] = [];
+  const blocos = blocosComplementares(v);
+  let tam = 9.5; let linhas: ['t' | 'l' | 'e', string][] = [];
   const montar = () => {
     pdf.setFontSize(tam); linhas = [];
     for (const [t, txt] of blocos) {
-      linhas.push([true, t]);
-      for (const l of pdf.splitTextToSize(txt, W - 6) as string[]) linhas.push([false, l]);
-      linhas.push([false, '']);
+      linhas.push(['t', t]);
+      for (const l of pdf.splitTextToSize(txt, W) as string[]) linhas.push(['l', l]);
+      linhas.push(['e', '']);
     }
   };
   montar();
-  while (tam > 6 && 4 + linhas.length * tam * 0.42 > fimY - y0) { tam -= 0.5; montar(); }
-  let y = y0 + 3 + tam * 0.35;
-  for (const [neg, l] of linhas) {
+  const lh = () => tam * 0.45;
+  while (tam > 6 && linhas.length * lh() + 6 > fimY - y0) { tam -= 0.5; montar(); }
+  let y = y0 + tam * 0.35;
+  for (const [tipo, l] of linhas) {
     if (y > fimY - 2) break;
-    pdf.setFont('helvetica', neg ? 'bold' : 'normal').setFontSize(tam).setTextColor(...(neg ? COR_MARCA : COR_TINTA));
-    pdf.text(l, M + 3, y);
-    y += tam * 0.42;
+    if (tipo === 't') {
+      pdf.setFont('helvetica', 'bold').setFontSize(tam - 0.5).setTextColor(...COR_MARCA);
+      pdf.text(l.toUpperCase(), M, y);
+      pdf.setDrawColor(...COR_FIO).setLineWidth(0.2).line(M, y + 1.2, M + W, y + 1.2);
+      y += lh() + 1.5;
+    } else if (tipo === 'l') {
+      pdf.setFont('helvetica', 'normal').setFontSize(tam).setTextColor(...COR_TINTA);
+      pdf.text(l, M, y);
+      y += lh();
+    } else y += ESPACO + 1;
   }
+  pdf.setTextColor(...COR_TINTA);
+}
+
+/** Seções da folha complementar; campos opcionais vazios são omitidos. */
+export function blocosComplementares(v: VistoriaIa): [string, string][] {
+  const txt = (t: string | null | undefined) => (t ?? '').trim();
+  const b: [string, string][] = [['Fatos verificados', txt(v.descricao) || 'Não informado']];
+  if (txt(v.parecer_fiscal)) b.push(['Parecer do fiscal', txt(v.parecer_fiscal)]);
+  if (txt(v.empresa_nome)) b.push(['Empresa envolvida', txt(v.empresa_nome)]);
+  return b;
 }
 
 /** Monta o RVC: folhas retrato com fotos inteiras reorganizadas e, sempre por último, a folha de informações complementares. */
@@ -391,11 +393,11 @@ async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, 
     proporcoes = lerProporcoes(rascunho, fotos);
     const primeira = areaFotos(rascunho, cabecalhoRvc(rascunho, v, 'Fotos', logo));
     rascunho.addPage('a4', 'portrait');
-    const demais = areaFotos(rascunho, cabecalhoContinuacao(rascunho, v, 'Fotos'));
+    const demais = areaFotos(rascunho, TOPO_CONTINUACAO);
     folhas = paginarFotos(proporcoes, demais, primeira.altura);
   }
   // Cabeçalho completo só na primeira folha do relatório.
-  const cabecalho = (n: number, secao: string) => (n === 0 ? cabecalhoRvc(pdf, v, secao, logo) : cabecalhoContinuacao(pdf, v, secao));
+  const cabecalho = (n: number, secao: string) => (n === 0 ? cabecalhoRvc(pdf, v, secao, logo) : TOPO_CONTINUACAO);
   for (let n = 0; n < folhas.length; n++) {
     const f = folhas[n];
     if (n > 0) pdf.addPage('a4', 'portrait');
@@ -403,7 +405,13 @@ async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, 
     await gradeFotos(pdf, f, fotos, proporcoes, legendas, y);
   }
   if (folhas.length) pdf.addPage('a4', 'portrait');
-  folhaComplementar(pdf, v, cabecalho(folhas.length, 'Informações complementares'));
+  // Sem fotos, a folha complementar é a primeira e leva o cabeçalho completo com a faixa da seção.
+  let yc: number;
+  if (folhas.length) {
+    celula(pdf, M, TOPO_CONTINUACAO, larg(pdf) - 2 * M, 5.5, 'Informações complementares', { negrito: true, marca: true, alinh: 'center', tam: 7.5 });
+    yc = TOPO_CONTINUACAO + 5.5 + ESPACO + 2;
+  } else yc = cabecalhoRvc(pdf, v, 'Informações complementares', logo) + 2;
+  folhaComplementar(pdf, v, yc);
   const hash = await hashRelatorio(v);
   const total = pdf.getNumberOfPages();
   for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total, emissao); }
