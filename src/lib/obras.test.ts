@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anosDasObras, atuacaoPorExecutora, contratacaoPorContratante, chaveNome, nomeNoMapa, barraNoAno, filtrarObras, filtrarPainel, fracaoDoAno, obraNoAno, obraNoMes, obrasNoMes, obrasParaGeoJSON, pontosDeCalor, temLocalizacao, type ObraPublica } from './obras';
+import { anosDasObras, atuacaoPorExecutora, contratacaoPorContratante, chaveNome, nomeNoMapa, barraNoAno, filtrarObras, filtrarPainel, fracaoDoAno, obraNoAno, obraNoMes, obrasNoMes, obrasParaGeoJSON, obrasParaMapa, obrasSemLocalizacao, pontosDeCalor, temLocalizacao, type ObraPublica } from './obras';
 
 const obra = (o: Partial<ObraPublica>): ObraPublica => ({
   codigo: 'c1', setor: 'telecom', numero: '001/2026', tipos_obra: ['vala'], tipo_intervencao: 'obra', origem: 'concessionaria', escopo: 'Rede', inicio_previsto: '2026-10-01',
@@ -262,5 +262,24 @@ describe('contratacaoPorContratante', () => {
     const m = contratacaoPorContratante(lista);
     expect(m.get(chaveNome('OpUm'))).toMatchObject({ total: 2, vigentes: 1 });
     expect(m.size).toBe(1);
+  });
+});
+
+describe('obrasParaMapa: agrupamentos contam licenças', () => {
+  const base = { codigo: 'x', setor: 'agua', numero: '1', tipos_obra: [], tipo_intervencao: 'obra', origem: 'concessionaria', escopo: '', inicio_previsto: null, fim_previsto: null, situacao: 'vigente', executora: 'E', contratante: null } as unknown as ObraPublica;
+  const pt = (lng: number) => ({ logradouro: 'R', bairro: null, inicio: [lng, -22.9] as [number, number], fim: null });
+  const linha = { logradouro: 'R', bairro: null, inicio: [-43.1, -22.9] as [number, number], fim: [-43.09, -22.9] as [number, number] };
+  const soma = (fc: ReturnType<typeof obrasParaMapa>) => fc.features.reduce((n, f) => n + Number(f.properties?.licenca ?? 0), 0);
+
+  it('licença só com linha ainda conta uma vez', () => {
+    expect(soma(obrasParaMapa([{ ...base, trechos: [linha] }]))).toBe(1);
+  });
+  it('licença com vários pontos conta uma vez', () => {
+    expect(soma(obrasParaMapa([{ ...base, trechos: [pt(-43.1), pt(-43.05)] }]))).toBe(1);
+  });
+  it('licença sem coordenada não conta e é apontada como sem localização', () => {
+    const sem = { ...base, trechos: [{ logradouro: 'R', bairro: null, inicio: [null, null] as unknown as [number, number], fim: null }] };
+    expect(soma(obrasParaMapa([sem]))).toBe(0);
+    expect(obrasSemLocalizacao([sem, { ...base, trechos: [linha] }])).toBe(1);
   });
 });

@@ -165,6 +165,40 @@ export function obrasParaGeoJSON(obras: ObraPublica[]): FeatureCollection {
   };
 }
 
+/**
+ * Fonte agrupada do mapa: os mesmos desenhos de obrasParaGeoJSON, mais a marca
+ * `licenca` = 1 num único ponto por licença. Os agrupamentos somam essa marca,
+ * então o número no círculo conta licenças (inclusive as desenhadas como linha
+ * ou área, que o agrupamento por pontos deixava de fora) e não trechos.
+ */
+export function obrasParaMapa(obras: ObraPublica[]): FeatureCollection {
+  const features: Feature[] = [];
+  for (const o of obras) {
+    const fc = obrasParaGeoJSON([o]).features;
+    if (fc.length === 0) continue;
+    let marcada = false;
+    for (const f of fc) {
+      if (f.geometry.type === 'Point' && !marcada) {
+        features.push({ ...f, properties: { ...f.properties, licenca: 1 } });
+        marcada = true;
+      } else {
+        features.push({ ...f, properties: { ...f.properties, licenca: 0 } });
+      }
+    }
+    if (!marcada) {
+      const t = o.trechos.find((x) => coordenadaValida(x.inicio))!;
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t.inicio },
+        properties: { ...fc[0].properties, licenca: 1, marco: true } });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** Licenças sem nenhum trecho com coordenada válida: entram na contagem, mas não no mapa. */
+export function obrasSemLocalizacao(obras: ObraPublica[]): number {
+  return obras.filter((o) => !temLocalizacao(o)).length;
+}
+
 // ---------------------------------------------------------------------
 // Faixa do tempo: cada obra vira uma barra no ano, cortada nas bordas.
 // ---------------------------------------------------------------------

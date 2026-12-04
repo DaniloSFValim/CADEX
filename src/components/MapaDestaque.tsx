@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import MapaObras from './MapaObras';
 import { PublicIcon } from './PublicIcon';
 import { ErrorNote } from './ui';
-import { buscarObrasPublicas, SITUACOES_NO_MAPA, type ObraPublica } from '../lib/obras';
+import { buscarObrasPublicas, obrasSemLocalizacao, SITUACOES_NO_MAPA, type ObraPublica } from '../lib/obras';
 import { buscarComunicacoesPublicas, filtrarComunicacoes, hojeNiteroi, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { buscarIntervencoesPublicas, filtrarIntervencoes, type IntervencaoPublica } from '../lib/intervencoesPublicas';
 
@@ -32,7 +32,7 @@ export default function MapaDestaque() {
     <>
       <ErrorNote error={erro} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span className="text-ink-muted">{loading ? 'Carregando intervenções…' : `${obras.length} ${obras.length === 1 ? 'obra licenciada' : 'obras licenciadas'} no mapa`}</span>
+        <span className="text-ink-muted">{loading ? 'Carregando intervenções…' : `${obras.length} ${obras.length === 1 ? 'obra licenciada' : 'obras licenciadas'} no mapa${obrasSemLocalizacao(obras) ? ` · ${obrasSemLocalizacao(obras)} sem localização` : ''}`}</span>
       </div>
       <div className="cadex-map-preview relative overflow-hidden rounded-lg border border-line bg-surface shadow-sm" aria-busy={loading}>
         <Link to="/consulta/mapa" className="absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:text-action"><PublicIcon name="expand" />Tela cheia</Link>
