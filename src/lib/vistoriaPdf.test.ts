@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cabecalhoContinuacao, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
+import { TOPO_CONTINUACAO, blocosComplementares, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
 const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null };
@@ -78,9 +78,13 @@ describe('Relatório fotográfico (RVC)', () => {
     expect(f[1].fotos).toBeGreaterThanOrEqual(f[0].fotos);
     expect(todas(f).sort((a, b) => a - b)).toEqual([...Array(12).keys()]);
   });
-  it('cabeçalho das folhas seguintes é bem menor que o completo', async () => {
-    const { jsPDF } = await import('jspdf');
-    expect(cabecalhoContinuacao(new jsPDF({ unit: 'mm', format: 'a4' }), v, 'Fotos')).toBeLessThan(30);
+  it('folhas seguintes não repetem cabeçalho: o conteúdo começa no topo da área útil', () => {
+    expect(TOPO_CONTINUACAO).toBeLessThan(20);
+  });
+  it('informações complementares omitem parecer e empresa vazios', () => {
+    const b = blocosComplementares({ ...v, descricao: 'Buraco', parecer_fiscal: '', empresa_nome: '' });
+    expect(b.map(([t]) => t)).toEqual(['Fatos verificados']);
+    expect(blocosComplementares({ ...v, descricao: ' ' })[0][1]).toBe('Não informado');
   });
   it('rodapé traz data e hora com segundos, IP, emissor e código', () => {
     const e = { emitido_em: '2026-12-04T19:15:32Z', ip: '200.1.2.3', emissor_nome: 'Bino', codigo_verificacao: 'AB12-CD34' };
