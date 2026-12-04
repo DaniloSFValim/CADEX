@@ -6,11 +6,14 @@ import { supabase } from './supabase';
 
 // ---------------------------------------------------------------------
 // Relatório fotográfico de vistoria de campo (RVC).
-// Todas as folhas são A4 retrato: até 4 fotos por folha (grade 2×2) e, por último,
-// sempre uma folha de informações complementares. Cabeçalho igual ao modelo SECONSER
+// Todas as folhas são A4 retrato e, por último, sempre há uma folha de informações
+// complementares. Cabeçalho igual ao modelo SECONSER
 // em todas as folhas. Sem página de despacho. O rodapé de cada folha traz
 // o hash de autenticação (SHA-256 do conteúdo), como nos demais documentos.
-// As fotos são recortadas para preencher a célula (nunca no tamanho original).
+// As fotos NUNCA são recortadas: cada uma aparece inteira, sem distorção, centralizada
+// no seu quadro. Fotos em pé e deitadas são reorganizadas automaticamente em linhas de
+// até 2 (pares em pé, pares deitadas, linha mista ou foto sozinha) para usar o menor
+// número de folhas, independentemente da ordem de envio.
 // ---------------------------------------------------------------------
 
 const M = MARGEM;
@@ -20,9 +23,17 @@ const FUNDO: [number, number, number] = [238, 246, 246];
 
 /** Todas as folhas do relatório são A4 retrato. */
 export type Orientacao = 'retrato';
-export interface FolhaFotos { orientacao: Orientacao; inicio: number; fotos: number }
-export const FOTOS_POR_FOLHA = 4;
-const GRADE = { colunas: 2, linhas: 2 };
+/** Uma linha da folha: índices originais das fotos (na ordem de exibição) e altura em mm. */
+export interface LinhaFotos { itens: number[]; altura: number }
+/** `inicio`/`fotos` referem-se à numeração final ("Foto N"), já reorganizada. */
+export interface FolhaFotos { orientacao: Orientacao; inicio: number; fotos: number; linhas: LinhaFotos[] }
+export interface AreaFotos { largura: number; altura: number }
+/** Proporção padrão quando não é possível ler as dimensões da imagem (foto deitada 4:3). */
+export const PROPORCAO_PADRAO = 4 / 3;
+const PAD = 2.5;
+const H_LEG = 5;
+/** Quanto uma linha pode encolher para caber mais fotos na mesma folha. */
+const COMPRESSAO = 0.7;
 
 export function dataCurta(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO });
@@ -37,14 +48,65 @@ export function dataExtenso(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO, day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** Em pé: proporção (largura/altura) abaixo de 0,9. Quadradas e deitadas contam como deitadas. */
+export const emPe = (r: number) => r < 0.9;
+
 /**
- * Distribui as fotos em folhas A4 retrato de até 4 fotos (grade 2×2). Ex.: 4 → [4]; 7 → [4, 3]; 9 → [4, 4, 1].
- * Sem fotos: nenhuma folha de fotos (o relatório tem só a folha de informações complementares).
+ * Forma as linhas sem depender da ordem de envio: pares de fotos em pé, pares de deitadas
+ * e, com as sobras, uma linha mista (em pé + deitada) ou uma foto sozinha.
  */
-export function paginarFotos(total: number): FolhaFotos[] {
-  const folhas: FolhaFotos[] = [];
-  for (let i = 0; i < total; i += FOTOS_POR_FOLHA) folhas.push({ orientacao: 'retrato', inicio: i, fotos: Math.min(FOTOS_POR_FOLHA, total - i) });
-  return folhas;
+export function formarLinhas(proporcoes: number[]): number[][] {
+  const pe: number[] = []; const deit: number[] = [];
+  proporcoes.forEach((r, i) => (emPe(r) ? pe : deit).push(i));
+  const linhas: number[][] = [];
+  for (let i = 0; i + 1 < pe.length; i += 2) linhas.push([pe[i], pe[i + 1]]);
+  for (let i = 0; i + 1 < deit.length; i += 2) linhas.push([deit[i], deit[i + 1]]);
+  const sobraPe = pe.length % 2 ? pe[pe.length - 1] : undefined;
+  const sobraDeit = deit.length % 2 ? deit[deit.length - 1] : undefined;
+  if (sobraPe !== undefined && sobraDeit !== undefined) linhas.push([sobraPe, sobraDeit].sort((a, b) => a - b));
+  else if (sobraPe !== undefined) linhas.push([sobraPe]);
+  else if (sobraDeit !== undefined) linhas.push([sobraDeit]);
+  return linhas;
+}
+
+/**
+ * Altura natural da linha: as fotos ocupam a largura útil, limitada para caber ao menos 2 linhas
+ * por folha. Uma foto sozinha fica do tamanho que teria num par, centralizada (não estoura a folha).
+ */
+export function alturaLinha(itens: number[], proporcoes: number[], area: AreaFotos): number {
+  const soma = itens.length === 1 ? 2 * proporcoes[itens[0]] : itens.reduce((t, i) => t + proporcoes[i], 0);
+  const max = area.altura / 2 - 2 * PAD - H_LEG;
+  return Math.min(max, (area.largura - 4 * PAD) / soma) + 2 * PAD + H_LEG;
+}
+const minimaLinha = (h: number) => 2 * PAD + H_LEG + (h - 2 * PAD - H_LEG) * COMPRESSAO;
+
+/**
+ * Distribui as fotos em folhas A4 retrato, misturando fotos em pé e deitadas.
+ * Empacota as linhas (maiores primeiro) no menor número de folhas; em cada folha, as linhas
+ * crescem até a altura natural, sem quadros vazios esticados. Sem fotos: nenhuma folha de fotos.
+ */
+export function paginarFotos(proporcoes: number[], area: AreaFotos): FolhaFotos[] {
+  const linhas = formarLinhas(proporcoes).map((itens) => ({ itens, nat: alturaLinha(itens, proporcoes, area) }));
+  linhas.sort((a, b) => b.nat - a.nat || a.itens[0] - b.itens[0]);
+  const grupos: { linhas: typeof linhas; usado: number }[] = [];
+  for (const l of linhas) {
+    const min = minimaLinha(l.nat);
+    const g = grupos.find((x) => x.usado + min <= area.altura + 1e-6);
+    if (g) { g.linhas.push(l); g.usado += min; } else grupos.push({ linhas: [l], usado: min });
+  }
+  let numero = 0;
+  return grupos.map((g) => {
+    g.linhas.sort((a, b) => a.itens[0] - b.itens[0]);
+    const mins = g.linhas.map((l) => minimaLinha(l.nat));
+    const folga = area.altura - mins.reduce((t, h) => t + h, 0);
+    const falta = g.linhas.reduce((t, l, i) => t + (l.nat - mins[i]), 0);
+    const cresce = falta > 0 ? Math.min(1, folga / falta) : 0;
+    const alturas = g.linhas.map((l, i) => mins[i] + (l.nat - mins[i]) * cresce);
+    const fotos = g.linhas.reduce((t, l) => t + l.itens.length, 0);
+    const folha: FolhaFotos = { orientacao: 'retrato', inicio: numero, fotos, linhas: g.linhas.map((l, i) => ({ itens: l.itens, altura: alturas[i] })) };
+    numero += fotos;
+    return folha;
+  });
 }
 
 /** "2 folhas de fotos + informações complementares (3 folhas)". */
@@ -54,12 +116,11 @@ export function resumoFolhas(folhas: FolhaFotos[]): string {
   return `${fotos}informações complementares (${n + 1} folha${n + 1 > 1 ? 's' : ''}, retrato)`;
 }
 
-/** Recorte centralizado da imagem (sw×sh) para a proporção da célula (cw×ch): preenche sem distorcer. */
-export function recorteCobrir(sw: number, sh: number, cw: number, ch: number): { x: number; y: number; w: number; h: number } {
-  const alvo = cw / ch;
-  if (sw / sh > alvo) { const w = sh * alvo; return { x: (sw - w) / 2, y: 0, w, h: sh }; }
-  const h = sw / alvo;
-  return { x: 0, y: (sh - h) / 2, w: sw, h };
+/** Encaixe "contain": a imagem (sw×sh) inteira dentro da célula (cw×ch), centralizada, sem recorte nem distorção. */
+export function encaixeConter(sw: number, sh: number, cw: number, ch: number): { x: number; y: number; w: number; h: number } {
+  const e = Math.min(cw / sw, ch / sh);
+  const w = sw * e; const h = sh * e;
+  return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
 }
 
 /** Legenda numerada da foto ("Foto 3 – Vista geral"). */
@@ -91,20 +152,29 @@ export function hashLegivel(hex: string): string {
   return hex.toUpperCase().match(/.{1,4}/g)?.join(' ') ?? hex;
 }
 
-async function encaixarFoto(src: string, cw: number, ch: number): Promise<string> {
+/** Reduz a foto (no máximo 1600 px no lado maior) para o PDF não ficar pesado. Nunca recorta. */
+async function reduzirFoto(src: string): Promise<string> {
   if (typeof document === 'undefined' || typeof Image === 'undefined') return src;
   const img = await new Promise<HTMLImageElement | null>((resolve) => {
     const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src;
   });
   if (!img || !img.naturalWidth) return src;
-  const r = recorteCobrir(img.naturalWidth, img.naturalHeight, cw, ch);
-  const escala = Math.min(1, 1600 / r.w);
+  const escala = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  if (escala === 1 && /^data:image\/jpe?g/i.test(src)) return src;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(r.w * escala); canvas.height = Math.round(r.h * escala);
+  canvas.width = Math.round(img.naturalWidth * escala); canvas.height = Math.round(img.naturalHeight * escala);
   const ctx = canvas.getContext('2d');
   if (!ctx) return src;
-  ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+/** Largura/altura de cada foto, lidas do próprio arquivo. */
+function lerProporcoes(pdf: jsPDF, fotos: string[]): number[] {
+  return fotos.map((f) => {
+    try { const { width, height } = pdf.getImageProperties(f); return width > 0 && height > 0 ? width / height : PROPORCAO_PADRAO; }
+    catch { return PROPORCAO_PADRAO; }
+  });
 }
 
 function formatoImagem(src: string): string {
@@ -198,21 +268,32 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
 
 const RODAPE_H = 13;
 
-async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], legendas: string[], y0: number) {
-  const { colunas, linhas } = GRADE;
-  const W = larg(pdf) - 2 * M; const H = alt(pdf) - RODAPE_H - 2 - y0;
-  const cw = W / colunas; const ch = H / linhas; const pad = 2.5; const hLeg = 5;
-  for (let i = 0; i < colunas * linhas; i++) {
-    const x = M + (i % colunas) * cw; const y = y0 + Math.floor(i / colunas) * ch;
-    pdf.setDrawColor(...COR_TINTA).setLineWidth(0.25).rect(x, y, cw, ch);
-    const foto = i < folha.fotos ? fotos[folha.inicio + i] : undefined;
-    if (!foto) continue;
-    const iw = cw - 2 * pad; const ih = ch - 2 * pad - hLeg;
-    const recortada = await encaixarFoto(foto, iw, ih);
-    pdf.addImage(recortada, formatoImagem(recortada), x + pad, y + pad, iw, ih);
-    pdf.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR_TINTA);
-    const [linha] = pdf.splitTextToSize(textoLegenda(folha.inicio + i + 1, legendas[folha.inicio + i]), iw) as string[];
-    pdf.text(linha ?? '', x + cw / 2, y + pad + ih + 3.6, { align: 'center' });
+/** Área disponível para as fotos abaixo do cabeçalho (igual em todas as folhas). */
+function areaFotos(pdf: jsPDF, y0: number): AreaFotos {
+  return { largura: larg(pdf) - 2 * M, altura: alt(pdf) - RODAPE_H - 2 - y0 };
+}
+
+/** Desenha as linhas da folha: larguras proporcionais às fotos, cada foto inteira no seu quadro. */
+async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], proporcoes: number[], legendas: string[], y0: number) {
+  const W = larg(pdf) - 2 * M; let y = y0; let numero = folha.inicio;
+  for (const linha of folha.linhas) {
+    const soma = linha.itens.reduce((t, i) => t + proporcoes[i], 0);
+    let x = M;
+    for (const i of linha.itens) {
+      numero += 1;
+      const cw = W * (proporcoes[i] / soma); const ch = linha.altura;
+      pdf.setDrawColor(...COR_TINTA).setLineWidth(0.25).rect(x, y, cw, ch);
+      const iw = cw - 2 * PAD; const ih = ch - 2 * PAD - H_LEG;
+      pdf.setFillColor(...FUNDO).rect(x + PAD, y + PAD, iw, ih, 'F');
+      const img = await reduzirFoto(fotos[i]);
+      const e = encaixeConter(proporcoes[i], 1, iw, ih);
+      pdf.addImage(img, formatoImagem(img), x + PAD + e.x, y + PAD + e.y, e.w, e.h);
+      pdf.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR_TINTA);
+      const [txt] = pdf.splitTextToSize(textoLegenda(numero, legendas[i]), iw) as string[];
+      pdf.text(txt ?? '', x + cw / 2, y + PAD + ih + 3.6, { align: 'center' });
+      x += cw;
+    }
+    y += linha.altura;
   }
 }
 
@@ -257,24 +338,35 @@ function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number) {
   }
 }
 
-/** Gera o RVC: folhas retrato de até 4 fotos e, sempre por último, a folha de informações complementares. */
-export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
+/** Monta o RVC: folhas retrato com fotos inteiras reorganizadas e, sempre por último, a folha de informações complementares. */
+async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string): Promise<{ blob: Blob; folhas: FolhaFotos[] }> {
   const { jsPDF } = await import('jspdf');
-  const folhas = paginarFotos(fotos.length);
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const legendas = v.legendas ?? [];
+  let folhas: FolhaFotos[] = [];
+  let proporcoes: number[] = [];
+  if (fotos.length) {
+    // O cabeçalho tem altura fixa: mede-se num rascunho para calcular a área das fotos.
+    const rascunho = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    proporcoes = lerProporcoes(rascunho, fotos);
+    folhas = paginarFotos(proporcoes, areaFotos(rascunho, cabecalhoRvc(rascunho, v, 'Fotos', logo)));
+  }
   for (let n = 0; n < folhas.length; n++) {
     const f = folhas[n];
     if (n > 0) pdf.addPage('a4', 'portrait');
     const y = cabecalhoRvc(pdf, v, `Fotos (${String(f.fotos).padStart(2, '0')})`, logo);
-    await gradeFotos(pdf, f, fotos, legendas, y);
+    await gradeFotos(pdf, f, fotos, proporcoes, legendas, y);
   }
   if (folhas.length) pdf.addPage('a4', 'portrait');
   folhaComplementar(pdf, v, cabecalhoRvc(pdf, v, 'Informações complementares', logo));
   const hash = await hashRelatorio(v);
   const total = pdf.getNumberOfPages();
   for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total); }
-  return pdf.output('blob');
+  return { blob: pdf.output('blob'), folhas };
+}
+
+export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string): Promise<Blob> {
+  return (await montarVistoriaPdf(v, fotos, logo)).blob;
 }
 
 async function lerComoDataUrl(blob: Blob): Promise<string> {
@@ -292,14 +384,13 @@ export interface PdfPreparado { blob: Blob; hash: string; folhas: FolhaFotos[]; 
 
 /** Gera o PDF uma única vez: o mesmo arquivo serve para a pré-visualização e para o download. */
 export async function prepararVistoriaPdf(v: VistoriaIa): Promise<PdfPreparado> {
-  const folhas = paginarFotos(v.fotos.length);
   const fotos: string[] = [];
   for (const caminho of v.fotos) {
     const { data, error } = await supabase.storage.from('vistorias').download(caminho);
     if (error || !data) throw new Error('Não foi possível carregar todas as fotos. O PDF não foi gerado.');
     fotos.push(await lerComoDataUrl(data));
   }
-  const blob = await gerarVistoriaPdf(v, fotos, await lerBrasao());
+  const { blob, folhas } = await montarVistoriaPdf(v, fotos, await lerBrasao());
   return { blob, hash: await hashRelatorio(v), folhas, nome: nomeArquivoRvc(v) };
 }
 
