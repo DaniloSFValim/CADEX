@@ -13,6 +13,9 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
   const galeria = useRef<HTMLInputElement>(null);
   const [preparando, setPreparando] = useState(false);
   const [erro, setErro] = useState('');
+  // Lista atual: o preparo é assíncrono, e um segundo envio durante o primeiro não pode apagar fotos.
+  const atuais = useRef(itens);
+  atuais.current = itens;
 
   async function adicionar(lista: FileList | null, input: HTMLInputElement | null) {
     const arquivos = Array.from(lista ?? []);
@@ -28,7 +31,7 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
       } catch (e) { setErro(e instanceof Error ? e.message : 'Foto inválida.'); }
     }
     setPreparando(false);
-    if (novos.length) onChange([...itens, ...novos]);
+    if (novos.length) { atuais.current = [...atuais.current, ...novos]; onChange(atuais.current); }
   }
 
   function remover(i: number) {

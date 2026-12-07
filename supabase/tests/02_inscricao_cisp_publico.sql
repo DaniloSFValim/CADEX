@@ -59,48 +59,30 @@ begin
   perform pg_temp.assert((select count(*) from historico_situacao where empresa_id = op) = 1,
     'cadastro deveria abrir o histórico');
 
-  -- DEFERIDA/APTA exigem zero pendência documental: entrega tudo antes.
-  perform pg_temp.recusa(format($q$update empresas set situacao = 'deferida' where id = %L$q$, op),
-    'DEFERIDA com documentos pendentes foi aceita');
+  -- APTA exige todos os documentos obrigatórios entregues.
+  perform pg_temp.recusa(format($q$update empresas set situacao = 'apta' where id = %L$q$, op),
+    'APTA com documentos pendentes foi aceita');
+  update empresas set situacao = 'pendente_documentos' where id = op;
   insert into documentos (empresa_id, tipo, status)
   select e.id, t.codigo, 'entregue' from empresas e join tipos_documento t
     on t.obrigatorio and public.perfil_documental(e.tipo, e.setores) = any(t.perfis)
    where e.id = op;
 
-  -- DEFERIDA: habilitada, sem portaria; e volta para APTA ao publicar a portaria.
-  update empresas set situacao = 'deferida' where id = op;
+  -- APTA sem portaria é aceita: a portaria só conta a validade.
+  update empresas set situacao = 'apta' where id = op;
   perform pg_temp.assert((select validade_ate from empresas where id = op) is null,
-    'DEFERIDA não tem validade (sem portaria)');
-
-  -- APTA exige a portaria
-  perform pg_temp.recusa(format($q$update empresas set situacao = 'apta' where id = %L$q$, op),
-    'APTA sem portaria foi aceita');
-  update empresas set situacao = 'apta', portaria_numero = 'Portaria SECONSER nº 12/2026',
-         portaria_data = date '2026-09-20' where id = op;
+    'APTA sem portaria não tem validade');
+  update empresas set portaria_numero = 'Portaria SECONSER nº 12/2026', portaria_data = date '2026-09-20' where id = op;
   perform pg_temp.assert((select validade_ate from empresas where id = op) = date '2027-09-20',
     'validade deveria ser de 12 meses a partir da publicação (art. 7º, § 1º)');
 
-  -- Inapta só depois do saneamento
+  -- Situações antigas não existem mais.
+  perform pg_temp.recusa(format($q$update empresas set situacao = 'deferida' where id = %L$q$, op),
+    'DEFERIDA ainda é aceita');
   perform pg_temp.recusa(format($q$update empresas set situacao = 'inapta' where id = %L$q$, op),
-    'APTA virou INAPTA sem notificação (art. 8º)');
-
-  perform pg_temp.recusa(format($q$update empresas set situacao = 'em_saneamento' where id = %L$q$, op),
-    'saneamento sem data de notificação foi aceito');
-  update empresas set situacao = 'em_saneamento', notificacao_data = current_date where id = op;
-  perform pg_temp.recusa(format($q$update empresas set situacao = 'inapta' where id = %L$q$, op),
-    'INAPTA antes dos 30 dias de saneamento (art. 8º, § 1º)');
-
-  update empresas set notificacao_data = current_date - 31 where id = op;
-  update empresas set situacao = 'inapta' where id = op;
-  perform pg_temp.assert((select situacao from empresas where id = op) = 'inapta',
-    'deveria virar INAPTA após 30 dias');
-
-  -- Restabelecimento (art. 8º, § 3º)
-  update empresas set situacao = 'apta' where id = op;
-  perform pg_temp.assert((select notificacao_data from empresas where id = op) is null,
-    'restabelecer deveria encerrar a notificação');
-  perform pg_temp.assert((select count(*) from historico_situacao where empresa_id = op) = 6,
-    'histórico deveria ter 6 registros (cadastro, deferida, apta, saneamento, inapta, apta), tem ' || (select count(*) from historico_situacao where empresa_id = op));
+    'INAPTA ainda é aceita');
+  perform pg_temp.assert((select count(*) from historico_situacao where empresa_id = op) = 4,
+    'histórico deveria ter 4 registros (cadastro, pendente, apta, portaria), tem ' || (select count(*) from historico_situacao where empresa_id = op));
 
   -- Terceirizada indeferida
   insert into empresas (cnpj, razao_social, tipo, email, setores)
@@ -112,7 +94,7 @@ begin
   select e.id, t.codigo, 'entregue' from empresas e join tipos_documento t
     on t.obrigatorio and public.perfil_documental(e.tipo, e.setores) = any(t.perfis)
    where e.id = te;
-  update empresas set situacao = 'deferida' where id = te;
+  update empresas set situacao = 'apta' where id = te;
 
   -- Operadora com inscrição vencida
   insert into empresas (cnpj, razao_social, tipo, email, situacao, portaria_numero, portaria_data)
@@ -177,7 +159,7 @@ begin
   perform pg_temp.recusa(format($q$insert into veiculos (empresa_id, tipo, placa) values (%L, 'Van', 'GHI1234')$q$, te),
     'CISP cadastrou veículo');
 
-  update empresas set situacao = 'inapta', razao_social = 'Alterada' where id = op;
+  update empresas set situacao = 'pendente_documentos', razao_social = 'Alterada' where id = op;
   perform pg_temp.assert((select razao_social from empresas where id = op) = 'Operadora Teste S.A.',
     'CISP alterou empresa');
   delete from veiculos;
@@ -195,7 +177,7 @@ do $$
 declare r record; cols text;
 begin
   -- Consulta pública: toda empresa ativa e real, em qualquer situação.
-  perform pg_temp.assert((select bool_and(situacao in ('em_analise', 'deferida', 'apta', 'em_saneamento', 'inapta', 'vencida')) from consulta_publica()),
+  perform pg_temp.assert((select bool_and(situacao in ('em_analise', 'pendente_documentos', 'apta')) from consulta_publica()),
     'consulta pública retornou uma situação desconhecida');
 
   select * into r from consulta_publica() where cnpj = '11222333000181';
@@ -204,11 +186,11 @@ begin
   perform pg_temp.assert(r.logo_arquivo like '%/logo-1.png', 'consulta pública deveria trazer o logo');
 
   select * into r from consulta_publica() where cnpj = '22333444000181';
-  perform pg_temp.assert(r.situacao = 'deferida' and r.contratantes = array['OpTeste'],
+  perform pg_temp.assert(r.situacao = 'apta' and r.contratantes = array['OpTeste'],
     'terceirizada deveria aparecer DEFERIDA, atendendo a OpTeste');
 
-  perform pg_temp.assert(exists (select 1 from consulta_publica() where cnpj = '55666777000181' and situacao = 'vencida'),
-    'inscrição vencida deveria aparecer na consulta pública com sua situação');
+  perform pg_temp.assert(exists (select 1 from consulta_publica() where cnpj = '55666777000181' and situacao = 'pendente_documentos'),
+    'inscrição com validade expirada deveria aparecer na consulta pública com sua situação');
 
   -- Nenhum dado de contato, pessoa ou documento na consulta
   select string_agg(a.attname, ',') into cols

@@ -91,7 +91,6 @@ export const COLUNAS: Coluna[] = [
   { chave: 'portaria', rotulo: 'Portaria', grupo: 'Inscrição', valor: (e) => e.portaria_numero ?? '' },
   { chave: 'portaria_data', rotulo: 'Data de publicação', grupo: 'Inscrição', valor: (e) => dataBR(e.portaria_data) },
   { chave: 'validade', rotulo: 'Válida até', grupo: 'Inscrição', valor: (e) => dataBR(e.validade_ate) },
-  { chave: 'notificacao', rotulo: 'Notificação para saneamento', grupo: 'Inscrição', valor: (e) => dataBR(e.notificacao_data) },
 
   { chave: 'email', rotulo: 'E-mail', grupo: 'Contato', valor: (e) => e.email },
   { chave: 'telefone', rotulo: 'Telefone', grupo: 'Contato', valor: (e) => e.telefone ?? '' },

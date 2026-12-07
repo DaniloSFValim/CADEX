@@ -12,9 +12,10 @@ export type Setor = 'telecom' | 'gas' | 'saneamento' | 'drenagem' | 'construcao'
 /** Perfil que define os documentos exigidos (tipos_documento.perfis). */
 export type Perfil = 'telecom' | 'gas' | 'saneamento' | 'construtora' | 'terceirizada' | 'detentora';
 /** Situação da inscrição no CADEX (arts. 7º e 8º). */
-export type Situacao = 'em_analise' | 'deferida' | 'apta' | 'em_saneamento' | 'inapta';
+/** As três situações da inscrição: em análise, pendente de documentos e apta (entregou tudo). */
+export type Situacao = 'em_analise' | 'pendente_documentos' | 'apta';
 /** Situação exibida: inclui VENCIDA, calculada pela validade. */
-export type SituacaoEfetiva = Situacao | 'vencida';
+export type SituacaoEfetiva = Situacao;
 
 export interface Empresa {
   id: string;
@@ -154,25 +155,15 @@ export const atuaNoSetor = (e: Pick<Empresa, 'tipo' | 'setores'>, s: Setor) =>
 
 export const SITUACAO_LABEL: Record<SituacaoEfetiva, string> = {
   em_analise: 'EM ANÁLISE',
-  deferida: 'DEFERIDA',
+  pendente_documentos: 'PENDENTE DE DOCUMENTOS',
   apta: 'APTA',
-  em_saneamento: 'APTA – EM SANEAMENTO',
-  inapta: 'INAPTA',
-  vencida: 'VENCIDA',
 };
 
-/**
- * Opções dos filtros de situação nas listas. APTA reúne quem está em
- * saneamento, que continua apta até a inaptidão (art. 8º). Inapta só
- * aparece com "qualquer situação".
- */
+/** Opções dos filtros de situação nas listas. */
 export const FILTRO_SITUACAO: { valor: string; rotulo: string; inclui: SituacaoEfetiva[] }[] = [
   { valor: 'em_analise', rotulo: 'EM ANÁLISE', inclui: ['em_analise'] },
-  { valor: 'deferida', rotulo: 'DEFERIDA', inclui: ['deferida'] },
-  { valor: 'apta', rotulo: 'APTA', inclui: ['apta', 'em_saneamento'] },
-  { valor: 'em_saneamento', rotulo: 'APTA – EM SANEAMENTO', inclui: ['em_saneamento'] },
-  { valor: 'inapta', rotulo: 'INAPTA', inclui: ['inapta'] },
-  { valor: 'vencida', rotulo: 'VENCIDA', inclui: ['vencida'] },
+  { valor: 'pendente_documentos', rotulo: 'PENDENTE DE DOCUMENTOS', inclui: ['pendente_documentos'] },
+  { valor: 'apta', rotulo: 'APTA', inclui: ['apta'] },
 ];
 
 /** Situações abrangidas pelo filtro escolhido; filtro vazio abrange todas. */
@@ -185,15 +176,15 @@ export function situacoesDoFiltro(filtro: string): SituacaoEfetiva[] {
 export function situacaoEfetiva(
   e: Pick<Empresa, 'situacao' | 'validade_ate'>, hoje: string,
 ): SituacaoEfetiva {
-  if ((e.situacao === 'apta' || e.situacao === 'em_saneamento') && e.validade_ate && e.validade_ate < hoje) {
-    return 'vencida';
+  // Validade expirada: a apta volta a pendente de documentos até renovar.
+  if (e.situacao === 'apta' && e.validade_ate && e.validade_ate < hoje) {
+    return 'pendente_documentos';
   }
   return e.situacao;
 }
 
-/** Pode atuar (art. 3º): deferida/apta (inclui saneamento, que segue apta). */
-export const podeAtuar = (s: SituacaoEfetiva) =>
-  s === 'deferida' || s === 'apta' || s === 'em_saneamento';
+/** Pode atuar (art. 3º): só a apta, que entregou todos os documentos. */
+export const podeAtuar = (s: SituacaoEfetiva) => s === 'apta';
 
 export const nomeEmpresa = (e: Pick<Empresa, 'razao_social' | 'nome_fantasia'>) =>
   e.nome_fantasia?.trim() || e.razao_social;
@@ -669,27 +660,26 @@ export async function buscarFichaPublicaEmpresa(codigo: string): Promise<FichaPu
 }
 
 /** Situações em que a empresa pode atuar hoje (mesma regra da consulta pública). */
-export const SITUACOES_HABILITADAS: SituacaoEfetiva[] = ['deferida', 'apta', 'em_saneamento'];
+export const SITUACOES_HABILITADAS: SituacaoEfetiva[] = ['apta'];
 
 /** Motivo explícito quando a inscrição não tem uma data de validade para mostrar. */
 export function motivoSemValidadeInscricao(situacao: SituacaoEfetiva): string {
   if (situacao === 'em_analise') return 'Não se aplica: inscrição em análise';
-  if (situacao === 'deferida') return 'Sem validade: portaria ainda não publicada';
-  if (situacao === 'inapta') return 'Não se aplica: inscrição inapta';
+  if (situacao === 'pendente_documentos') return 'Não se aplica: documentos pendentes';
   return 'Não informada';
 }
 
 /** Texto único da declaração pública, usado igualmente na página e no PDF. */
 export function declaracaoSituacaoPublica(l: Pick<LinhaPublica, 'situacao' | 'validade_ate' | 'cadastro_ativo'>): string {
   if (l.cadastro_ativo === false) return 'Cadastro desativado no CADEX; a situação da inscrição é mantida para consulta histórica.';
-  if (l.situacao === 'em_saneamento') return 'Cadastrada no CADEX, em saneamento de pendências nos termos da Resolução Conjunta 001/2026 SECONSER/SEOP.';
+  if (l.situacao === 'pendente_documentos') return 'Cadastrada no CADEX, com documentos pendentes. Não pode atuar até regularizar.';
   if (SITUACOES_HABILITADAS.includes(l.situacao)) {
     return 'Cadastrada no CADEX. Em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP.';
   }
   if (l.situacao === 'em_analise') {
-    return 'Inscrição em análise no CADEX; o deferimento e a portaria ainda não foram concluídos.';
+    return 'Inscrição em análise no CADEX.';
   }
-  return 'Inscrição com impedimento no CADEX: não cumpre os requisitos da Resolução Conjunta 001/2026 SECONSER/SEOP.';
+  return 'Inscrição no CADEX sem habilitação para atuar.';
 }
 
 export const listaComE = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);

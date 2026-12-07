@@ -52,13 +52,13 @@ begin
   values ('12345678000195', 'Em Análise EXC Ltda.', 'terceirizada', 'a@exc.test', '{telecom}', false, 'em_analise', true, 'CADEX-EXC-0001')
   returning id into em_analise;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('11222333000181', 'Habilitada EXC S.A.', 'operadora', 'h@exc.test', '{telecom}', true, 'deferida', true, 'CADEX-EXC-0002')
+  values ('11222333000181', 'Habilitada EXC S.A.', 'operadora', 'h@exc.test', '{telecom}', true, 'apta', true, 'CADEX-EXC-0002')
   returning id into habilitada;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('24144040000175', 'Desativada EXC Ltda.', 'operadora', 'd@exc.test', '{telecom}', true, 'deferida', false, 'CADEX-EXC-0003')
+  values ('24144040000175', 'Desativada EXC Ltda.', 'operadora', 'd@exc.test', '{telecom}', true, 'apta', false, 'CADEX-EXC-0003')
   returning id into desativada;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('02533755000187', 'Com Licença EXC S.A.', 'operadora', 'c@exc.test', '{telecom}', true, 'deferida', false, 'CADEX-EXC-0004')
+  values ('02533755000187', 'Com Licença EXC S.A.', 'operadora', 'c@exc.test', '{telecom}', true, 'apta', false, 'CADEX-EXC-0004')
   returning id into com_licenca;
   insert into orgaos_publicos (nome, sigla, esfera, natureza, setores)
   values ('Órgão EXC', 'OEXC', 'municipal', 'administracao_direta', '{}') returning id into org;

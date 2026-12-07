@@ -6,7 +6,7 @@ test.describe('relação para o Diário Oficial', () => {
   test('marca só empresas que podem atuar e exporta a relação em PDF e planilha, sem Markdown', async ({ page }) => {
     await instalarBackend(page, {
       empresas: [
-        empresa('op1', 'Operadora Um S.A.', 'operadora', { situacao: 'deferida' }),
+        empresa('op1', 'Operadora Um S.A.', 'operadora', { situacao: 'apta' }),
         empresa('op2', 'Operadora Dois S.A.', 'operadora', { situacao: 'em_analise' }),
       ],
     });

@@ -4,7 +4,7 @@ import { SituacaoBadge, dataBR } from '../components/Situacao';
 import { LinkSei } from '../components/LinkSei';
 import {
   SITUACAO_LABEL, hojeISO, listarDocumentos, listarHistorico, listarTiposDocumento, resumoDocumentos,
-  salvarInscricao, situacaoEfetiva, somaDias, tiposDaEmpresa,
+  salvarInscricao, situacaoEfetiva, tiposDaEmpresa,
   type Documento, type Empresa, type Historico, type InscricaoInput, type Situacao, type TipoDocumento,
 } from '../lib/empresas';
 
@@ -20,10 +20,8 @@ const paraInput = (e: Empresa): InscricaoInput => ({
 /** O que cada situação exige, conforme a Resolução, para orientar quem preenche. */
 const AJUDA: Record<Situacao, string> = {
   em_analise: 'Requerimento recebido. Prazo de análise: 15 dias úteis.',
-  deferida: 'Documentos completos; já habilitada a atuar. Publique a portaria para tornar APTA.',
-  apta: 'Informe a portaria e a data de publicação. Vale por 12 meses.',
-  em_saneamento: 'Notificada por pendência. Continua apta por 30 dias para regularizar.',
-  inapta: 'Após 30 dias da notificação sem regularização. Não pode atuar.',
+  pendente_documentos: 'Falta documento obrigatório ou algum venceu. Não pode receber licença até regularizar.',
+  apta: 'Entregou todos os documentos obrigatórios. Pode receber licença. A portaria, se houver, conta a validade de 12 meses.',
 };
 
 export function Inscricao({
@@ -54,7 +52,6 @@ export function Inscricao({
 
   const hoje = hojeISO();
   const efetiva = situacaoEfetiva(empresa, hoje);
-  const fimSaneamento = empresa.notificacao_data ? somaDias(empresa.notificacao_data, 30) : null;
 
   const obrigatorios = tipos.filter((t) => t.obrigatorio).length;
   const faltando = resumoDocumentos(tipos, docs, hoje).faltando;
@@ -68,11 +65,7 @@ export function Inscricao({
         <div><dt className="text-xs text-tinta-500">Publicada em</dt><dd>{empresa.portaria_data ? dataBR(empresa.portaria_data) : <span className="text-tinta-500">Ainda não publicada</span>}</dd></div>
         <div>
           <dt className="text-xs text-tinta-500">Válida até</dt>
-          <dd className={efetiva === 'vencida' ? 'font-medium text-baixa' : ''}>{dataBR(empresa.validade_ate)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-tinta-500">Fim do prazo de saneamento</dt>
-          <dd>{empresa.situacao === 'em_saneamento' ? dataBR(fimSaneamento) : <span className="text-tinta-500">Não está em saneamento</span>}</dd>
+          <dd className={empresa.situacao === 'apta' && efetiva === 'pendente_documentos' ? 'font-medium text-baixa' : ''}>{dataBR(empresa.validade_ate)}</dd>
         </div>
       </dl>
 
@@ -83,15 +76,15 @@ export function Inscricao({
             : 'bg-atencao/10 text-atencao ring-atencao/30'
         }`}>
           {faltando === 0
-            ? `Todos os ${obrigatorios} documentos obrigatórios foram entregues — pronta para deferir.`
+            ? `Todos os ${obrigatorios} documentos obrigatórios foram entregues — pode ficar APTA.`
             : `${entregues} de ${obrigatorios} documentos obrigatórios entregues. ${
-                faltando === 1 ? 'Falta 1' : `Faltam ${faltando}`} — confira em Documentos antes de deferir.`}
+                faltando === 1 ? 'Falta 1' : `Faltam ${faltando}`} — enquanto faltar, não pode ficar APTA.`}
         </p>
       )}
 
-      {efetiva === 'vencida' && (
+      {empresa.situacao === 'apta' && efetiva === 'pendente_documentos' && (
         <p className="mb-4 rounded-sm bg-baixa/10 px-3 py-2 text-sm text-baixa ring-1 ring-inset ring-baixa/30">
-          Inscrição vencida. Registre a portaria de renovação.
+          Validade expirada: a empresa voltou a pendente de documentos. Registre a renovação.
         </p>
       )}
 
@@ -109,7 +102,7 @@ export function Inscricao({
           <Field label="Situação" className="sm:col-span-2" hint={AJUDA[v.situacao]}>
             <select id="insc-situacao" className={inputClass} value={v.situacao} onChange={set('situacao')}>
               {(Object.keys(AJUDA) as Situacao[]).map((s) => (
-                <option key={s} value={s} disabled={(s === 'deferida' || s === 'apta') && faltando > 0}>
+                <option key={s} value={s} disabled={s === 'apta' && faltando > 0}>
                   {SITUACAO_LABEL[s]}
                 </option>
               ))}
@@ -123,19 +116,14 @@ export function Inscricao({
                    onChange={set('data_requerimento')} />
           </Field>
           <Field label="Portaria" className="sm:col-span-2"
-                 required={v.situacao === 'apta'}>
+                 >
             <input id="insc-portaria" className={inputClass} placeholder="Portaria SECONSER nº 12/2026"
                    value={v.portaria_numero ?? ''} onChange={set('portaria_numero')} />
           </Field>
-          <Field label="Data de publicação" className="sm:col-span-2" required={v.situacao === 'apta'}
+          <Field label="Data de publicação" className="sm:col-span-2"
                  hint="A validade conta desta data.">
             <input id="insc-portaria-data" type="date" className={inputClass} value={v.portaria_data ?? ''}
                    onChange={set('portaria_data')} />
-          </Field>
-          <Field label="Data da notificação" className="sm:col-span-2"
-                 required={v.situacao === 'em_saneamento' || v.situacao === 'inapta'}>
-            <input id="insc-notificacao" type="date" className={inputClass} value={v.notificacao_data ?? ''}
-                   onChange={set('notificacao_data')} />
           </Field>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
             <Button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar inscrição'}</Button>

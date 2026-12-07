@@ -138,7 +138,6 @@ export default function Ficha() {
               ['Portaria', e.portaria_numero],
               ['Publicada em', e.portaria_data && dataBR(e.portaria_data)],
               ['Válida até', e.validade_ate && dataBR(e.validade_ate)],
-              ['Notificação para saneamento', e.notificacao_data && dataBR(e.notificacao_data)],
             ]} />
             {d.historico.length > 0 && (
               <Tabela cab={['Data', 'De', 'Para', 'Portaria']} linhas={d.historico.map((h) => [

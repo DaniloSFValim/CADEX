@@ -5,7 +5,7 @@ import type { LicencaComTrechos } from './licencas';
 
 const emp = (id: string, teste: boolean): Empresa => ({
   id, codigo_cadex: `CADEX-${id}`, razao_social: `Empresa ${id}`, nome_fantasia: null, cnpj: '11222333000181',
-  tipo: 'terceirizada', setores: ['telecom'], situacao: 'deferida', ativa: true, teste, validade_ate: null,
+  tipo: 'terceirizada', setores: ['telecom'], situacao: 'apta', ativa: true, teste, validade_ate: null,
 } as Empresa);
 
 const lic = (numero: string, executora: string | null, contratante: string | null): LicencaComTrechos => ({

@@ -23,7 +23,7 @@ begin
   -- Fixture: empresa já deferida (o gatilho de situação exige um fluxo que não interessa aqui).
   alter table empresas disable trigger user;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('11222333000181','Retenção CSP Ltda.', 'operadora', 'r@csp43.test', '{telecom}', true, 'deferida', true, 'CADEX-CSP-0043')
+  values ('11222333000181','Retenção CSP Ltda.', 'operadora', 'r@csp43.test', '{telecom}', true, 'apta', true, 'CADEX-CSP-0043')
   returning id into emp;
 
   -- Programado de hoje (no dia) e de daqui a 5 dias (dentro da janela).

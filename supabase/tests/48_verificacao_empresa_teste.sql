@@ -18,10 +18,10 @@ begin
   insert into auth.users (id, email) values (quem, 'emissor@t48.test');
   alter table empresas disable trigger user;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('11222333000181', 'Verificação Real Ltda.', 'operadora', 'vr@t48.test', '{telecom}', true, 'deferida', true, 'CADEX-T48-REAL')
+  values ('11222333000181', 'Verificação Real Ltda.', 'operadora', 'vr@t48.test', '{telecom}', true, 'apta', true, 'CADEX-T48-REAL')
   returning id into emp_real;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex, teste)
-  values ('22333444000181', 'Verificação Teste Ltda.', 'operadora', 'vt@t48.test', '{telecom}', true, 'deferida', true, 'CADEX-T48-TESTE', true)
+  values ('22333444000181', 'Verificação Teste Ltda.', 'operadora', 'vt@t48.test', '{telecom}', true, 'apta', true, 'CADEX-T48-TESTE', true)
   returning id into emp_teste;
 
   -- Fixture direto (sem o fluxo de emissão, que exige gestor com verificação em duas etapas).

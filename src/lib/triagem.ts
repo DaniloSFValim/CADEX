@@ -94,19 +94,12 @@ export function triagemRisco(empresas: Empresa[], sinais: SinaisTriagem, hoje: s
     if (PESO[motivo.nivel] > PESO[r.nivel]) r.nivel = motivo.nivel;
   };
 
-  // Crítico: inscrição vencida (habilitada, porém sem validade).
+  // Crítico: inscrição com validade expirada (a apta passou a pendente de documentos).
   for (const e of empresas) {
-    if (situacaoEfetiva(e, hoje) === 'vencida' && e.validade_ate) {
+    if (e.situacao === 'apta' && situacaoEfetiva(e, hoje) === 'pendente_documentos' && e.validade_ate) {
       const d = diasDecorridos(e.validade_ate, hoje);
       registrar(e.id, { nivel: 'critico', urgencia: d, texto: `Inscrição vencida há ${d} ${dia(d)}` });
     }
-  }
-  // Crítico: saneamento no fim do prazo (art. 8º).
-  for (const s of sinais.saneamentos) {
-    registrar(s.id, {
-      nivel: 'critico', urgencia: 100 - s.dias_restantes,
-      texto: `Saneamento acaba em ${s.dias_restantes} ${dia(s.dias_restantes)}`,
-    });
   }
   // Crítico: licença com prazo de cronograma encerrado.
   for (const l of sinais.prazoEncerrado) {

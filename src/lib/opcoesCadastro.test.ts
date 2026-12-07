@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { opcoesCadastro } from './empresas';
 
-const emp = (ativa: boolean, situacao: 'em_analise' | 'deferida' | 'apta') => ({ ativa, situacao });
+const emp = (ativa: boolean, situacao: 'em_analise' | 'pendente_documentos' | 'apta') => ({ ativa, situacao });
 
 describe('opcoesCadastro', () => {
   it('empresa em análise, ativa e sem licença: só excluir', () => {
@@ -15,12 +15,12 @@ describe('opcoesCadastro', () => {
   });
 
   it('empresa habilitada e ativa: desativa, não exclui', () => {
-    const o = opcoesCadastro(emp(true, 'deferida'), 0);
+    const o = opcoesCadastro(emp(true, 'apta'), 0);
     expect(o).toMatchObject({ desativar: true, reativar: false, excluir: false });
   });
 
   it('empresa desativada sem licença: reativa e exclui', () => {
-    const o = opcoesCadastro(emp(false, 'deferida'), 0);
+    const o = opcoesCadastro(emp(false, 'apta'), 0);
     expect(o).toMatchObject({ desativar: false, reativar: true, excluir: true });
   });
 

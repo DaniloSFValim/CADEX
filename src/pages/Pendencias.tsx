@@ -161,18 +161,12 @@ export default function Pendencias() {
         </nav>
       </header>
 
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
         <Kpi
           rotulo="Análises atrasadas"
           valor={sumario?.analises_pendentes || 0}
           detalhe="requeridas há mais de 15 dias"
           tom={sumario?.analises_pendentes ? 'atencao' : undefined}
-        />
-        <Kpi
-          rotulo="Saneamentos no fim do prazo"
-          valor={sumario?.saneamentos_vencendo || 0}
-          detalhe="vencem em até 7 dias"
-          tom={sumario?.saneamentos_vencendo ? 'atencao' : undefined}
         />
         <Kpi
           rotulo="Inscrições por vencer"
@@ -288,45 +282,6 @@ export default function Pendencias() {
                     <td className="px-3 py-2.5 text-sm">{dataBR(a.data_requerimento)}</td>
                     <td className="px-3 py-2.5 text-right">
                       <Badge tom={a.dias_pendentes > 30 ? 'ruim' : 'alerta'}>{a.dias_pendentes} dias</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* Saneamentos Vencendo */}
-      <section>
-        <CabecalhoSecao titulo="Saneamentos no fim do prazo"
-                        descricao="Empresas em saneamento cujo prazo vence em até 7 dias." />
-        {saneamentos.length === 0 ? (
-          <Empty>Nenhum saneamento vencendo nos próximos 7 dias.</Empty>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-tinta-200 text-tinta-400" /* taste-skill-ignore: linha de tabela ou lista de registros */>
-                <tr>
-                  <th className="px-3 py-2.5 text-left font-medium">Empresa</th>
-                  <th className="px-3 py-2.5 text-left font-medium">CNPJ</th>
-                  <th className="px-3 py-2.5 text-left font-medium">Notificada em</th>
-                  <th className="px-3 py-2.5 text-left font-medium">Vence em</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Dias restantes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {saneamentos.map((s) => (
-                  <tr key={s.id} className="border-b border-tinta-100 hover:bg-tinta-50" /* taste-skill-ignore: linha de tabela ou lista de registros */>
-                    <td className="px-3 py-2.5">
-                      <div className="font-medium">{s.nome_fantasia || s.razao_social}</div>
-                      <div className="text-xs text-tinta-500">{s.razao_social}</div>
-                    </td>
-                    <td className="px-3 py-2.5 tabular text-sm">{formatCnpj(s.cnpj)}</td>
-                    <td className="px-3 py-2.5 text-sm">{dataBR(s.notificacao_data)}</td>
-                    <td className="px-3 py-2.5 text-sm font-semibold text-baixa">{dataBR(s.data_vencimento)}</td>
-                    <td className="px-3 py-2.5 text-right">
-                      <Badge tom="ruim">{s.dias_restantes} dias</Badge>
                     </td>
                   </tr>
                 ))}

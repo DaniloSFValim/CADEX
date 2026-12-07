@@ -25,7 +25,7 @@ $$;
 
 alter table empresas disable trigger user;
 insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-values ('12345678000195', 'Área Ltda.', 'terceirizada', 'a@area.test', '{viario}', false, 'deferida', true, 'CADEX-ARE-0001');
+values ('12345678000195', 'Área Ltda.', 'terceirizada', 'a@area.test', '{viario}', false, 'apta', true, 'CADEX-ARE-0001');
 alter table empresas enable trigger user;
 
 alter table licencas disable trigger user;

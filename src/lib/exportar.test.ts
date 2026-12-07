@@ -35,9 +35,9 @@ describe('CSV', () => {
     expect(csv).toBe('﻿Código CADEX;Situação;Válida até\r\nCADEX-OPE-2026-0001;APTA;20/09/2027\r\n');
   });
 
-  it('situação exportada é a efetiva (VENCIDA)', () => {
+  it('situação exportada é a efetiva (validade expirada vira PENDENTE DE DOCUMENTOS)', () => {
     const csv = relacaoCsv([base], ['situacao'], { hoje: '2027-10-01', porId: new Map(), vinculos: [] });
-    expect(csv).toContain('VENCIDA');
+    expect(csv).toContain('PENDENTE DE DOCUMENTOS');
   });
 
   it('contratante órgão público entra na coluna "Contratada por"', () => {

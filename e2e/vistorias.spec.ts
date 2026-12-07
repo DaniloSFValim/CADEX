@@ -21,6 +21,10 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
       const v = vistorias.shift(); return route.fulfill({ json: v ? [{ id: v.id }] : [], headers: json });
     }
     if (path.includes('/functions/')) throw new Error('O relatório fotográfico não chama funções de IA.');
+    // Registro da emissão do PDF (RPC): devolve a emissão, sem criar vistoria.
+    if (path.endsWith('/rpc/registrar_emissao_vistoria')) {
+      return route.fulfill({ json: [{ emitido_em: '2026-12-03T18:05:00Z', ip: '203.0.113.7', emissor_nome: 'Fiscal Teste', codigo_verificacao: 'RVC-TESTE-0001' }], headers: json });
+    }
     if (req.method() === 'POST') {
       const dados = req.postDataJSON();
       vistorias.push({ ...CAMPOS_VAZIOS, ...dados, id: '00000000-0000-4000-8000-000000000001', numero: 128, status: 'processando', relatorio: null, erro: null, modelo: null, criado_em: '2026-12-03T18:00:00Z', atualizado_em: '2026-12-03T18:00:00Z', concluido_em: null });
@@ -47,7 +51,7 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await page.getByLabel('Fotos da vistoria').setInputFiles([
     { name: 'c.png', mimeType: 'image/png', buffer: png }, { name: 'd.png', mimeType: 'image/png', buffer: png },
   ]);
-  await expect(page.getByText('4 foto(s) · 1 folha de fotos + informações complementares (2 folhas, retrato)')).toBeVisible();
+  await expect(page.getByText('4 foto(s) · organizadas automaticamente no PDF, sem cortes')).toBeVisible();
   await page.getByRole('textbox', { name: 'Legenda da foto 1' }).fill('Vista geral');
   await page.getByRole('textbox', { name: 'Legenda da foto 2' }).fill('Detalhe da vala');
   await page.getByRole('button', { name: 'Mover foto 2 para cima' }).click();

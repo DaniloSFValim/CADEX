@@ -9,8 +9,8 @@ export const TITULO_DIARIO = 'Empresas autorizadas a executar obras e serviços 
 const CHAVES_DIARIO = ['codigo', 'razao', 'fantasia', 'cnpj', 'tipo', 'situacao', 'portaria', 'portaria_data', 'validade'];
 
 /**
- * Autorizada = cadastro ativo e situação que permite atuar (deferida, apta ou em saneamento),
- * a mesma regra do art. 3º usada no restante do sistema. Vencida ou inapta fica de fora.
+ * Autorizada = cadastro ativo e situação APTA (entregou todos os documentos),
+ * a mesma regra usada no restante do sistema.
  */
 export function empresasAutorizadas(empresas: Empresa[], hoje: string): Empresa[] {
   return empresas.filter((e) => e.ativa && !e.teste && podeAtuar(situacaoEfetiva(e, hoje)));
@@ -18,7 +18,7 @@ export function empresasAutorizadas(empresas: Empresa[], hoje: string): Empresa[
 
 export function relatorioDiarioOficial(autorizadas: Empresa[], contexto: Contexto): Relatorio {
   const r = relacaoEmpresas(autorizadas, CHAVES_DIARIO, contexto, '', [
-    'Critério: cadastro ativo e situação que permite atuar (deferida, apta ou em saneamento).',
+    'Critério: cadastro ativo e situação APTA.',
     `Data de referência: ${contexto.hoje}.`,
   ]);
   return { ...r, titulo: TITULO_DIARIO, arquivo: 'cadex-empresas-autorizadas' };

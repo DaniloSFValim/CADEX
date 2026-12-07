@@ -12,7 +12,7 @@ test('a lista mostra tipo e situação; a ficha da empresa mostra o que já exec
   await expect(terceirizada).not.toContainText('Executou');
   await expect(terceirizada).not.toContainText('Sem validade em curso');
 
-  // Empresa inapta: a lista mostra o impedimento, que é informação de risco.
+  // Empresa pendente de documentos: a lista mostra o impedimento, que é informação de risco.
   const inapta = page.locator('tr', { hasText: 'Operadora Inapta S.A.' });
   await expect(inapta).toContainText('Inscrita para: Telecomunicações');
   await expect(inapta).toContainText('Não pode atuar agora');

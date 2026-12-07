@@ -72,31 +72,27 @@ describe('ultimoPorTipo e resumoDocumentos', () => {
 });
 
 describe('situacaoEfetiva', () => {
-  it('APTA fora da validade aparece VENCIDA; outras situações não mudam', () => {
+  it('APTA fora da validade volta a PENDENTE DE DOCUMENTOS; outras situações não mudam', () => {
     expect(situacaoEfetiva({ situacao: 'apta', validade_ate: '2027-09-20' }, HOJE)).toBe('apta');
-    expect(situacaoEfetiva({ situacao: 'apta', validade_ate: '2026-09-23' }, HOJE)).toBe('vencida');
-    expect(situacaoEfetiva({ situacao: 'em_saneamento', validade_ate: '2026-09-23' }, HOJE)).toBe('vencida');
-    expect(situacaoEfetiva({ situacao: 'inapta', validade_ate: '2026-09-23' }, HOJE)).toBe('inapta');
+    expect(situacaoEfetiva({ situacao: 'apta', validade_ate: '2026-09-23' }, HOJE)).toBe('pendente_documentos');
+    expect(situacaoEfetiva({ situacao: 'em_analise', validade_ate: '2026-09-23' }, HOJE)).toBe('em_analise');
   });
 
-  it('só APTA e em saneamento podem atuar (arts. 3º e 8º)', () => {
+  it('só APTA pode atuar', () => {
     expect(podeAtuar('apta')).toBe(true);
-    expect(podeAtuar('em_saneamento')).toBe(true);
+    expect(podeAtuar('pendente_documentos')).toBe(false);
     expect(podeAtuar('em_analise')).toBe(false);
-    expect(podeAtuar('vencida')).toBe(false);
   });
 });
 
 describe('situacoesDoFiltro', () => {
-  it('APTA inclui as empresas em saneamento', () => {
-    expect(situacoesDoFiltro('apta')).toEqual(['apta', 'em_saneamento']);
+  it('cada filtro abrange só a própria situação', () => {
+    expect(situacoesDoFiltro('apta')).toEqual(['apta']);
+    expect(situacoesDoFiltro('pendente_documentos')).toEqual(['pendente_documentos']);
+    expect(situacoesDoFiltro('em_analise')).toEqual(['em_analise']);
   });
-  it('vazio abrange todas as situações, inclusive deferida e inapta', () => {
-    expect(situacoesDoFiltro('')).toEqual(expect.arrayContaining(['deferida', 'inapta', 'vencida']));
-  });
-  it('inapta e em saneamento podem ser filtradas separadamente', () => {
-    expect(situacoesDoFiltro('inapta')).toEqual(['inapta']);
-    expect(situacoesDoFiltro('em_saneamento')).toEqual(['em_saneamento']);
+  it('vazio abrange as três situações', () => {
+    expect(situacoesDoFiltro('').sort()).toEqual(['apta', 'em_analise', 'pendente_documentos']);
   });
   it('valor desconhecido não abrange nada', () => {
     expect(situacoesDoFiltro('inexistente')).toEqual([]);
@@ -104,7 +100,7 @@ describe('situacoesDoFiltro', () => {
 });
 
 describe('oQueAEmpresaFaz', () => {
-  const base = { tipo: 'terceirizada' as const, setores: ['telecom'] as Setor[], situacao: 'deferida' as const, contratantes: [] as string[] };
+  const base = { tipo: 'terceirizada' as const, setores: ['telecom'] as Setor[], situacao: 'apta' as const, contratantes: [] as string[] };
   it('operadora: regularidade na Anatel declarada na inscrição', () => {
     expect(oQueAEmpresaFaz({ ...base, tipo: 'operadora' }))
       .toBe('Operadora de serviços de telecomunicações, com regularidade junto à Anatel declarada na inscrição.');
@@ -118,7 +114,7 @@ describe('oQueAEmpresaFaz', () => {
       .toBe('Terceirizada para mão de obra de construção e manutenção de infraestrutura de gás e drenagem.');
   });
   it('empresa que não pode atuar agora não ganha a frase de habilitação', () => {
-    expect(oQueAEmpresaFaz({ ...base, tipo: 'operadora', situacao: 'inapta' })).toBe('Inscrita para: Telecomunicações. Não pode atuar agora.');
+    expect(oQueAEmpresaFaz({ ...base, tipo: 'operadora', situacao: 'pendente_documentos' })).toBe('Inscrita para: Telecomunicações. Não pode atuar agora.');
   });
   it('concessionária mantém os setores', () => {
     expect(oQueAEmpresaFaz({ ...base, tipo: 'concessionaria', setores: ['gas'] })).toBe('Pode executar: Gás.');
