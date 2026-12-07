@@ -25,7 +25,7 @@
 
 - Run PWA production regression separately with `playwright.pwa.config.ts` after building; keep ordinary e2e in development. Why: service-worker lifecycle cannot be tested against a dev server.
 
-- Regulatory e-mail alerts: the database computes recipients (`alertas_pendentes`, service key only) and `alertas_email_envios` dedupes; the `alertas-email` function only sends and logs, and simulates without provider secrets. Why: companies must only receive their own alerts and nothing is sent before the Prefeitura authorizes activation.
+- Regulatory e-mail alerts use the existing daily `alertas-email` sender and service-only `alertas_pendentes`; latest document records determine eligibility, and document milestone keys include expiry date in `alertas_email_envios`. Pure message/delivery helpers are testable without Deno. Why: renewal rearms reminders without duplicate notices, exposing files, or creating another polling job.
 
 - Field inspection reports (`components/vistoria`, single entry point `/vistorias`) have no AI: no model calls, drafts or analysis; browser UPDATE grants cover inputs only and edits compare `atualizado_em`. Why: the user requires the photographic report to be a purely human record, reachable from one place only.
 - Inspection PDFs use paginated tables and private storage downloads with the shared document palette; AI stays decision support and never becomes an official act through export. Why: long evidence and photos must remain legible without changing regulatory authority.

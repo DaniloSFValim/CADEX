@@ -9,55 +9,10 @@
 // simulação: devolve o que enviaria e não grava nada.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-type Pendente = {
-  tipo: 'cadastro_vencendo' | 'obra_prazo_vencido';
-  referencia_id: string;
-  marco: string;
-  empresa_nome: string;
-  descricao: string;
-  data_limite: string;
-  destinatario: string;
-};
+import { mensagem, type Pendente } from './mensagem.ts';
+import { entregarAlertas } from './envio.ts';
 
 const LIMITE_POR_EXECUCAO = 200;
-
-function escapar(t: string): string {
-  return t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
-
-function dataBr(iso: string): string {
-  const [a, m, d] = iso.split('-');
-  return `${d}/${m}/${a}`;
-}
-
-function mensagem(p: Pendente): { assunto: string; html: string; texto: string } {
-  const empresa = escapar(p.empresa_nome);
-  const data = dataBr(p.data_limite);
-  if (p.tipo === 'cadastro_vencendo') {
-    const assunto = `CADEX: inscrição de ${p.empresa_nome} vence em ${data}`;
-    const texto =
-      `A inscrição de ${p.empresa_nome} no CADEX vence em ${data}. ` +
-      'Para continuar em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP, providencie a renovação antes dessa data.';
-    return {
-      assunto,
-      texto,
-      html: `<p>A inscrição de <strong>${empresa}</strong> no CADEX vence em <strong>${data}</strong>.</p>` +
-        '<p>Para continuar em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP, providencie a renovação antes dessa data.</p>' +
-        `<p style="color:#555">${escapar(p.descricao)}</p>`,
-    };
-  }
-  const assunto = `CADEX: obra de ${p.empresa_nome} passou do fim previsto (${data})`;
-  const texto =
-    `${p.descricao}, executada por ${p.empresa_nome}, passou do fim previsto em ${data} sem registro de conclusão. ` +
-    'Regularize a situação junto à Prefeitura de Niterói.';
-  return {
-    assunto,
-    texto,
-    html: `<p><strong>${escapar(p.descricao)}</strong>, executada por <strong>${empresa}</strong>, ` +
-      `passou do fim previsto em <strong>${data}</strong> sem registro de conclusão.</p>` +
-      '<p>Regularize a situação junto à Prefeitura de Niterói.</p>',
-  };
-}
 
 function iguais(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -76,7 +31,10 @@ Deno.serve(async (req) => {
   const recebido = req.headers.get('x-alertas-segredo') ?? '';
   if (segredo.length < 32 || !iguais(recebido, segredo)) return json(401, { erro: 'Não autorizado.' });
 
-  const banco = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  const url = Deno.env.get('SUPABASE_URL');
+  const servico = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !servico) return json(503, { erro: 'Configuração do banco ausente.' });
+  const banco = createClient(url, servico, {
     auth: { persistSession: false },
   });
 
@@ -94,30 +52,19 @@ Deno.serve(async (req) => {
     });
   }
 
-  let enviados = 0;
-  let falhas = 0;
-  for (const p of pendentes) {
-    const m = mensagem(p);
-    let erro: string | null = null;
-    try {
-      const r = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: remetente, to: [p.destinatario], subject: m.assunto, html: m.html, text: m.texto }),
-      });
-      if (!r.ok) erro = `HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`;
-    } catch (e) {
-      erro = String(e).slice(0, 300);
-    }
-    erro ? falhas++ : enviados++;
-    // Falha fica registrada e é tentada de novo na próxima execução.
-    await banco.from('alertas_email_envios').upsert(
-      {
-        tipo: p.tipo, referencia_id: p.referencia_id, marco: p.marco, destinatario: p.destinatario,
-        status: erro ? 'falhou' : 'enviado', erro, enviado_em: new Date().toISOString(),
-      },
-      { onConflict: 'tipo,referencia_id,marco,destinatario' },
-    );
+  try {
+    const resultado = await entregarAlertas(pendentes, chave, remetente, async (p) => {
+      const { error: erroRegistro } = await banco.from('alertas_email_envios').upsert(
+        {
+          tipo: p.tipo, referencia_id: p.referencia_id, marco: p.marco, destinatario: p.destinatario,
+          status: p.status, erro: p.erro, enviado_em: p.enviado_em,
+        },
+        { onConflict: 'tipo,referencia_id,marco,destinatario' },
+      );
+      if (erroRegistro) throw new Error('Falha ao registrar envio.');
+    });
+    return json(200, { simulacao: false, ...resultado, restantes: Math.max(0, (data?.length ?? 0) - pendentes.length) });
+  } catch {
+    return json(500, { erro: 'Falha ao registrar os envios. Verifique o histórico antes de tentar novamente.' });
   }
-  return json(200, { simulacao: false, enviados, falhas, restantes: Math.max(0, (data?.length ?? 0) - pendentes.length) });
 });

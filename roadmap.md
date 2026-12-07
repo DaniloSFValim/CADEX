@@ -17,3 +17,9 @@
 - [x] Alinhar organização e rótulos do formulário aos documentos oficiais.
 - [x] Reutilizar cabeçalho, cores e rodapé oficiais no RVC, mantendo fotos 2×3 e despacho.
 - [x] Verificar PDF visualmente e executar testes; entregar por PR.
+
+# Alertas de documentos — CADEX
+- [x] Incluir documentos atuais entregues nos alertas de 30, 15 e 5 dias, isolados por empresa.
+- [x] Reutilizar envio diário para contato da empresa, representantes e técnicos ativos, identificando documento/validade e impedindo duplicação após renovação.
+- [x] Verificar 442 testes unitários, 67 suítes SQL e fluxo completo com provedor simulado; entrega por PR.
+- [ ] Ativação: depende da migração e da configuração de e-mail/agendamento no banco CADEX.
