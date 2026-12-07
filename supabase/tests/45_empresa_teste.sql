@@ -67,11 +67,11 @@ begin
   perform pg_temp.assert(public.licenca_publica(codigo_real) is not null,
     'a página pública deveria abrir a licença da empresa real');
 
-  -- Consulta de empresas: só deferida ou apta, e nunca a de teste.
+  -- Consulta de empresas: toda situação aparece, mas nunca a empresa de teste.
   select count(*) into n from public.consulta_publica() c where c.codigo_cadex = 'CADEX-T45-TESTE';
   perform pg_temp.assert(n = 0, 'a empresa de teste apareceu na consulta pública');
   select count(*) into n from public.consulta_publica() c where c.codigo_cadex = 'CADEX-T45-ANALISE';
-  perform pg_temp.assert(n = 0, 'a empresa em análise apareceu na consulta pública');
+  perform pg_temp.assert(n = 1, 'a empresa real em análise deveria aparecer na consulta pública');
   select count(*) into n from public.consulta_publica() c where c.codigo_cadex = 'CADEX-T45-REAL';
   perform pg_temp.assert(n = 1, 'a empresa real deveria aparecer na consulta pública');
 

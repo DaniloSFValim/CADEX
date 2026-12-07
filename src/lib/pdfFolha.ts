@@ -241,7 +241,7 @@ export function cabecalhoOficial(f: Folha, logo?: string) {
 }
 
 /** Tarja e QR Code de verificação, sempre no fim da folha, acima do rodapé. */
-export function verificacao(f: Folha, opcoes: { tarja: string; qr: string; endereco: string }) {
+export function verificacao(f: Folha, opcoes: { tarja: string; qr: string; endereco: string; informativo?: boolean }) {
   const { pdf } = f;
   pdf.setFillColor(238, 246, 246);
   pdf.rect(MARGEM, BLOCO_Y, LARG_UTIL, 5, 'F');
@@ -254,7 +254,7 @@ export function verificacao(f: Folha, opcoes: { tarja: string; qr: string; ender
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(7.5);
   pdf.setTextColor(...COR_CINZA);
-  pdf.text('Verifique a autenticidade e a situação atual em:', MARGEM + 22, BLOCO_Y + 9.5);
+  pdf.text(opcoes.informativo ? 'Consulte a situação atual da empresa em:' : 'Verifique a autenticidade e a situação atual em:', MARGEM + 22, BLOCO_Y + 9.5);
   pdf.setFont('helvetica', 'bold');
   pdf.setTextColor(...COR_TINTA);
   pdf.text(opcoes.endereco, MARGEM + 22, BLOCO_Y + 13.5);

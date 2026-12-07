@@ -194,9 +194,9 @@ select set_config('cadex.test_user_id', '', true);
 do $$
 declare r record; cols text;
 begin
-  -- Consulta pública: só empresas deferidas ou aptas (vencida e as demais ficam de fora).
-  perform pg_temp.assert((select bool_and(situacao in ('deferida', 'apta')) from consulta_publica()),
-    'consulta pública listou empresa que não está deferida nem apta');
+  -- Consulta pública: toda empresa ativa e real, em qualquer situação.
+  perform pg_temp.assert((select bool_and(situacao in ('em_analise', 'deferida', 'apta', 'em_saneamento', 'inapta', 'vencida')) from consulta_publica()),
+    'consulta pública retornou uma situação desconhecida');
 
   select * into r from consulta_publica() where cnpj = '11222333000181';
   perform pg_temp.assert(r.situacao = 'apta' and r.codigo_cadex like 'CADEX-OPE-%'
@@ -207,8 +207,8 @@ begin
   perform pg_temp.assert(r.situacao = 'deferida' and r.contratantes = array['OpTeste'],
     'terceirizada deveria aparecer DEFERIDA, atendendo a OpTeste');
 
-  perform pg_temp.assert(not exists (select 1 from consulta_publica() where cnpj = '55666777000181'),
-    'inscrição com mais de 12 meses (vencida) não deveria aparecer na consulta pública');
+  perform pg_temp.assert(exists (select 1 from consulta_publica() where cnpj = '55666777000181' and situacao = 'vencida'),
+    'inscrição vencida deveria aparecer na consulta pública com sua situação');
 
   -- Nenhum dado de contato, pessoa ou documento na consulta
   select string_agg(a.attname, ',') into cols

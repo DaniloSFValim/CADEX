@@ -1,6 +1,6 @@
 -- =====================================================================
--- inscricao_publica: o público lê o processo de inscrição só de empresa
--- habilitada (mesmo critério da consulta_publica), e nada mais da empresa.
+-- inscricao_publica: o público lê o processo de toda empresa ativa e real
+-- (mesmo critério da consulta_publica), e nada mais da empresa.
 -- =====================================================================
 begin;
 

@@ -17,3 +17,9 @@
 - [x] Alinhar organização e rótulos do formulário aos documentos oficiais.
 - [x] Reutilizar cabeçalho, cores e rodapé oficiais no RVC, mantendo fotos 2×3 e despacho.
 - [x] Verificar PDF visualmente e executar testes; entregar por PR.
+
+# Transparência das empresas — CADEX
+- [x] Listar publicamente todas as empresas, inclusive desativadas, e todas as situações da inscrição, sem empresas de teste.
+- [x] Exportar extrato público em PDF com QR Code, dados da inscrição e motivos para informações ausentes ou vencidas.
+- [x] Proteger dados pessoais e arquivos e testar as regras: 439 testes, 67 suítes SQL e 10 fluxos de navegador.
+- [ ] Ativação em produção: aguarda integração do PR e aplicação da migração no banco do CADEX.

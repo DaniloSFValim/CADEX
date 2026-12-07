@@ -170,6 +170,8 @@ export const FILTRO_SITUACAO: { valor: string; rotulo: string; inclui: SituacaoE
   { valor: 'em_analise', rotulo: 'EM ANÁLISE', inclui: ['em_analise'] },
   { valor: 'deferida', rotulo: 'DEFERIDA', inclui: ['deferida'] },
   { valor: 'apta', rotulo: 'APTA', inclui: ['apta', 'em_saneamento'] },
+  { valor: 'em_saneamento', rotulo: 'APTA – EM SANEAMENTO', inclui: ['em_saneamento'] },
+  { valor: 'inapta', rotulo: 'INAPTA', inclui: ['inapta'] },
   { valor: 'vencida', rotulo: 'VENCIDA', inclui: ['vencida'] },
 ];
 
@@ -612,6 +614,7 @@ export async function salvarDaEmpresa(
 // ---------------------------------------------------------------------
 
 export interface LinhaPublica {
+  cadastro_ativo?: boolean;
   codigo_cadex: string;
   razao_social: string;
   nome_fantasia: string | null;
@@ -627,13 +630,67 @@ export interface LinhaPublica {
 }
 
 export async function consultaPublica(): Promise<LinhaPublica[]> {
-  const { data, error } = await supabase.rpc('consulta_publica');
+  const { data, error } = await supabase.rpc('consulta_empresas_publicas');
   if (error) throw error;
   return data as LinhaPublica[];
 }
 
+export interface ResponsavelTecnicoPublico {
+  nome: string;
+  conselho: string;
+  registro_numero: string;
+  registro_uf: string | null;
+}
+
+export type SituacaoDocumentoPublico = 'nao_entregue' | 'sem_validade' | 'vencido' | 'entregue';
+
+/** Somente metadados do tipo documental: nunca arquivo, nome de arquivo ou remetente. */
+export interface DocumentoPublico {
+  codigo: string;
+  nome: string;
+  obrigatorio: boolean;
+  situacao: SituacaoDocumentoPublico;
+  validade: string | null;
+}
+
+export interface FichaPublicaEmpresa {
+  processo_numero: string | null;
+  data_requerimento: string | null;
+  representante: string | null;
+  responsaveis: ResponsavelTecnicoPublico[];
+  documentos: DocumentoPublico[];
+}
+
+/** Uma chamada para a ficha e o PDF, sempre com os dados mais recentes. */
+export async function buscarFichaPublicaEmpresa(codigo: string): Promise<FichaPublicaEmpresa | null> {
+  const { data, error } = await supabase.rpc('ficha_publica_empresa', { p_codigo_cadex: codigo });
+  if (error) throw error;
+  return (data as FichaPublicaEmpresa | null) ?? null;
+}
+
 /** Situações em que a empresa pode atuar hoje (mesma regra da consulta pública). */
 export const SITUACOES_HABILITADAS: SituacaoEfetiva[] = ['deferida', 'apta', 'em_saneamento'];
+
+/** Motivo explícito quando a inscrição não tem uma data de validade para mostrar. */
+export function motivoSemValidadeInscricao(situacao: SituacaoEfetiva): string {
+  if (situacao === 'em_analise') return 'Não se aplica: inscrição em análise';
+  if (situacao === 'deferida') return 'Sem validade: portaria ainda não publicada';
+  if (situacao === 'inapta') return 'Não se aplica: inscrição inapta';
+  return 'Não informada';
+}
+
+/** Texto único da declaração pública, usado igualmente na página e no PDF. */
+export function declaracaoSituacaoPublica(l: Pick<LinhaPublica, 'situacao' | 'validade_ate' | 'cadastro_ativo'>): string {
+  if (l.cadastro_ativo === false) return 'Cadastro desativado no CADEX; a situação da inscrição é mantida para consulta histórica.';
+  if (l.situacao === 'em_saneamento') return 'Cadastrada no CADEX, em saneamento de pendências nos termos da Resolução Conjunta 001/2026 SECONSER/SEOP.';
+  if (SITUACOES_HABILITADAS.includes(l.situacao)) {
+    return 'Cadastrada no CADEX. Em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP.';
+  }
+  if (l.situacao === 'em_analise') {
+    return 'Inscrição em análise no CADEX; o deferimento e a portaria ainda não foram concluídos.';
+  }
+  return 'Inscrição com impedimento no CADEX: não cumpre os requisitos da Resolução Conjunta 001/2026 SECONSER/SEOP.';
+}
 
 export const listaComE = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);
 

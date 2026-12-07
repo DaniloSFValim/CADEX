@@ -94,8 +94,12 @@ describe('situacoesDoFiltro', () => {
   it('vazio abrange todas as situações, inclusive deferida e inapta', () => {
     expect(situacoesDoFiltro('')).toEqual(expect.arrayContaining(['deferida', 'inapta', 'vencida']));
   });
+  it('inapta e em saneamento podem ser filtradas separadamente', () => {
+    expect(situacoesDoFiltro('inapta')).toEqual(['inapta']);
+    expect(situacoesDoFiltro('em_saneamento')).toEqual(['em_saneamento']);
+  });
   it('valor desconhecido não abrange nada', () => {
-    expect(situacoesDoFiltro('inapta')).toEqual([]);
+    expect(situacoesDoFiltro('inexistente')).toEqual([]);
   });
 });
 
