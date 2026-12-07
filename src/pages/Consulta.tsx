@@ -46,7 +46,8 @@ export default function Consulta() {
     const l = linhas ?? [];
     return [
       { icone: 'company' as const, rotulo: 'Empresas registradas', valor: l.length },
-      { icone: 'check' as const, rotulo: 'Aptas a atuar', valor: l.filter((x) => SITUACOES_HABILITADAS.includes(x.situacao)).length },
+      { icone: 'check' as const, rotulo: 'Aptas a atuar', valor: l.filter((x) => x.cadastro_ativo !== false && SITUACOES_HABILITADAS.includes(x.situacao)).length },
+      { icone: 'clock' as const, rotulo: 'Em análise', valor: l.filter((x) => x.situacao === 'em_analise').length },
       { icone: 'layers' as const, rotulo: 'Setores atendidos', valor: SETORES.filter((s) => l.some((x) => atuaNoSetor(x, s))).length },
     ];
   }, [linhas]);
@@ -63,7 +64,7 @@ export default function Consulta() {
           <div>
             <p className="text-sm font-medium text-tinta-500">Consulta pública</p>
             <h1 className="font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">Empresas registradas no CADEX</h1>
-            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Antes de uma obra na via pública, confira se a empresa está apta a atuar. Pela LGPD, a consulta mostra só dados da empresa e da inscrição.</p>
+            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Consulte empresas em todas as situações da inscrição, inclusive em análise, inaptas e vencidas. Pela LGPD, a consulta mostra só dados da empresa e da inscrição.</p>
           </div>
         </header>
 
@@ -84,9 +85,7 @@ export default function Consulta() {
             <select className={`${inputClass} py-3! text-base!`} value={situacao}
                     onChange={(e) => setSituacao(e.target.value)}>
               <option value="">Qualquer situação</option>
-              {/* O público só vê empresas deferidas ou aptas: as outras opções nunca trariam resultado. */}
-              {FILTRO_SITUACAO.filter((f) => f.valor === 'deferida' || f.valor === 'apta')
-                .map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
+              {FILTRO_SITUACAO.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
@@ -160,6 +159,7 @@ export default function Consulta() {
                       </td>
                       <td className="px-4 py-3">
                         <SeloSituacao situacao={l.situacao} />
+                        {l.cadastro_ativo === false && <p className="mt-1 text-xs text-baixa">Cadastro desativado</p>}
                         {l.validade_ate && (
                           <div className={`tabular mt-1.5 whitespace-nowrap text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
                         )}

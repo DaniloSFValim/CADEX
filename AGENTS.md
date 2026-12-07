@@ -34,3 +34,5 @@
 
 - Inspection forms order identification, findings, photographic evidence and technical opinion using shared form primitives. Why: inspections belong to the same official-document family without changing saved data or authority.
 - Relatório fotográfico: todas as folhas em A4 retrato com até 4 fotos (`paginarFotos`), cabeçalho RVC do modelo SECONSER (`cabecalhoRvc`) em todas e a última sempre de informações complementares; o PDF é pré-visualizado e o download reutiliza o mesmo Blob, para o hash conferido ser o do arquivo baixado.
+
+- Public company extracts use a narrow database RPC and `empresaPublicaPdf` with the shared document primitives; never read private company/document tables from public pages. Why: public status must be shareable without leaking files or personal contacts.

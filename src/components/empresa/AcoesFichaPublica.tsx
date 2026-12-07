@@ -4,7 +4,13 @@ import { PublicIcon } from '../PublicIcon';
 import { Button, inputClass } from '../ui';
 
 /** Ações sobre a ficha já pública; a URL usa o código estável, sem filtros ou fragmentos. */
-export function AcoesFichaPublica({ codigo }: { codigo: string }) {
+export function AcoesFichaPublica({ codigo, onExportar, exportando, exportacaoDisponivel, pdfPronto }: {
+  codigo: string;
+  onExportar: () => void;
+  exportando: boolean;
+  exportacaoDisponivel: boolean;
+  pdfPronto: boolean;
+}) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [alternativa, setAlternativa] = useState<string | null>(null);
   const [copiando, setCopiando] = useState(false);
@@ -30,10 +36,14 @@ export function AcoesFichaPublica({ codigo }: { codigo: string }) {
         <Button variant="secondary" onClick={() => void copiar()} disabled={copiando}>
           <PublicIcon name="copy" />Copiar link permanente
         </Button>
+        <Button variant="secondary" onClick={onExportar} disabled={exportando || !exportacaoDisponivel}>
+          <PublicIcon name="file" />{exportando ? 'Gerando PDF…' : pdfPronto ? 'Baixar PDF' : 'Exportar PDF'}
+        </Button>
         <Button variant="secondary" onClick={() => window.print()}>
           <PublicIcon name="print" />Imprimir ficha
         </Button>
       </div>
+      <p className="mt-2 text-xs text-tinta-500">O PDF reúne situação, inscrição e documentos exigidos, sem CPF, contatos ou arquivos.</p>
       {alternativa && (
         <label className="mt-3 block text-sm text-ink-muted">
           <span role="status">Não foi possível copiar automaticamente. Selecione e copie o link permanente:</span>

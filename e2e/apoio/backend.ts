@@ -356,12 +356,18 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
     }
     if (caminho === 'rpc/obras_publicas') return responder(obrasPublicas(estado));
     // Consulta pública de empresas: só dados da inscrição (sem contato), como consulta_publica() no banco.
-    if (caminho === 'rpc/consulta_publica') {
-      return responder(estado.empresas.filter((e) => e.ativa !== false).map((e) => ({
-        codigo_cadex: e.codigo_cadex, razao_social: e.razao_social, nome_fantasia: e.nome_fantasia, cnpj: e.cnpj,
+    if (caminho === 'rpc/consulta_publica' || caminho === 'rpc/consulta_empresas_publicas') {
+      return responder(estado.empresas.filter((e) => !e.teste).map((e) => ({
+        cadastro_ativo: e.ativa, codigo_cadex: e.codigo_cadex, razao_social: e.razao_social, nome_fantasia: e.nome_fantasia, cnpj: e.cnpj,
         tipo: e.tipo, setores: e.setores, situacao: e.situacao, validade_ate: e.validade_ate,
         portaria_numero: e.portaria_numero, portaria_data: e.portaria_data, contratantes: [], logo_arquivo: null,
       })));
+    }
+    if (caminho === 'rpc/ficha_publica_empresa') {
+      const codigo = (corpo as { p_codigo_cadex: string }).p_codigo_cadex;
+      const e = estado.empresas.find((e) => e.codigo_cadex === codigo && !e.teste);
+      return responder(e ? { processo_numero: e.processo_numero, data_requerimento: e.data_requerimento,
+        representante: e.representante, responsaveis: [], documentos: [] } : null);
     }
     // Licença pública pelo código do QR. Sem executora vinculada, a resposta vem sem o campo.
     if (caminho === 'rpc/licenca_publica') {
