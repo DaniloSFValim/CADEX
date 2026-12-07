@@ -3,11 +3,8 @@ import { SITUACAO_LABEL, type SituacaoEfetiva } from '../lib/empresas';
 
 const TOM: Record<SituacaoEfetiva, Tom> = {
   em_analise: 'neutro',
-  deferida: 'bom',
+  pendente_documentos: 'alerta',
   apta: 'bom',
-  em_saneamento: 'alerta',
-  inapta: 'ruim',
-  vencida: 'ruim',
 };
 
 // Na tela, em caixa normal ("Apta"); a caixa-alta oficial fica na ficha impressa e na planilha.
@@ -20,11 +17,8 @@ export function SituacaoBadge({ s }: { s: SituacaoEfetiva }) {
 /** Filete à esquerda na cor da situação: o selo de cada registro. */
 export const BARRA: Record<SituacaoEfetiva, string> = {
   em_analise: 'border-l-tinta-300',
-  deferida: 'border-l-alta',
+  pendente_documentos: 'border-l-atencao',
   apta: 'border-l-alta',
-  em_saneamento: 'border-l-atencao',
-  inapta: 'border-l-baixa',
-  vencida: 'border-l-baixa',
 };
 
 export const dataBR = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—');

@@ -22,7 +22,7 @@ begin
   alter table intervencoes_sem_licenca disable trigger user;
 
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('22333444000181', 'Empresa Mapa T50 Ltda.', 'operadora', 'mapa@t50.test', '{telecom}', true, 'deferida', true, 'CADEX-T50')
+  values ('22333444000181', 'Empresa Mapa T50 Ltda.', 'operadora', 'mapa@t50.test', '{telecom}', true, 'apta', true, 'CADEX-T50')
   returning id into emp;
 
   insert into orgaos_publicos (nome, sigla, esfera, natureza, setores)

@@ -26,11 +26,11 @@ begin
   alter table licencas disable trigger licencas_antes_de_gravar;
 
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('11222333000181', 'Empresa Real Teste Ltda.', 'operadora', 'real@t45.test', '{telecom}', true, 'deferida', true, 'CADEX-T45-REAL')
+  values ('11222333000181', 'Empresa Real Teste Ltda.', 'operadora', 'real@t45.test', '{telecom}', true, 'apta', true, 'CADEX-T45-REAL')
   returning id into emp_real;
 
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('22333444000181', 'Empresa de Teste Ltda.', 'operadora', 'teste@t45.test', '{telecom}', true, 'deferida', true, 'CADEX-T45-TESTE')
+  values ('22333444000181', 'Empresa de Teste Ltda.', 'operadora', 'teste@t45.test', '{telecom}', true, 'apta', true, 'CADEX-T45-TESTE')
   returning id into emp_teste;
 
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)

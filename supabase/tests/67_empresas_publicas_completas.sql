@@ -106,12 +106,12 @@ do $$
 declare s text; c text;
 begin
   select codigo_cadex into c from public.empresas where cnpj = '33444555000181';
-  foreach s in array array['em_analise', 'deferida', 'apta', 'em_saneamento', 'inapta'] loop
+  foreach s in array array['em_analise', 'pendente_documentos', 'apta'] loop
     update public.empresas set situacao = s, validade_ate = public.hoje_niteroi() + 1 where codigo_cadex = c;
     perform pg_temp.assert(exists (select 1 from public.consulta_publica() where codigo_cadex = c and situacao = s), 'situação ausente: ' || s);
   end loop;
   update public.empresas set situacao = 'apta', validade_ate = public.hoje_niteroi() - 1, ativa = false where codigo_cadex = c;
-  perform pg_temp.assert(exists (select 1 from public.consulta_publica() where codigo_cadex = c and situacao = 'vencida'), 'vencida/desativada ausente');
+  perform pg_temp.assert(exists (select 1 from public.consulta_publica() where codigo_cadex = c and situacao = 'pendente_documentos'), 'validade expirada/desativada ausente');
   perform pg_temp.assert(public.ficha_publica_empresa(c) is not null, 'ficha desativada ausente');
   perform pg_temp.assert(exists (select 1 from jsonb_array_elements(public.consulta_empresas_publicas()) e where e->>'codigo_cadex' = c and (e->>'cadastro_ativo')::boolean = false), 'desativada sem identificação pública');
 end $$;

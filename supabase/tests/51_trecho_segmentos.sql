@@ -23,7 +23,7 @@ begin
   alter table licencas disable trigger licencas_antes_de_gravar;
 
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('22333444000181', 'Empresa Segmentos T51 Ltda.', 'operadora', 'seg@t51.test', '{telecom}', true, 'deferida', true, 'CADEX-T51')
+  values ('22333444000181', 'Empresa Segmentos T51 Ltda.', 'operadora', 'seg@t51.test', '{telecom}', true, 'apta', true, 'CADEX-T51')
   returning id into emp;
 
   insert into licencas (setor, processo_sei, numero, tipos_obra, escopo, executora_id, protocolo_data, inicio_previsto, fim_previsto, situacao)

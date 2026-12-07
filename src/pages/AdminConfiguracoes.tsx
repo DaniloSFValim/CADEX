@@ -15,7 +15,6 @@ import { CAMADAS_BASE, MAPAS_BASE, definirMapaBase, lerMapaBase, type CamadaBase
 const PARAMETROS: { rotulo: string; valor: string; onde: string }[] = [
   { rotulo: 'Aviso de documento a vencer', valor: `${DIAS_AVISO} dias antes da validade`, onde: 'Código (DIAS_AVISO)' },
   { rotulo: 'Inscrição sem decisão', valor: 'aparece como pendente depois de 15 dias do requerimento', onde: 'Banco (dashboard_analises_pendentes), art. 7º' },
-  { rotulo: 'Prazo de saneamento', valor: '30 dias a partir da notificação', onde: 'Banco (dashboard_saneamentos_vencimento), art. 8º, § 1º' },
   { rotulo: 'Validade da inscrição', valor: '12 meses', onde: 'Banco, art. 7º, § 1º' },
   { rotulo: 'Garantia da recomposição do pavimento', valor: '24 meses a partir da recomposição', onde: 'Banco (conflitos_de_licenca), art. 26' },
   { rotulo: 'Conflito entre obras', valor: 'trechos a até 15 metros', onde: 'Banco (conflitos_de_licenca)' },

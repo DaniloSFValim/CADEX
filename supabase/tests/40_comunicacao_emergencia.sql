@@ -31,7 +31,7 @@ declare emp uuid; n int;
 begin
   alter table empresas disable trigger user;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('33000167000101', 'Emergência CSP Ltda.', 'operadora', 'e@csp40.test', '{telecom}', true, 'deferida', true, 'CADEX-CSP-0040')
+  values ('33000167000101', 'Emergência CSP Ltda.', 'operadora', 'e@csp40.test', '{telecom}', true, 'apta', true, 'CADEX-CSP-0040')
   returning id into emp;
 
   -- 1. Emergência válida, registrada 2 h depois do fato.

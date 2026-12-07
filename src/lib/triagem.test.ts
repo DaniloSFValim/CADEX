@@ -29,13 +29,13 @@ describe('triagemRisco', () => {
     expect(r[0].motivos[0].texto).toBe('Inscrição vencida há 10 dias');
   });
 
-  it('inscrição em análise vencida não conta (só apta/saneamento vencem)', () => {
+  it('inscrição em análise vencida não conta (só apta vence)', () => {
     const r = triagemRisco([emp('a', { situacao: 'em_analise', validade_ate: '2026-01-01' })], vazio, HOJE);
     expect(r).toEqual([]);
   });
 
   it('marca obra em execução com executora não habilitada como crítico', () => {
-    const empresas = [emp('a', { situacao: 'inapta' })];
+    const empresas = [emp('a', { situacao: 'pendente_documentos' })];
     const r = triagemRisco(empresas, { ...vazio, obrasSemHabilitacao: [{ executora_id: 'a', numero: '012/2026' }] }, HOJE);
     expect(r).toHaveLength(1);
     expect(r[0].nivel).toBe('critico');
@@ -58,11 +58,10 @@ describe('triagemRisco', () => {
   });
 
   it('ordena crítico acima de atenção', () => {
-    const empresas = [emp('aten'), emp('crit')];
+    const empresas = [emp('aten'), emp('crit', { validade_ate: '2026-01-01' })];
     const sinais: SinaisTriagem = {
       ...vazio,
       inscricoesVencendo: [{ id: 'aten', dias_restantes: 10 }],
-      saneamentos: [{ id: 'crit', dias_restantes: 3 }],
     };
     expect(triagemRisco(empresas, sinais, HOJE).map((r) => r.id)).toEqual(['crit', 'aten']);
   });

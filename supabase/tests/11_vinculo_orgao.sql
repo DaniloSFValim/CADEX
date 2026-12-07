@@ -51,7 +51,7 @@ begin
   reset role;
   alter table empresas disable trigger user;
   insert into empresas (cnpj, razao_social, tipo, email, setores, situacao, ativa, codigo_cadex)
-  values ('24144040000175', 'Serttel Viário Ltda.', 'terceirizada', 'te@vinc.test', '{viario}', 'deferida', true, 'CADEX-T11-TER') returning id into ter;
+  values ('24144040000175', 'Serttel Viário Ltda.', 'terceirizada', 'te@vinc.test', '{viario}', 'apta', true, 'CADEX-T11-TER') returning id into ter;
   alter table empresas enable trigger user;
   set local role cadex_test_app;
   insert into empresas (cnpj, razao_social, tipo, email)

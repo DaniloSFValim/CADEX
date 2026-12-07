@@ -161,7 +161,7 @@ export default function Consulta() {
                         <SeloSituacao situacao={l.situacao} />
                         {l.cadastro_ativo === false && <p className="mt-1 text-xs text-baixa">Cadastro desativado</p>}
                         {l.validade_ate && (
-                          <div className={`tabular mt-1.5 whitespace-nowrap text-xs ${l.situacao === 'vencida' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
+                          <div className={`tabular mt-1.5 whitespace-nowrap text-xs ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
                         )}
                       </td>
                     </tr>

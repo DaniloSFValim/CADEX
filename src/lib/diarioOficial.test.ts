@@ -5,24 +5,24 @@ import type { Empresa } from './empresas';
 
 const emp = (o: Partial<Empresa>): Empresa => ({
   id: 'x', codigo_cadex: 'CADEX-X', razao_social: 'Razão', nome_fantasia: null, cnpj: '11222333000181', tipo: 'operadora',
-  setores: ['telecom'], situacao: 'deferida', ativa: true, validade_ate: null, portaria: null, portaria_data: null,
+  setores: ['telecom'], situacao: 'apta', ativa: true, validade_ate: null, portaria: null, portaria_data: null,
   executa_obras: true, ...o,
 } as Empresa);
 
 const HOJE = '2026-11-09';
 
 describe('empresasAutorizadas', () => {
-  it('inclui deferida, apta e em saneamento, ativas', () => {
-    const lista = [emp({ id: 'a', situacao: 'deferida' }), emp({ id: 'b', situacao: 'apta', validade_ate: '2027-01-01' }),
-      emp({ id: 'c', situacao: 'em_saneamento', validade_ate: '2027-01-01' })];
-    expect(empresasAutorizadas(lista, HOJE).map((e) => e.id)).toEqual(['a', 'b', 'c']);
+  it('inclui só aptas e ativas', () => {
+    const lista = [emp({ id: 'a', situacao: 'apta' }), emp({ id: 'b', situacao: 'apta', validade_ate: '2027-01-01' }),
+      emp({ id: 'c', situacao: 'pendente_documentos', validade_ate: '2027-01-01' })];
+    expect(empresasAutorizadas(lista, HOJE).map((e) => e.id)).toEqual(['a', 'b']);
   });
-  it('exclui inativa, em análise, inapta e apta vencida', () => {
+  it('exclui inativa, em análise, pendente de documentos e apta vencida', () => {
     const lista = [emp({ id: 'a', ativa: false }), emp({ id: 'b', situacao: 'em_analise' }),
-      emp({ id: 'c', situacao: 'inapta' }), emp({ id: 'd', situacao: 'apta', validade_ate: '2026-01-01' })];
+      emp({ id: 'c', situacao: 'pendente_documentos' }), emp({ id: 'd', situacao: 'apta', validade_ate: '2026-01-01' })];
     expect(empresasAutorizadas(lista, HOJE)).toEqual([]);
   });
-  it('exclui empresa de teste, mesmo deferida e ativa', () => {
+  it('exclui empresa de teste, mesmo apta e ativa', () => {
     const lista = [emp({ id: 'a', teste: false }), emp({ id: 'b', teste: true })];
     expect(empresasAutorizadas(lista, HOJE).map((e) => e.id)).toEqual(['a']);
   });

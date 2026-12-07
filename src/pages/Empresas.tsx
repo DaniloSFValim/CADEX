@@ -102,7 +102,6 @@ export default function Empresas() {
         const sit = empresas.map((e) => situacaoEfetiva(e, hoje));
         const n = (f: (x: SituacaoEfetiva) => boolean) => sit.filter(f).length;
         const terceirizadas = empresas.filter((e) => e.tipo === 'terceirizada').length;
-        const saneamento = n((x) => x === 'em_saneamento');
         const pendentes = podeEditar
           ? empresas.filter((e) => resumoDocumentos(tiposDaEmpresa(tipos, e), docs.filter((d) => d.empresa_id === e.id), hoje).faltando > 0).length
           : null;
@@ -110,11 +109,10 @@ export default function Empresas() {
           <div className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
             <Kpi rotulo="Cadastradas" valor={empresas.length}
                  detalhe={`${empresas.length - terceirizadas} contratante${empresas.length - terceirizadas === 1 ? '' : 's'}, ${terceirizadas} terceirizada${terceirizadas === 1 ? '' : 's'}`} />
-            <Kpi rotulo="Habilitadas" valor={n((x) => x === 'deferida' || x === 'apta' || x === 'em_saneamento')} tom="alta"
-                 detalhe={saneamento ? `${saneamento} em saneamento` : 'podem atuar'} />
+            <Kpi rotulo="Aptas" valor={n((x) => x === 'apta')} tom="alta" detalhe="podem atuar" />
             <Kpi rotulo="Em análise" valor={n((x) => x === 'em_analise')} detalhe="aguardando decisão" />
-            <Kpi rotulo="Impedidas" valor={n((x) => x === 'inapta' || x === 'vencida')} tom="baixa"
-                 detalhe={pendentes !== null ? `${pendentes} com documentos pendentes` : 'inaptas ou vencidas'} />
+            <Kpi rotulo="Pendentes de documentos" valor={n((x) => x === 'pendente_documentos')} tom="baixa"
+                 detalhe={pendentes !== null ? `${pendentes} com documento faltando` : 'não podem atuar'} />
           </div>
         );
       })()}
@@ -250,7 +248,7 @@ export default function Empresas() {
                           <input type="checkbox" className="accent-marca-600"
                                  aria-label={`Marcar ${nomeEmpresa(e)} para o Diário Oficial`}
                                  disabled={!e.ativa || !podeAtuar(situacaoEfetiva(e, hoje))}
-                                 title={!e.ativa || !podeAtuar(situacaoEfetiva(e, hoje)) ? 'Só empresas ativas e deferidas, aptas ou em saneamento podem ser marcadas.' : undefined}
+                                 title={!e.ativa || !podeAtuar(situacaoEfetiva(e, hoje)) ? 'Só empresas ativas e aptas podem ser marcadas.' : undefined}
                                  checked={marcadas.has(e.id)}
                                  onChange={(ev) => alternarMarcada(e.id, ev.target.checked)} />
                         </td>

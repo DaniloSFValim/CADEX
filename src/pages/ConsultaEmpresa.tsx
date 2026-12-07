@@ -177,7 +177,7 @@ export default function ConsultaEmpresa() {
                     {l.cadastro_ativo === false && <span className="text-baixa">Cadastro desativado</span>}
                     <span className="inline-flex items-center gap-1.5"><PublicIcon name="company" width={15} height={15} className="text-marca-700" />{TIPO_LABEL[l.tipo]}</span>
                     {l.validade_ate && (
-                      <span className={`inline-flex items-center gap-1.5 tabular ${l.situacao === 'vencida' ? 'font-medium text-baixa' : ''}`}><PublicIcon name="calendar" width={15} height={15} />Válida até {dataBR(l.validade_ate)}</span>
+                      <span className={`inline-flex items-center gap-1.5 tabular ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : ''}`}><PublicIcon name="calendar" width={15} height={15} />Válida até {dataBR(l.validade_ate)}</span>
                     )}
                   </div>
                 </div>

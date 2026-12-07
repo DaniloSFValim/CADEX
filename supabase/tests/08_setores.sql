@@ -68,7 +68,7 @@ begin
   reset role;
   alter table empresas disable trigger empresas_situacao;
   insert into empresas (cnpj, razao_social, tipo, email, setores, situacao, ativa, codigo_cadex)
-  values ('66777888000181', 'Terceirizada Multissetor Ltda.', 'terceirizada', 'tm@s.test', '{telecom,gas,telecom}', 'deferida', true, 'CADEX-T08-MULTI')
+  values ('66777888000181', 'Terceirizada Multissetor Ltda.', 'terceirizada', 'tm@s.test', '{telecom,gas,telecom}', 'apta', true, 'CADEX-T08-MULTI')
   returning id into terc_multi;
   alter table empresas enable trigger empresas_situacao;
   set local role cadex_test_app;

@@ -23,7 +23,7 @@ declare
 begin
   alter table empresas disable trigger empresas_situacao;
   insert into empresas (cnpj, razao_social, tipo, email, setores, executa_obras, situacao, ativa, codigo_cadex)
-  values ('11222333000181', 'Operadora Datas S.A.', 'operadora', 'd@t47.test', '{telecom}', true, 'deferida', true, 'CADEX-T47-OP')
+  values ('11222333000181', 'Operadora Datas S.A.', 'operadora', 'd@t47.test', '{telecom}', true, 'apta', true, 'CADEX-T47-OP')
   returning id into op;
   alter table empresas enable trigger empresas_situacao;
 

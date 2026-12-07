@@ -157,7 +157,7 @@ begin
     = 'Operadora Licença S.A.', 'não congelou a contratante');
 
   -- Congelado: a empresa muda depois, a licença guarda como era
-  update empresas set situacao = 'em_saneamento', notificacao_data = current_date where id = te;
+  update empresas set situacao = 'pendente_documentos' where id = te;
   perform pg_temp.assert((select empresas_no_deferimento -> 'executora' ->> 'situacao' from licencas where id = lic) = 'apta',
     'foto do deferimento mudou com a empresa');
 

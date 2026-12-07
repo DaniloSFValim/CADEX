@@ -7,10 +7,9 @@ import { TIPO_LABEL, descricaoEmpresa, urlLogo, hojeISO, nomeEmpresa, situacaoEf
 
 /** Cor do ponto do selo de situação, legível sobre a faixa escura. */
 function corSelo(s: SituacaoEfetiva): string {
-  if (s === 'apta' || s === 'deferida') return '#51d49a';
-  if (s === 'em_saneamento') return '#f0b24a';
-  if (s === 'em_analise') return '#bcdadd';
-  return '#f08a7a'; // inapta, vencida
+  if (s === 'apta') return '#51d49a';
+  if (s === 'pendente_documentos') return '#f0b24a';
+  return '#bcdadd'; // em análise
 }
 
 /** Iniciais para o selo quando a empresa não tem logo. */

@@ -8,8 +8,8 @@ describe('extrato público compartilhável', () => {
     expect(bytes.byteLength).toBeGreaterThan(1000);
     expect(new TextDecoder().decode(bytes.slice(0,5))).toBe('%PDF-');
   });
-  it('não declara regularidade para cadastro desativado nem para saneamento', () => {
+  it('não declara regularidade para cadastro desativado nem para pendente de documentos', () => {
     expect(declaracaoSituacaoPublica({...empresa,situacao:'apta',cadastro_ativo:false})).not.toContain('em dia');
-    expect(declaracaoSituacaoPublica({...empresa,situacao:'em_saneamento'})).not.toContain('em dia');
+    expect(declaracaoSituacaoPublica({...empresa,situacao:'pendente_documentos'})).not.toContain('em dia');
   });
 });

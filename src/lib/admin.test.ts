@@ -8,7 +8,7 @@ const HOJE = '2026-10-13';
 const emp = (id: string, over: Partial<Empresa> = {}): Empresa => ({
   id, codigo_cadex: `X-${id}`, cnpj: '00000000000191', razao_social: `${id} LTDA`, nome_fantasia: null, tipo: 'operadora',
   setores: ['telecom'], email: 'x@y.z', telefone: null, cep: null, logradouro: null, numero: null, complemento: null,
-  bairro: null, cidade: null, uf: null, representante: null, observacoes: null, situacao: 'deferida', processo_numero: null,
+  bairro: null, cidade: null, uf: null, representante: null, observacoes: null, situacao: 'apta', processo_numero: null,
   data_requerimento: null, portaria_numero: null, portaria_data: null, validade_ate: '2027-12-31', notificacao_data: null,
   logo_arquivo: null, ativa: true, teste: false, executa_obras: false, criado_em: '2026-01-01T00:00:00Z', atualizado_em: '2026-01-01T00:00:00Z', ...over,
 });
@@ -85,7 +85,7 @@ describe('inconsistências', () => {
     ['op1', emp('op1')],
     ['ter', emp('ter', { tipo: 'terceirizada' })],
     ['off', emp('off', { ativa: false })],
-    ['inapta', emp('inapta', { situacao: 'inapta', validade_ate: null })],
+    ['inapta', emp('inapta', { situacao: 'pendente_documentos', validade_ate: null })],
   ]);
   const acha = (l: LicencaComTrechos) => inconsistencias([l], HOJE, empresas)[0]?.problemas ?? [];
 
