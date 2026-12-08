@@ -1,6 +1,7 @@
 # Presentation architecture
 
 - Keep legacy styling in `src/base.css` and shared visual tokens in `src/visual.css`, imported through `src/index.css`, so presentation changes do not rewrite business code.
+- Figma design-to-code and code-to-design work follows `docs/DESIGN-SYSTEM.md` (resolved token values, primitive map, icon and asset rules, known debt). Why: `visual.css` only partly overrides `base.css`, so source declarations alone give wrong colours and fonts.
 - Compose the public entry from `MapaDestaque` and explicitly embedded `ConsultaObrasConteudo`; omit embedded headers and landmarks structurally, never through CSS hiding.
 - Keep public navigation in the shared header; in-content actions must open a specific record or perform a distinct task to avoid duplicate destinations.
 - Use `PublicIcon` for decorative public-navigation icons so icon sizing and accessibility stay consistent.
