@@ -1,0 +1,21 @@
+# Revisão de segurança do Supabase (2026-12-08)
+
+Revisão dos alertas do linter de segurança do Supabase (projeto `cadex-niteroi`), feita
+lendo as definições em produção. Resultado: **nenhuma exposição real de dados**. Os
+alertas restantes são aceitos por desenho e estão justificados abaixo (e em `comment on`
+no próprio banco, migração `20261211120000_higiene_seguranca.sql`).
+
+| Alerta | Nível | Objetos | Decisão |
+|---|---|---|---|
+| `security_definer_view` | ERROR | `comunicacoes_publicas`, `intervencoes_publicas`, `empresa_licencas` | **Aceito.** As visões rodam com os direitos do dono para expor só linhas filtradas: as duas públicas mostram comunicações e obras dentro da janela (empresas ativas e não-teste; contratante pessoa física oculto pela LGPD); `empresa_licencas` filtra pela empresa do usuário (`empresa_do_usuario()`) e só `authenticated` lê. Todas têm `security_barrier`. **Corrigido:** as duas públicas tinham INSERT/UPDATE/DELETE/TRUNCATE para `authenticated` (privilégio padrão do Supabase); agora só SELECT. |
+| `anon_security_definer_function_executable` | WARN | 12 funções da consulta pública (`consulta_publica`, `ficha_publica_empresa`, `licenca_publica`, `obras_publicas`…) | **Aceito.** São a consulta pública exigida pelo art. 7º, § 2º. Devolvem só dados de cadastro (nome, CNPJ, situação, portaria, nome do representante legal, responsável técnico com conselho e registro); nenhuma devolve e-mail, telefone ou CPF, e contratante pessoa física não é publicado. |
+| `authenticated_security_definer_function_executable` | WARN | 44 funções | **Aceito.** Todas as 26 de acesso restrito conferem o papel no corpo (`is_administrador`, `is_gestor`, `is_servidor` ou `is_licenciador`). As demais são a consulta pública, os auxiliares de identidade (`is_*`, `empresa_do_usuario`, que só leem `auth.uid()`) e `tipos_intervencao_validar`, que **não pode** perder o EXECUTE: os gatilhos de `licencas` e `intervencoes_sem_licenca` rodam com os direitos de quem grava. |
+| `rls_enabled_no_policy` | INFO | `configuracao_mapa`, `documentos_numeracao`, `documentos_numeracao_tipo`, `sequencias_cadex` | **Aceito.** RLS sem política = ninguém lê pela API; só funções `security definer` usam essas tabelas. |
+| `auth_leaked_password_protection` | WARN | Auth | **Pendente (painel).** Ligar em Authentication → configurações de senha no painel do Supabase. A disponibilidade pode depender do plano. |
+
+## Como revisar de novo
+1. Rodar o linter de segurança do Supabase (painel ou conector).
+2. Para cada função `security definer` nova executável por `authenticated`, confirmar no
+   corpo a checagem de papel; para cada uma executável por `anon`, conferir que só devolve
+   dado público (sem contato pessoal).
+3. Visão nova exposta à API: só SELECT, com `security_barrier` e filtro explícito.
