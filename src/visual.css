@@ -54,7 +54,7 @@
   .cadex-brand { border-bottom: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); }
   .cadex-brand-inner { max-width: 80rem; margin-inline: auto; padding: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
   .cadex-brand-name { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
-  .cadex-brand-subtitle { color: var(--color-ink-muted); font-size: .75rem; line-height: 1.5; }
+  .cadex-brand-subtitle { display: block; color: var(--color-ink-muted); font-size: .75rem; line-height: 1.5; }
   .cadex-menu { overflow-x: auto; width: 100%; }
   .cadex-menu ul { display: flex; gap: .5rem; width: max-content; }
   .cadex-menu a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .5rem; border-radius: .375rem; padding: .5rem .875rem; font-size: .875rem; font-weight: 600; color: var(--color-ink-muted); }
@@ -68,12 +68,25 @@
     .cadex-menu { width: auto; margin-left: auto; order: 1; }
     .cadex-brand-inner > div { order: 2; }
   }
+  /* Celular: só brasão e nome na marca, entrada da área restrita como cadeado (o rótulo
+     continua para leitor de tela) e abas de largura total coladas à borda do cabeçalho.
+     O número de colunas vem do menu (--cadex-menu-colunas): 2 no público, até 3 no restrito. */
   @media (max-width: 39rem) {
     .cadex-brand-name { font-size: 1.125rem; }
-    .cadex-brand-inner { gap: .75rem; }
-    .cadex-menu ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .125rem; }
-    .cadex-menu a { justify-content: center; width: 100%; padding-inline: .5rem; font-size: .8125rem; white-space: normal; }
+    .cadex-brand-subtitle { display: none; }
+    .cadex-brand-inner { gap: .75rem; padding-bottom: 0; }
+    .cadex-access { min-width: 2.75rem; padding: .5rem; }
+    .cadex-access-rotulo { @apply sr-only; }
+    .cadex-menu { width: calc(100% + 2rem); margin-inline: -1rem; border-top: 1px solid var(--color-line); }
+    .cadex-menu ul { display: grid; grid-template-columns: repeat(var(--cadex-menu-colunas, 3), minmax(0, 1fr)); width: 100%; gap: 0; }
+    .cadex-menu a { justify-content: center; width: 100%; border-radius: 0; padding: .625rem .5rem; font-size: .8125rem; white-space: normal; text-align: center; box-shadow: inset 0 -2px 0 transparent; }
+    .cadex-menu a[aria-current=page] { background: transparent; box-shadow: inset 0 -2px 0 var(--color-action); }
     .cadex-menu a svg { flex-shrink: 0; }
+  }
+  /* Celulares muito estreitos (320px): o nome não quebra e as abas soltam o ícone para caber numa linha. */
+  @media (max-width: 22rem) {
+    .cadex-brand-name { font-size: 1rem; white-space: nowrap; }
+    .cadex-menu a svg { display: none; }
   }
   @media print { .cadex-menu, .cadex-access { display: none !important; } .cartao { box-shadow: none; } }
 }
@@ -102,6 +115,7 @@
 .cadex-map-mini [role="region"] { height: 18rem !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
 /* Números do mapa em tela cheia: uma coluna no painel lateral. */
 .cadex-kpis-coluna dl { grid-template-columns: 1fr !important; }
+.cadex-kpis-coluna dl > div { grid-column: auto !important; }
 
 /* Movimento: avisos flutuantes, janelas e gaveta (desligado com "reduzir movimento"). */
 @keyframes cadex-subir { from { opacity: 0; transform: translateY(.75rem) scale(.98); } to { opacity: 1; transform: none; } }

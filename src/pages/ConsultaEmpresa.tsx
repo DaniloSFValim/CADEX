@@ -14,9 +14,9 @@ import { lerBrasao } from '../lib/brasao';
 import { gerarPdfEmpresaPublica } from '../lib/empresaPublicaPdf';
 import { SITUACAO_PUBLICA_LABEL, atuacaoPorExecutora, buscarObrasPublicas, chaveNome, contratacaoPorContratante, nomeNoMapa, type AtuacaoExecutora, type ObraPublica } from '../lib/obras';
 import {
-  SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL,
-  buscarFichaPublicaEmpresa, consultaPublica, declaracaoSituacaoPublica, listaComE,
-  motivoSemValidadeInscricao, oQueAEmpresaFaz, urlLogo,
+  SETOR_LABEL, TIPO_LABEL,
+  buscarFichaPublicaEmpresa, consultaPublica, declaracaoSituacaoPublica, habilitadaParaAtuar, listaComE,
+  motivoSemValidadeInscricao, oQueAEmpresaFaz, seloPublico, urlLogo,
   type FichaPublicaEmpresa, type LinhaPublica,
 } from '../lib/empresas';
 
@@ -67,7 +67,7 @@ export default function ConsultaEmpresa() {
   const chave = l ? chaveNome(nomeNoMapa(l)) : '';
   const atua = atuacao.get(chave);
   const contrata = contratacao.get(chave);
-  const impedida = l ? l.cadastro_ativo === false || !SITUACOES_HABILITADAS.includes(l.situacao) : false;
+  const impedida = l ? !habilitadaParaAtuar(l) : false;
   // Obras mais recentes em que a empresa executou ou contratou, as em andamento primeiro.
   const recentes = useMemo(() => {
     if (!chave) return [];
@@ -173,8 +173,7 @@ export default function ConsultaEmpresa() {
                   <h1 className="mt-0.5 font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">{caixaNome(l.razao_social)}</h1>
                   {l.nome_fantasia && <p className="mt-0.5 text-sm text-tinta-500">{caixaNome(l.nome_fantasia)}</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-tinta-700">
-                    <SeloSituacao situacao={l.situacao} grande />
-                    {l.cadastro_ativo === false && <span className="text-baixa">Cadastro desativado</span>}
+                    <SeloSituacao situacao={seloPublico(l)} grande />
                     <span className="inline-flex items-center gap-1.5"><PublicIcon name="company" width={15} height={15} className="text-marca-700" />{TIPO_LABEL[l.tipo]}</span>
                     {l.validade_ate && (
                       <span className={`inline-flex items-center gap-1.5 tabular ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : ''}`}><PublicIcon name="calendar" width={15} height={15} />Válida até {dataBR(l.validade_ate)}</span>
@@ -186,7 +185,7 @@ export default function ConsultaEmpresa() {
                 <PublicIcon name={impedida ? 'alert' : 'check'} className={`mt-0.5 flex-none ${impedida ? 'text-baixa' : 'text-alta'}`} />
                 <div>
                   <p className="font-semibold text-tinta-900">
-                    {l.situacao === 'em_analise' ? 'Inscrição em análise no CADEX' : impedida ? 'Inscrição com impedimento no CADEX' : 'Cadastrada no CADEX'}
+                    {seloPublico(l) === 'em_analise' ? 'Inscrição em análise no CADEX' : impedida ? 'Inscrição com impedimento no CADEX' : 'Cadastrada no CADEX'}
                   </p>
                   <p className="mt-0.5 text-sm text-tinta-700">
                     {declaracaoSituacaoPublica(l)}
@@ -199,9 +198,9 @@ export default function ConsultaEmpresa() {
 
             <div className="mt-4">
               <Indicadores itens={[
-                { icone: 'works', rotulo: 'Obras no município', valor: licenciadas.length },
-                { icone: 'pin', rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
-                { icone: 'layers', rotulo: 'Setores', valor: l.setores.length },
+                { rotulo: 'Obras no município', valor: licenciadas.length },
+                { rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
+                { rotulo: 'Setores', valor: l.setores.length },
               ]} />
               <p className="mt-2 text-sm text-tinta-600">
                 {licenciadas.length} {licenciadas.length === 1 ? 'obra licenciada e executada' : 'obras licenciadas e executadas'} em solo municipal.

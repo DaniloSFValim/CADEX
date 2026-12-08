@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  nomeLimpoParaGravar, oQueAEmpresaFaz, type Setor,
+  casaComFiltroPublico, habilitadaParaAtuar, nomeLimpoParaGravar, oQueAEmpresaFaz, seloPublico, type Setor,
   estadoDocumento, podeAtuar, resumoDocumentos, situacaoEfetiva, situacoesDoFiltro, somaDias, ultimoPorTipo,
   type Documento, type TipoDocumento,
 } from './empresas';
@@ -118,6 +118,32 @@ describe('oQueAEmpresaFaz', () => {
   });
   it('concessionária mantém os setores', () => {
     expect(oQueAEmpresaFaz({ ...base, tipo: 'concessionaria', setores: ['gas'] })).toBe('Pode executar: Gás.');
+  });
+  it('apta com cadastro desativado também não ganha a frase de habilitação', () => {
+    expect(oQueAEmpresaFaz({ ...base, tipo: 'concessionaria', setores: ['gas'], cadastro_ativo: false })).toBe('Inscrita para: Gás. Não pode atuar agora.');
+  });
+});
+
+describe('cadastro desativado na consulta pública', () => {
+  const apta = { situacao: 'apta' as const, cadastro_ativo: true };
+  const desativada = { situacao: 'apta' as const, cadastro_ativo: false };
+  it('só pode atuar quem está apta e com cadastro ativo', () => {
+    expect(habilitadaParaAtuar(apta)).toBe(true);
+    expect(habilitadaParaAtuar({ situacao: 'apta' })).toBe(true);
+    expect(habilitadaParaAtuar(desativada)).toBe(false);
+    expect(habilitadaParaAtuar({ situacao: 'em_analise', cadastro_ativo: true })).toBe(false);
+  });
+  it('o selo mostra o cadastro desativado no lugar da situação da inscrição', () => {
+    expect(seloPublico(apta)).toBe('apta');
+    expect(seloPublico(desativada)).toBe('desativada');
+    expect(seloPublico({ situacao: 'pendente_documentos', cadastro_ativo: false })).toBe('desativada');
+  });
+  it('o filtro segue o selo: desativada sai de APTA e tem opção própria', () => {
+    expect(casaComFiltroPublico(desativada, 'apta')).toBe(false);
+    expect(casaComFiltroPublico(desativada, 'desativada')).toBe(true);
+    expect(casaComFiltroPublico(desativada, '')).toBe(true);
+    expect(casaComFiltroPublico(apta, 'apta')).toBe(true);
+    expect(casaComFiltroPublico(apta, 'desativada')).toBe(false);
   });
 });
 

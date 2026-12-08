@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { instalarBackend } from './apoio/backend';
-import { licenca } from './apoio/dados';
+import { empresa, empresasPadrao, licenca } from './apoio/dados';
 
 test('a lista mostra tipo e situação; a ficha da empresa mostra o que já executou e contratou', async ({ page }) => {
   await instalarBackend(page, { licencas: [licenca({ contratante_id: 'op1' })] });
@@ -37,4 +37,30 @@ test('a ficha da contratante mostra as obras que contratou', async ({ page }) =>
   await expect(page.getByText('Contratou 1 obra')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver obras contratadas' }))
     .toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
+});
+
+test('empresa apta com cadastro desativado aparece impedida no selo, no filtro e na ficha', async ({ page }) => {
+  await instalarBackend(page, { empresas: [...empresasPadrao(), empresa('desat', 'Desativada Telecom Ltda.', 'operadora', { ativa: false })] });
+  await page.goto('/consulta');
+
+  const desativada = page.locator('tr', { hasText: 'Desativada Telecom Ltda.' });
+  await expect(desativada).toContainText('CADASTRO DESATIVADO');
+  await expect(desativada).not.toContainText('APTA');
+  await expect(desativada).toContainText('Não pode atuar agora');
+  // O número de aptas já descontava a desativada; o filtro agora concorda com ele.
+  await expect(page.locator('dl > div', { hasText: 'Aptas a atuar' })).toContainText('4');
+
+  const situacao = page.getByLabel('Situação');
+  await situacao.selectOption('apta');
+  await expect(desativada).toHaveCount(0);
+  await expect(page.getByText('4 de 6 empresas')).toBeVisible();
+  await situacao.selectOption('desativada');
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(desativada).toBeVisible();
+
+  await desativada.getByRole('link', { name: /Desativada Telecom/i }).click();
+  const quadro = page.getByRole('status').filter({ hasText: 'Inscrição com impedimento no CADEX' });
+  await expect(quadro).toContainText('Não pode atuar agora');
+  await expect(quadro).not.toContainText('regularidade junto à Anatel');
+  await expect(page.getByText('CADASTRO DESATIVADO', { exact: true })).toBeVisible();
 });

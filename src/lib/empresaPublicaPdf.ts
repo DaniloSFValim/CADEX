@@ -1,8 +1,8 @@
 import { formatCnpj } from './cnpj';
 import { dataExibicao, instanteExibicao } from './documentos';
 import {
-  SETOR_LABEL, SITUACAO_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL,
-  declaracaoSituacaoPublica, listaComE, motivoSemValidadeInscricao,
+  SETOR_LABEL, SITUACAO_LABEL, TIPO_LABEL,
+  declaracaoSituacaoPublica, habilitadaParaAtuar, listaComE, motivoSemValidadeInscricao,
   type FichaPublicaEmpresa, type LinhaPublica,
 } from './empresas';
 import {
@@ -61,7 +61,7 @@ async function montarExtrato(
   const url = `${origem}/consulta/empresa/${encodeURIComponent(empresa.codigo_cadex)}`;
   const qr = await QRCode.toDataURL(url, { margin: 0, errorCorrectionLevel: 'M', width: 240 });
   const endereco = url.replace(/^https?:\/\//, '');
-  const habilitada = empresa.cadastro_ativo !== false && SITUACOES_HABILITADAS.includes(empresa.situacao);
+  const habilitada = habilitadaParaAtuar(empresa);
 
   const f1 = new Folha(pdf, k);
   cabecalhoOficial(f1, logo);

@@ -10,7 +10,8 @@ import { Empty, ErrorNote, inputClass, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { formatCnpj, onlyDigits } from '../lib/cnpj';
 import {
-  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
+  FILTRO_SITUACAO_PUBLICA, SETORES, SETOR_LABEL, TIPO_LABEL, atuaNoSetor, casaComFiltroPublico, consultaPublica, habilitadaParaAtuar, oQueAEmpresaFaz,
+  seloPublico, urlLogo,
   type LinhaPublica, type Setor,
 } from '../lib/empresas';
 
@@ -20,8 +21,8 @@ import {
  * dados da pessoa jurídica e da inscrição — nenhum contato, pessoa,
  * veículo ou documento.
  *
- * A pergunta da página é "esta empresa pode atuar?": cada registro abre
- * pela situação, marcada com um filete na cor dela.
+ * A pergunta da página é "esta empresa pode atuar?": no celular, cada
+ * registro é um cartão com o selo da situação no canto superior direito.
  */
 export default function Consulta() {
   const [linhas, setLinhas] = useState<LinhaPublica[] | null>(null);
@@ -35,7 +36,7 @@ export default function Consulta() {
     const q = busca.trim().toLowerCase();
     const qDig = onlyDigits(busca);
     return (linhas ?? []).filter((l) =>
-      situacoesDoFiltro(situacao).includes(l.situacao)
+      casaComFiltroPublico(l, situacao)
       && (!setor || atuaNoSetor(l, setor as Setor))
       && (!q || l.razao_social.toLowerCase().includes(q)
           || (l.nome_fantasia ?? '').toLowerCase().includes(q)
@@ -45,10 +46,10 @@ export default function Consulta() {
   const indicadores = useMemo(() => {
     const l = linhas ?? [];
     return [
-      { icone: 'company' as const, rotulo: 'Empresas registradas', valor: l.length },
-      { icone: 'check' as const, rotulo: 'Aptas a atuar', valor: l.filter((x) => x.cadastro_ativo !== false && SITUACOES_HABILITADAS.includes(x.situacao)).length },
-      { icone: 'clock' as const, rotulo: 'Em análise', valor: l.filter((x) => x.situacao === 'em_analise').length },
-      { icone: 'layers' as const, rotulo: 'Setores atendidos', valor: SETORES.filter((s) => l.some((x) => atuaNoSetor(x, s))).length },
+      { rotulo: 'Empresas registradas', valor: l.length },
+      { rotulo: 'Aptas a atuar', valor: l.filter(habilitadaParaAtuar).length },
+      { rotulo: 'Em análise', valor: l.filter((x) => seloPublico(x) === 'em_analise').length },
+      { rotulo: 'Setores atendidos', valor: SETORES.filter((s) => l.some((x) => atuaNoSetor(x, s))).length },
     ];
   }, [linhas]);
 
@@ -69,7 +70,7 @@ export default function Consulta() {
         </header>
 
         {linhas && (
-          <div className="mt-6"><Indicadores itens={indicadores} /></div>
+          <div className="mt-6"><Indicadores itens={indicadores} colunas={4} /></div>
         )}
 
         <div className="mt-4 grid gap-4 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_200px_200px]">
@@ -85,7 +86,7 @@ export default function Consulta() {
             <select className={`${inputClass} py-3! text-base!`} value={situacao}
                     onChange={(e) => setSituacao(e.target.value)}>
               <option value="">Qualquer situação</option>
-              {FILTRO_SITUACAO.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
+              {FILTRO_SITUACAO_PUBLICA.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
@@ -119,11 +120,14 @@ export default function Consulta() {
             </Empty>
           )}
 
+          {/* Uma só tabela: no desktop, linhas com colunas; abaixo de lg, cada linha vira um
+              cartão (tipo e situação no topo, CNPJ completo sob o código CADEX, setores ao pé).
+              Nada é duplicado no DOM além do CNPJ, que troca de lugar conforme a largura. */}
           {filtradas.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-tinta-200 bg-white shadow-sm">
-              <table className="w-full min-w-[56rem] text-left text-sm">
+            <div className="relative lg:overflow-x-auto lg:rounded-lg lg:border lg:border-tinta-200 lg:bg-white lg:shadow-sm">
+              <table className="w-full text-left text-sm max-lg:block lg:min-w-[56rem]">
                 <caption className="sr-only">Empresas registradas no CADEX</caption>
-                <thead className="border-b border-tinta-200 bg-tinta-50 text-xs font-semibold uppercase tracking-wide text-tinta-500">
+                <thead className="border-b border-tinta-200 bg-tinta-50 text-xs font-semibold uppercase tracking-wide text-tinta-500 max-lg:hidden">
                   <tr>
                     <th scope="col" className="px-4 py-3">Empresa</th>
                     <th scope="col" className="px-4 py-3">CNPJ</th>
@@ -132,10 +136,10 @@ export default function Consulta() {
                     <th scope="col" className="px-4 py-3">Situação</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-tinta-100">
+                <tbody className="max-lg:grid max-lg:gap-3 sm:max-lg:grid-cols-2 lg:divide-y lg:divide-tinta-100">
                   {filtradas.map((l) => (
-                    <tr key={l.codigo_cadex} className="align-top transition-colors hover:bg-marca-50/40">
-                      <td className="px-4 py-3">
+                    <tr key={l.codigo_cadex} className="align-top transition-colors hover:bg-marca-50/40 max-lg:flex max-lg:flex-wrap max-lg:content-start max-lg:items-start max-lg:gap-x-3 max-lg:gap-y-3 max-lg:rounded-lg max-lg:border max-lg:border-tinta-200 max-lg:bg-white max-lg:p-4 max-lg:shadow-sm">
+                      <td className="max-lg:order-2 max-lg:basis-full max-lg:p-0 lg:px-4 lg:py-3">
                         <div className="flex items-start gap-3">
                           {l.logo_arquivo
                             ? <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy" className="h-9 w-9 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
@@ -144,24 +148,27 @@ export default function Consulta() {
                             <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className="font-semibold leading-snug text-tinta-900 text-pretty underline-offset-2 hover:text-marca-700 hover:underline focus-visible:underline">{caixaNome(l.razao_social)}</Link>
                             {l.nome_fantasia && <div className="text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
                             <div className="tabular mt-0.5 text-xs font-semibold text-tinta-500">{l.codigo_cadex}</div>
-                            {!SITUACOES_HABILITADAS.includes(l.situacao) && (
+                            <div className="tabular text-xs text-tinta-700 lg:hidden"><span className="text-tinta-500">CNPJ </span>{formatCnpj(l.cnpj)}</div>
+                            {!habilitadaParaAtuar(l) && (
                               <p className="mt-1 text-xs text-baixa">{oQueAEmpresaFaz(l)}</p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="tabular whitespace-nowrap px-4 py-3 font-mono text-xs text-tinta-700">{formatCnpj(l.cnpj)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-tinta-700">{TIPO_LABEL[l.tipo]}</td>
-                      <td className="px-4 py-3">
+                      <td className="tabular whitespace-nowrap px-4 py-3 font-mono text-xs text-tinta-700 max-lg:hidden">{formatCnpj(l.cnpj)}</td>
+                      <td className="whitespace-nowrap text-tinta-700 max-lg:order-1 max-lg:min-w-0 max-lg:flex-1 max-lg:truncate max-lg:p-0 max-lg:text-xs max-lg:font-medium max-lg:leading-6 max-lg:text-tinta-500 lg:px-4 lg:py-3">{TIPO_LABEL[l.tipo]}</td>
+                      <td className="max-lg:order-3 max-lg:flex-auto max-lg:p-0 lg:px-4 lg:py-3">
                         <ul className="flex flex-wrap gap-1" aria-label="Setores">
                           {l.setores.map((s) => <li key={s} className="rounded-full bg-tinta-100 px-2 py-0.5 text-xs font-medium text-tinta-700">{SETOR_LABEL[s]}</li>)}
                         </ul>
                       </td>
-                      <td className="px-4 py-3">
-                        <SeloSituacao situacao={l.situacao} />
-                        {l.cadastro_ativo === false && <p className="mt-1 text-xs text-baixa">Cadastro desativado</p>}
+                      {/* No cartão a célula se desfaz (contents): o selo sobe ao canto superior
+                          direito e a validade desce ao pé, ao lado dos setores (ou abaixo deles,
+                          se não couber: cada linha do cartão quebra sozinha). */}
+                      <td className="max-lg:contents lg:px-4 lg:py-3">
+                        <div className="max-lg:order-1 max-lg:shrink-0"><SeloSituacao situacao={seloPublico(l)} /></div>
                         {l.validade_ate && (
-                          <div className={`tabular mt-1.5 whitespace-nowrap text-xs ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
+                          <div className={`tabular mt-1.5 whitespace-nowrap text-xs max-lg:order-3 max-lg:ml-auto max-lg:mt-0 max-lg:self-end ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
                         )}
                       </td>
                     </tr>

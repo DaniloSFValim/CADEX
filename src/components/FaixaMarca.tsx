@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { PublicIcon } from './PublicIcon';
 import { useAbaAtivaVisivel } from './useAbaAtivaVisivel';
@@ -20,15 +20,15 @@ export function FaixaMarca({ itens, direita }: { itens: ItemMenu[]; direita?: Re
       <header className="cadex-brand">
         <div className="cadex-brand-inner">
           <Link to="/consulta/obras" className="flex min-w-0 flex-1 items-center gap-3" title="CADEX, Cadastro de Executores">
-            <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={260} height={322} className="h-12 w-auto shrink-0" />
+            <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={260} height={322} className="h-10 w-auto shrink-0 sm:h-12" />
             <span className="min-w-0">
               <span className="cadex-brand-name block">CADEX NITERÓI</span>
-              <span className="cadex-brand-subtitle block">Prefeitura de Niterói · SECONSER</span>
+              <span className="cadex-brand-subtitle">Prefeitura de Niterói · SECONSER</span>
             </span>
           </Link>
           {direita && <div className="flex shrink-0 items-center gap-3 text-sm">{direita}</div>}
           <nav ref={menu} className="cadex-menu" aria-label={itens.length > 0 ? 'Menu principal' : 'Navegação pública'}>
-            <ul>{navegacao.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}>{itens.length === 0 && <PublicIcon name={i.para === '/consulta' ? 'company' : 'map'} />}{i.rotulo}</NavLink></li>)}</ul>
+            <ul style={{ '--cadex-menu-colunas': Math.min(navegacao.length, 3) } as CSSProperties}>{navegacao.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}>{itens.length === 0 && <PublicIcon name={i.para === '/consulta' ? 'company' : 'map'} />}{i.rotulo}</NavLink></li>)}</ul>
           </nav>
         </div>
       </header>
