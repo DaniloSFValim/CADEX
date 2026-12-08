@@ -72,8 +72,8 @@ export function Inscricao({
       {obrigatorios > 0 && (
         <p className={`mb-4 rounded-sm px-3 py-2 text-sm ring-1 ring-inset ${
           faltando === 0
-            ? 'bg-alta/10 text-alta ring-alta/30'
-            : 'bg-atencao/10 text-atencao ring-atencao/30'
+            ? 'bg-alta-suave text-alta ring-alta/30'
+            : 'bg-atencao-suave text-atencao ring-atencao/30'
         }`}>
           {faltando === 0
             ? `Todos os ${obrigatorios} documentos obrigatórios foram entregues — pode ficar APTA.`

@@ -5,9 +5,9 @@ import { SELO_LABEL, type SeloPublico } from '../lib/empresas';
  * selo público (`seloPublico`): cadastro desativado aparece como impedimento, em vermelho.
  */
 export const SELO_SITUACAO: Record<SeloPublico, string> = {
-  apta: 'bg-alta/10 text-alta ring-alta/25',
-  em_analise: 'bg-atencao/10 text-atencao ring-atencao/25', pendente_documentos: 'bg-baixa/10 text-baixa ring-baixa/25',
-  desativada: 'bg-baixa/10 text-baixa ring-baixa/25',
+  apta: 'bg-alta-suave text-alta ring-alta/25',
+  em_analise: 'bg-atencao-suave text-atencao ring-atencao/25', pendente_documentos: 'bg-baixa-suave text-baixa ring-baixa/25',
+  desativada: 'bg-baixa-suave text-baixa ring-baixa/25',
 };
 export const PONTO_SITUACAO: Record<SeloPublico, string> = {
   apta: 'bg-alta', em_analise: 'bg-atencao', pendente_documentos: 'bg-baixa', desativada: 'bg-baixa',

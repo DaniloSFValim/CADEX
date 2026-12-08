@@ -423,7 +423,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
               <form onSubmit={buscar} role="search" className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="busca-bairro" className="sr-only">Bairro ou rua</label>
                 <input id="busca-bairro" list="bairros-lista" value={buscaTexto} onChange={(e) => setBuscaTexto(e.target.value)}
-                       placeholder="Digite o bairro ou a rua" className="min-w-0 flex-1 rounded-lg border border-tinta-300 bg-white px-4 py-3 text-base text-tinta-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700" />
+                       placeholder="Digite o bairro ou a rua" className="min-w-0 flex-1 rounded-lg border border-tinta-400 bg-white px-4 py-3 text-base text-tinta-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-700" />
                 <datalist id="bairros-lista">
                   {nomesBairros.map((n) => <option key={n} value={n} />)}
                 </datalist>

@@ -939,7 +939,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           <label className="flex items-center gap-2">
             Ano de início
             <select value={ano} onChange={(e) => setAno(e.target.value)}
-                    className="rounded-sm border border-tinta-300 bg-white px-2 py-1 text-tinta-900">
+                    className="rounded-sm border border-tinta-400 bg-white px-2 py-1 text-tinta-900">
               <option value="">Todos</option>
               {anosDasObras(obras).map((a) => <option key={a} value={a}>{a}</option>)}
             </select>

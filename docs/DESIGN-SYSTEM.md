@@ -127,8 +127,8 @@ against the page background `tinta-50` (`#f3f5f4`).
 | 50 | `#f3f5f4` | – | – | `surface-muted`: page background, table header, hover rows |
 | 100 | `#e1e6e8` | – | – | inner dividers, neutral pill |
 | 200 | `#cdd4d8` | 1.50 | – | `line`: card borders |
-| 300 | `#a3acb4` | **2.30** | 2.10 | input and secondary-button borders (see §10) |
-| 400 | `#66717c` | 4.98 | 4.55 | placeholders, small captions |
+| 300 | `#a3acb4` | 2.30 | 2.10 | secondary-button outline, decorative and dashed borders. Never a form-field border |
+| 400 | `#66717c` | 4.98 | 4.55 | form-field borders (WCAG 1.4.11), placeholders, small captions |
 | 500 | `#56626e` | 6.24 | 5.69 | `ink-muted`: secondary text, labels (most-used colour class) |
 | 600 | `#44515e` | 8.13 | 7.42 | |
 | 700 | `#2e3a46` | 11.60 | 10.60 | form labels, side-menu text |
@@ -137,15 +137,17 @@ against the page background `tinta-50` (`#f3f5f4`).
 
 **States.** Always paired with text, never colour alone.
 
-| Token | Hex | On white | Pill text on its `/10` tint, over white | …over page/hover row | Meaning |
-|---|---|---|---|---|---|
-| `alta` | `#1e7b4c` | 5.26 | 4.61 | **4.23** | positive (apta, concluída) |
-| `atencao` | `#8f5b00` | 5.73 | 5.00 | 4.59 | attention (em análise, sem as-built) |
-| `baixa` | `#b3372c` | 6.00 | 5.15 | 4.73 | negative (pendente, desativada, erro) |
+| Token | Hex | On white | On page | Pill background (`-suave`) | Pill text on it | Meaning |
+|---|---|---|---|---|---|---|
+| `alta` | `#1e7b4c` | 5.26 | 4.80 | `#e9f2ed` | 4.61 | positive (apta, concluída) |
+| `atencao` | `#8f5b00` | 5.73 | 5.23 | `#f4efe6` | 5.00 | attention (em análise, sem as-built) |
+| `baixa` | `#b3372c` | 6.00 | 5.48 | `#f7ebea` | 5.15 | negative (pendente, desativada, erro) |
 
-The `/10` tint pill is the standard recipe. It only clears AA on white: an `alta` pill on the
-page background or in a hovered/focused table row (`tabela.linha` turns `tinta-50`) drops to
-4.23:1 (§10). Put pills on white surfaces and do not lighten the text or darken the tint.
+**Pill recipe:** state text on its opaque `bg-<estado>-suave` background plus a `/25` ring. Do not
+use a translucent `bg-<estado>/10` behind state-coloured text: it blends with what is behind it,
+and an `alta` pill in a hovered or focused `tabela.linha` row (which turns `tinta-50`) measured
+4.22:1 in the browser, below AA. The opaque role keeps 4.61:1 on any background. Translucent
+tints remain fine behind dark text (`Aviso`, status strips) and behind icons.
 
 **Semantic roles (`visual.css`).** Aliases only, used by the `cadex-*` CSS and a few TSX classes:
 
@@ -155,7 +157,7 @@ page background or in a hovered/focused table row (`tabela.linha` turns `tinta-5
 | `surface-muted` | `tinta-50` | | `action-hover` | `marca-700` |
 | `ink` | `tinta-900` | | `action-soft` | `marca-50` |
 | `ink-muted` | `tinta-500` | | `on-action` | `#fff` |
-| `line` | `tinta-200` | | | |
+| `line` | `tinta-200` | | `alta-suave` · `atencao-suave` · `baixa-suave` | state colour 10% mixed into white, opaque |
 
 **Declared but unused:** `obra-50…700` (amber, `base.css`). `DESIGN.md` says "âmbar para
 obras", but the map draws works with Tailwind yellow `#eab308` hard-coded (§2.7).
@@ -260,7 +262,7 @@ and some primitives are exported **class strings** instead of components. Use co
 | Button primary/secondary/danger | `Button variant` | `components/ui.tsx` | 173 | `type="button"` default; `px-4 py-2.5 rounded-md text-sm font-semibold` |
 | Link styled as button | `botaoLink.primary/secondary` | `ui.tsx` | 16 | for react-router `<Link>` |
 | Text link | `linkTexto` | `ui.tsx` | 37 | underline `decoration-marca-200` |
-| Text input/select/textarea | `inputClass` | `ui.tsx` | 244 | border `tinta-300`, focus ring `marca-500/15` |
+| Text input/select/textarea | `inputClass` | `ui.tsx` | 244 | border `tinta-400` (4.98:1), hover `tinta-600`, focus ring `marca-500/15` |
 | Form field (label + hint) | `Field` | `ui.tsx` | 146 | wraps the control in `<label>` |
 | Data table | `tabela.{moldura,tabela,cabeca,th,linha,td}` | `ui.tsx` | 248 in 14 files | `moldura` must stay `relative` (sr-only overflow) |
 | Card / panel | `Card` (`cartao` utility) | `ui.tsx` | 52 | optional `icone`, `action`, `semPadding` |
@@ -295,8 +297,8 @@ const ESTILO: Record<TomAviso, { caixa: string; icone: 'info' | 'alert' | 'check
 ```
 
 ```tsx
-// State pill recipe: text colour + /10 tint + /25 ring. Source: components/ui.tsx (Badge)
-bom: 'ring-alta/25 bg-alta/10 text-alta',
+// State pill recipe: text colour + opaque -suave background + /25 ring. Source: components/ui.tsx (Badge)
+bom: 'ring-alta/25 bg-alta-suave text-alta',
 <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${TOM[tom]}`}>
 ```
 
@@ -468,8 +470,9 @@ npm run build && npm run test:pwa                                            # o
 
 - axe runs WCAG 2.0/2.1 A and AA rules (`acessibilidade-axe.spec.ts`), including text contrast.
   New text must reach 4.5:1 (3:1 for ≥24px or bold ≥18.66px). Use the contrast column in §2.2.
-- axe does **not** check non-text contrast (WCAG 1.4.11). Check component borders by hand
-  (see §10, item 2).
+- axe does **not** check non-text contrast (WCAG 1.4.11) nor hover/focus states. Form-field
+  borders must reach 3:1 against their background (`tinta-400` does; `tinta-300` does not), and
+  pill text must be checked on the row's hover colour too.
 - e2e locates elements by role and text (legends, `role="status"`, table rows), so keep
   semantics when restyling.
 
@@ -479,29 +482,24 @@ npm run build && npm run test:pwa                                            # o
 
 Ranked by impact. Each item was verified in source or in the compiled CSS. Resolved on
 2026-12-08: the half-blue `marca` scale, the three simultaneous brand colours and the collapsed
-`tinta-400 = tinta-500` step (all came from the OKLCH overrides removed from `visual.css`).
+`tinta-400 = tinta-500` step (all came from the OKLCH overrides removed from `visual.css`), the
+`alta` pill at 4.22:1 on hovered rows (now opaque `-suave` backgrounds, 4.61:1) and form-field
+borders at 2.30:1 (now `tinta-400`, 4.98:1).
 
-1. **`alta` pill below AA off white.** Text `alta` on `bg-alta/10` is 4.61:1 on white but 4.23:1
-   over `tinta-50`, which every `tabela.linha` row becomes on hover and focus (it was 4.42:1 with
-   the earlier `#f7fbfd` background, so this predates the palette decision). axe does not test
-   hover. Fix in the primitives (`Badge`, `SeloSituacao`): give the pill an opaque white base
-   under the tint, or use a darker text step for `alta`.
-2. **Input borders at 2.30:1** (`tinta-300` on white) are likely below WCAG 1.4.11 (3:1 for
-   component boundaries); secondary buttons use the same ring.
-3. **Dead font weight:** `@fontsource-variable/public-sans` is imported, and its three woff2
+1. **Dead font weight:** `@fontsource-variable/public-sans` is imported, and its three woff2
    files are in the PWA precache, but `--font-sans` resolves to the system stack. Browsers do
    not download it for rendering; the service worker does at install. Resolving it means
    choosing between `PADROES.md` (Public Sans) and `DESIGN.md` (system font).
-4. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
+2. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
    `Kpi` (icon chip) on four staff pages (`Empresas`, `Licencas`, `Pendencias`,
    `CruzamentoAnatel`).
-5. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
+3. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
    `components/vistoria/GerenciadorFotos.tsx`, `text-blue-700` in `pages/LicencaPublica.tsx`.
    They should be `baixa` and `marca-*`.
-6. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
+4. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
    neither is true. `AGENTS.md` calls `cadex-toast/-dialogo/-gaveta` keyframes; they are classes
    (keyframes are `cadex-subir`, `cadex-surgir`, `cadex-deslizar`).
-7. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
+5. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
    `og-brasao.png` and `logo-prefeitura-seconser.png` are not referenced anywhere, and
    `index.html` declares a `summary_large_image` card without an `og:image`.
-8. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.
+6. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.

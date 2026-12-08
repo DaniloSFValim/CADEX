@@ -6,9 +6,9 @@ export type Tom = 'neutro' | 'bom' | 'alerta' | 'ruim';
 // Selo como carimbo de registro: contorno na cor da situação, sem preenchimento forte.
 const TOM: Record<Tom, string> = {
   neutro: 'ring-tinta-200 bg-tinta-100 text-tinta-700',
-  bom: 'ring-alta/25 bg-alta/10 text-alta',
-  alerta: 'ring-atencao/25 bg-atencao/10 text-atencao',
-  ruim: 'ring-baixa/25 bg-baixa/10 text-baixa',
+  bom: 'ring-alta/25 bg-alta-suave text-alta',
+  alerta: 'ring-atencao/25 bg-atencao-suave text-atencao',
+  ruim: 'ring-baixa/25 bg-baixa-suave text-baixa',
 };
 
 export function Badge({ tom = 'neutro', children }: { tom?: Tom; children: ReactNode }) {
@@ -99,8 +99,8 @@ export function Field({
 }
 
 export const inputClass =
-  'block w-full rounded-md border border-tinta-300 bg-white px-3 py-2.5 shadow-xs text-sm text-tinta-900 ' +
-  'placeholder:text-tinta-400 hover:border-tinta-400 focus:border-marca-600 focus:outline-hidden focus:ring-4 focus:ring-marca-500/15 ' +
+  'block w-full rounded-md border border-tinta-400 bg-white px-3 py-2.5 shadow-xs text-sm text-tinta-900 ' +
+  'placeholder:text-tinta-400 hover:border-tinta-600 focus:border-marca-600 focus:outline-hidden focus:ring-4 focus:ring-marca-500/15 ' +
   'disabled:cursor-default disabled:bg-tinta-50 disabled:text-tinta-800';
 
 /** Tabelas de listagem. */
