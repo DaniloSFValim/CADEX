@@ -25,8 +25,8 @@ const MENU: { id: string; rotulo: string; icone: Icone }[] = [
 ];
 
 const TOM_LICENCA: Record<string, string> = {
-  deferida: 'bg-alta/10 text-alta ring-alta/25', em_analise: 'bg-atencao/10 text-atencao ring-atencao/25',
-  indeferida: 'bg-baixa/10 text-baixa ring-baixa/25', cancelada: 'bg-tinta-100 text-tinta-600 ring-tinta-200',
+  deferida: 'bg-alta-suave text-alta ring-alta/25', em_analise: 'bg-atencao-suave text-atencao ring-atencao/25',
+  indeferida: 'bg-baixa-suave text-baixa ring-baixa/25', cancelada: 'bg-tinta-100 text-tinta-600 ring-tinta-200',
 };
 
 
