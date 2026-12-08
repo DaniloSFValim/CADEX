@@ -65,7 +65,7 @@ export default function Consulta() {
           <div>
             <p className="text-sm font-medium text-tinta-500">Consulta pública</p>
             <h1 className="font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">Empresas registradas no CADEX</h1>
-            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Consulte empresas em todas as situações da inscrição, inclusive em análise, inaptas e vencidas. Pela LGPD, a consulta mostra só dados da empresa e da inscrição.</p>
+            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Consulte empresas em todas as situações da inscrição, em análise, pendente de documentos e apta. Pela LGPD, a consulta mostra só dados da empresa e da inscrição.</p>
           </div>
         </header>
 

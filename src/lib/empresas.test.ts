@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  casaComFiltroPublico, habilitadaParaAtuar, nomeLimpoParaGravar, oQueAEmpresaFaz, seloPublico, type Setor,
+  FILTRO_SITUACAO_PUBLICA, casaComFiltroPublico, habilitadaParaAtuar, nomeLimpoParaGravar, oQueAEmpresaFaz, seloPublico, type Setor,
   estadoDocumento, podeAtuar, resumoDocumentos, situacaoEfetiva, situacoesDoFiltro, somaDias, ultimoPorTipo,
   type Documento, type TipoDocumento,
 } from './empresas';
@@ -138,9 +138,14 @@ describe('cadastro desativado na consulta pública', () => {
     expect(seloPublico(desativada)).toBe('desativada');
     expect(seloPublico({ situacao: 'pendente_documentos', cadastro_ativo: false })).toBe('desativada');
   });
-  it('o filtro segue o selo: desativada sai de APTA e tem opção própria', () => {
+  it('o filtro público oferece exclusivamente as três situações oficiais', () => {
+    expect(FILTRO_SITUACAO_PUBLICA.map((f) => f.valor)).toEqual(['em_analise', 'pendente_documentos', 'apta']);
+  });
+  it('desativada aparece sem filtro, mas nunca como apta ou como quarta situação', () => {
     expect(casaComFiltroPublico(desativada, 'apta')).toBe(false);
-    expect(casaComFiltroPublico(desativada, 'desativada')).toBe(true);
+    expect(casaComFiltroPublico(desativada, 'desativada')).toBe(false);
+    expect(casaComFiltroPublico({ situacao: 'em_analise', cadastro_ativo: true }, 'em_analise')).toBe(true);
+    expect(casaComFiltroPublico({ situacao: 'pendente_documentos', cadastro_ativo: true }, 'pendente_documentos')).toBe(true);
     expect(casaComFiltroPublico(desativada, '')).toBe(true);
     expect(casaComFiltroPublico(apta, 'apta')).toBe(true);
     expect(casaComFiltroPublico(apta, 'desativada')).toBe(false);
