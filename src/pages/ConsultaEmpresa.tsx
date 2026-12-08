@@ -199,9 +199,9 @@ export default function ConsultaEmpresa() {
 
             <div className="mt-4">
               <Indicadores itens={[
-                { icone: 'works', rotulo: 'Obras no município', valor: licenciadas.length },
-                { icone: 'pin', rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
-                { icone: 'layers', rotulo: 'Setores', valor: l.setores.length },
+                { rotulo: 'Obras no município', valor: licenciadas.length },
+                { rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
+                { rotulo: 'Setores', valor: l.setores.length },
               ]} />
               <p className="mt-2 text-sm text-tinta-600">
                 {licenciadas.length} {licenciadas.length === 1 ? 'obra licenciada e executada' : 'obras licenciadas e executadas'} em solo municipal.

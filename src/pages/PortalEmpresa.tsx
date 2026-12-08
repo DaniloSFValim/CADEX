@@ -51,10 +51,10 @@ export default function PortalEmpresa() {
     const l = licencas ?? [];
     const hoje = hojeISO();
     return [
-      { icone: 'file' as const, rotulo: 'Licenças da empresa', valor: l.length },
-      { icone: 'check' as const, rotulo: 'Deferidas', valor: l.filter((x) => x.situacao === 'deferida').length, tom: 'alta' as const },
-      { icone: 'clock' as const, rotulo: 'Em análise', valor: l.filter((x) => x.situacao === 'em_analise').length, tom: 'atencao' as const },
-      { icone: 'calendar' as const, rotulo: 'Vencem em 30 dias', valor: l.filter((x) => venceEmBreve(x, hoje)).length, tom: 'baixa' as const },
+      { rotulo: 'Licenças da empresa', valor: l.length },
+      { rotulo: 'Deferidas', valor: l.filter((x) => x.situacao === 'deferida').length, tom: 'alta' as const },
+      { rotulo: 'Em análise', valor: l.filter((x) => x.situacao === 'em_analise').length, tom: 'atencao' as const },
+      { rotulo: 'Vencem em 30 dias', valor: l.filter((x) => venceEmBreve(x, hoje)).length, tom: 'baixa' as const },
     ];
   }, [licencas]);
 

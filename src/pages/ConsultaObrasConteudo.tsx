@@ -213,9 +213,9 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
 
   const kpis = obras && estat ? (
     <Indicadores colunas={3} itens={[
-      { icone: 'check', rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
-      { icone: 'works', rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
-      { icone: 'company', rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
+      { rotulo: 'Licenças autorizadas nos últimos 12 meses', valor: estat.autorizadas_12m },
+      { rotulo: 'Obras concluídas nos últimos 5 anos', valor: estat.concluidas_5a },
+      { rotulo: estat.executoras === 1 ? 'Empresa executora' : 'Empresas executoras', valor: estat.executoras },
     ]} />
   ) : null;
 

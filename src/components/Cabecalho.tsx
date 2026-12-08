@@ -40,10 +40,10 @@ export function UsuarioSaida() {
   );
 }
 
-/** Entrada da área restrita para quem não está conectado. */
+/** Entrada da área restrita para quem não está conectado; no celular vira só o cadeado (o rótulo fica para leitor de tela). */
 const AREA_RESTRITA = (
   <Link to="/entrar" className="cadex-access">
-    <PublicIcon name="lock" />Área restrita
+    <PublicIcon name="lock" /><span className="cadex-access-rotulo">Área restrita</span>
   </Link>
 );
 
