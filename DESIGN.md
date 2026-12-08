@@ -3,9 +3,9 @@
 A apresentação usa o projeto Lovable como referência, sem substituir regras de negócio, permissões ou o mapa MapLibre.
 
 - A tipografia de interface usa a mesma família de sistema do projeto Lovable original. Títulos usam peso 700, texto corrente 400/500; números e códigos mantêm alinhamento tabular. Espaçamento entre letras é zero.
-- Azul institucional para navegação e ações; âmbar para obras, verde/vermelho para situações. Situações sempre incluem texto, não apenas cor.
-- Tokens de apresentação em `src/visual.css`; os estilos anteriores ficam em `src/base.css`. `src/index.css` reúne ambos.
-- Cabeçalho branco com brasão oficial, nome CADEX NITERÓI, navegação por papel e acesso evidente; não usa gradientes nem elementos decorativos.
+- Petróleo da marca (`#0e7482`, o mesmo do NETRANK RJ e do OpenLux, `docs/PADROES.md`) para navegação e ações; âmbar para obras, verde/vermelho para situações. Situações sempre incluem texto, não apenas cor.
+- As cores ficam só em `src/base.css`; `src/visual.css` define fontes, papéis semânticos (apelidos dessa paleta) e as classes `cadex-*`. `src/index.css` reúne ambos.
+- Cabeçalho branco com brasão oficial (uso autorizado por escrito, exceção ao `docs/PADROES.md` §5), nome CADEX NITERÓI, navegação por papel e acesso evidente; não usa gradientes nem elementos decorativos.
 - Cartões de dados: raio máximo de 8px, bordas suaves e sombra discreta. Seções de página não são cartões.
 - Campos e ações mantêm os componentes existentes, com áreas de toque maiores, foco visível e texto legível.
 - Entrada pública: mapa em destaque, atalhos para obras/serviços e empresas; consulta detalhada original preservada abaixo. O mapa completo mantém todas as camadas e controles.
@@ -13,4 +13,4 @@ A apresentação usa o projeto Lovable como referência, sem substituir regras d
 - Não copiar autenticação, banco ou roteamento do outro projeto: esta atualização é exclusivamente de apresentação.
 
 - Navegação pública única no cabeçalho; sem repetição de abas, atalhos e links de rodapé. O mapa completo é uma ação distinta da âncora para a lista local.
-- Paleta OKLCH e hierarquia alinhadas ao Lovable: branco, azul institucional, texto escuro e situações com cores semânticas. Ícones discretos acompanham os destinos principais.
+- Hierarquia alinhada ao Lovable (branco, texto escuro, situações com cores semânticas), com a paleta petróleo e tinta. O azul do Lovable foi revertido em 2026-12-08: só cobria parte da escala e deixava interface, mapa, PDFs e app instalado com cores diferentes. Ícones discretos acompanham os destinos principais.

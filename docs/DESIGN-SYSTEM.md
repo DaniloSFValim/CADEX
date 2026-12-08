@@ -5,12 +5,13 @@ frames into code (Figma MCP `get_design_context`) or push code into Figma.
 `DESIGN.md` holds the design *intent*; this file holds what the code *actually renders*
 and how to translate a design into it.
 
-Token values below were read from a production build (`vite build`, 2026-12-08), not
-from the source declarations, because two stylesheets override each other (see §2.1).
+Token values below were checked against a production build (`vite build`, 2026-12-08).
+Colours have one source (`base.css`); fonts are still overridden by `visual.css`, so read
+§2.5 rather than `base.css` for typography.
 
 ---
 
-## 0. Precedence and open conflicts
+## 0. Precedence, decisions and open conflicts
 
 1. `AGENTS.md`: binding architecture rules (e2e and accessibility contracts).
 2. This file: resolved tokens, the primitive map and translation rules.
@@ -20,17 +21,23 @@ from the source declarations, because two stylesheets override each other (see �
 5. Generic skills in `.agents/skills/` (taste, high-end, GSAP…). They push gradients,
    heavy motion and new fonts, which `DESIGN.md` forbids. Repo rules win.
 
-**Unresolved: brand identity.** `PADROES.md` and the shipped UI disagree, and the
-redesign was applied only partially. Until the owner decides, implement against the
-*resolved* values in §2.2 and do not "fix" either side inside a feature task.
+**Owner decisions (2026-12-08):**
+
+- **Brand colour is petrol** (`#0e7482` scale), as in `PADROES.md`. The partial blue OKLCH
+  override from the redesign was removed, so UI, map, PDFs and PWA chrome share one hue.
+  Do not reintroduce blue or redefine `marca-*`/`tinta-*` in `visual.css`.
+- **The municipal crest is authorised in writing.** Its use in the header, sidebar and PDFs is
+  an approved exception to `PADROES.md` §5; do not flag or remove it.
+
+**Still divergent from `PADROES.md`** (current behaviour stays until the owner decides; do
+not change it inside a feature task):
 
 | Topic | `docs/PADROES.md` | What renders today |
 |---|---|---|
-| Brand colour | petrol `#0e7482` in all three projects | UI chrome: blue `oklch(0.42 0.14 250)` ≈ `#004e95`. Map, PDFs, PWA `theme_color`: still petrol/teal |
 | Font | Public Sans everywhere, no monospace | system stack (`ui-sans-serif, system-ui…`); `font-mono` = `ui-monospace`. Public Sans is imported but never applied |
 | Shadows | none ("cartão… sem sombra") | `cartao` and KPI cards have `shadow-panel`/`shadow-sm`; dialogs `shadow-2xl` |
 | Spaced caps labels | forbidden | table headers `uppercase tracking-wide`; map popup `<dt>` uppercase |
-| Page background | `#f3f5f4` | `surface-muted` ≈ `#f7fbfd` |
+| Independence notice | footer or About page says CADEX is not an official channel | `Rodape` does not say it |
 
 ---
 
@@ -74,17 +81,20 @@ redesign was applied only partially. Until the owner decides, implement against 
 ```
 src/main.tsx      imports '@fontsource-variable/public-sans' then './index.css'
 src/index.css     @import './base.css';  @import './visual.css';
-src/base.css      @import 'tailwindcss'; first @theme (hex: teal marca, tinta, states, obra, Public Sans)
-src/visual.css    second @theme (OKLCH: semantic tokens, blue marca-500…900, tinta overrides, system fonts)
-                  + :root aliases (marca-600 → action, tinta-200 → line, …)
+src/base.css      @import 'tailwindcss'; first @theme: THE palette (marca, tinta, alta/atencao/baixa,
+                  obra), radius-superficie, Public Sans font stacks (overridden, see below)
+src/visual.css    second @theme: font stacks (system), semantic colour roles as var() aliases of the
+                  base palette, shadows; then base rules and cadex-* component classes
 ```
 
 - **Format:** Tailwind CSS v4, CSS-first. Tokens are CSS custom properties in `@theme`
   blocks; Tailwind generates utilities from them (`--color-marca-600` → `bg-marca-600`,
   `text-marca-600`, `ring-marca-600/25`…). There is **no `tailwind.config.js`**.
 - **Override rule:** later `@theme` declarations win, so `visual.css` beats `base.css`
-  wherever both define a variable. Anything only `base.css` defines survives untouched.
-  This is why the scales are hybrid (§2.2).
+  wherever both define a variable. Today that happens only for `--font-sans`,
+  `--font-display` and `--font-mono`. Colours must stay single-sourced in `base.css`:
+  redefining part of a scale in `visual.css` is what produced the half-blue brand
+  removed on 2026-12-08.
 - **No token pipeline:** no Style Dictionary, no Tokens Studio, no JSON export. The CSS
   is the source. Figma variables must be maintained by hand to mirror §2.2.
 - **Unused tokens are not emitted:** Tailwind v4 drops theme variables that no class uses
@@ -92,64 +102,60 @@ src/visual.css    second @theme (OKLCH: semantic tokens, blue marca-500…900, t
 
 ### 2.2 Resolved colour values
 
-Hex for OKLCH tokens is converted from OKLCH (±1 per channel); use it for Figma variables,
-which do not take OKLCH. Contrast is against white.
+All hex, so they go into Figma variables unchanged. Contrast: against white (`#ffffff`) and
+against the page background `tinta-50` (`#f3f5f4`).
 
-**Semantic (from `visual.css`; used by the `cadex-*` header/footer/popup CSS)**
+**`marca` (brand, petrol)**
 
-| Token | Value | ≈ Hex | Contrast on white | Alias of |
+| Step | Hex | On white | On page | Typical use |
 |---|---|---|---|---|
-| `surface` | `oklch(1 0 0)` | `#ffffff` | – | |
-| `surface-muted` | `oklch(0.985 0.005 240)` | `#f7fbfd` | – | `tinta-50` (page background) |
-| `ink` | `oklch(0.18 0.04 250)` | `#031222` | 18.8 | body text colour |
-| `ink-muted` | `oklch(0.5 0.03 250)` | `#576574` | 5.98 | `tinta-500` |
-| `line` | `oklch(0.9 0.015 240)` | `#d6e0e7` | 1.34 | `tinta-200` |
-| `action` | `oklch(0.42 0.14 250)` | `#004e95` | 8.36 | `marca-600` |
-| `action-hover` | `oklch(0.35 0.12 250)` | `#003b75` | 11.18 | `marca-700` |
-| `action-soft` | `oklch(0.94 0.03 230)` | `#d8f0fc` | – | header menu hover/active |
-| `on-action` | `oklch(1 0 0)` | `#ffffff` | – | |
+| 50 | `#eef6f6` | – | – | icon chips, info `Aviso`, active side-menu item, header menu hover (`action-soft`) |
+| 100 | `#dcedee` | – | – | `::selection` |
+| 200 | `#bfdcde` | – | – | `linkTexto` underline |
+| 300 | `#8fc1c6` | 1.98 | – | selected bar ring (`graficos.tsx`) |
+| 400 | `#3d8f9a` | | | unused (not emitted) |
+| 500 | `#0e7482` | 5.47 | 5.00 | input focus ring (`marca-500/15`), hover borders, map clusters |
+| 600 | `#0b6572` | 6.73 | 6.15 | `action`: primary button, links, focus outline |
+| 700 | `#0b5b68` | 7.75 | 7.08 | `action-hover`; icon colour in chips; PDF header (`COR_MARCA`) |
+| 800 | `#0a4f5b` | 9.20 | 8.40 | primary button hover |
+| 900 | `#08404a` | 11.40 | 10.41 | primary button active, info text, PWA `theme-color` |
 
-**`marca` (brand): hybrid scale.** 50–300 are still the teal hex from `base.css`; 500–900
-are blue OKLCH from `visual.css`.
+**`tinta` (neutrals)**
 
-| Step | Resolved | ≈ Hex | Hue family | Typical use |
+| Step | Hex | On white | On page | Note |
 |---|---|---|---|---|
-| 50 | `#eef6f6` | `#eef6f6` | **teal** | icon chips, info `Aviso`, active side-menu item |
-| 100 | `#dcedee` | | **teal** | `::selection` |
-| 200 | `#bfdcde` | | **teal** | `linkTexto` underline |
-| 300 | `#8fc1c6` | | **teal** | selected bar ring (`graficos.tsx`) |
-| 400 | `#3d8f9a` | | teal | unused (not emitted) |
-| 500 | `oklch(0.5 0.14 250)` | `#0465af` | blue | input focus ring (`marca-500/15`), hover borders |
-| 600 | `oklch(0.42 0.14 250)` | `#004e95` | blue | primary button, links |
-| 700 | `oklch(0.35 0.12 250)` | `#003b75` | blue | icon colour in chips, active menu text |
-| 800 | `oklch(0.3 0.08 250)` | `#042f54` | blue | primary button hover |
-| 900 | `oklch(0.25 0.05 250)` | `#0d2339` | blue | primary button active, info text |
+| 50 | `#f3f5f4` | – | – | `surface-muted`: page background, table header, hover rows |
+| 100 | `#e1e6e8` | – | – | inner dividers, neutral pill |
+| 200 | `#cdd4d8` | 1.50 | – | `line`: card borders |
+| 300 | `#a3acb4` | **2.30** | 2.10 | input and secondary-button borders (see §10) |
+| 400 | `#66717c` | 4.98 | 4.55 | placeholders, small captions |
+| 500 | `#56626e` | 6.24 | 5.69 | `ink-muted`: secondary text, labels (most-used colour class) |
+| 600 | `#44515e` | 8.13 | 7.42 | |
+| 700 | `#2e3a46` | 11.60 | 10.60 | form labels, side-menu text |
+| 800 | `#1f2a35` | 14.57 | 13.31 | secondary button text |
+| 900 | `#141d26` | 17.03 | 15.55 | `ink`: body text, headings |
 
-**`tinta` (neutrals): hybrid scale.**
+**States.** Always paired with text, never colour alone.
 
-| Step | Resolved | ≈ Hex | Contrast on white | Note |
+| Token | Hex | On white | Pill text on its `/10` tint, over white | …over page/hover row | Meaning |
+|---|---|---|---|---|---|
+| `alta` | `#1e7b4c` | 5.26 | 4.61 | **4.23** | positive (apta, concluída) |
+| `atencao` | `#8f5b00` | 5.73 | 5.00 | 4.59 | attention (em análise, sem as-built) |
+| `baixa` | `#b3372c` | 6.00 | 5.15 | 4.73 | negative (pendente, desativada, erro) |
+
+The `/10` tint pill is the standard recipe. It only clears AA on white: an `alta` pill on the
+page background or in a hovered/focused table row (`tabela.linha` turns `tinta-50`) drops to
+4.23:1 (§10). Put pills on white surfaces and do not lighten the text or darken the tint.
+
+**Semantic roles (`visual.css`).** Aliases only, used by the `cadex-*` CSS and a few TSX classes:
+
+| Role | Resolves to | | Role | Resolves to |
 |---|---|---|---|---|
-| 50 | `surface-muted` | `#f7fbfd` | – | table header, hover rows |
-| 100 | `oklch(0.96 0.008 240)` | `#edf3f7` | – | inner dividers, neutral pill |
-| 200 | `line` | `#d6e0e7` | 1.34 | card borders |
-| 300 | `#a3acb4` (hex) | | **2.30** | input and secondary-button borders |
-| 400 | `oklch(0.5 0.03 250)` | `#576574` | 5.98 | **identical to 500** |
-| 500 | `ink-muted` | `#576574` | 5.98 | secondary text, labels (most-used colour class) |
-| 600 | `#44515e` (hex) | | 8.13 | |
-| 700 | `#2e3a46` (hex) | | 11.60 | form labels, side-menu text |
-| 800 | `#1f2a35` (hex) | | | secondary button text |
-| 900 | `#141d26` (hex) | | 17.03 | headings |
-
-**States (only `base.css`, hex).** Always paired with text, never colour alone.
-
-| Token | Hex | On white | Text on its own `/10` tint | Meaning |
-|---|---|---|---|---|
-| `alta` | `#1e7b4c` | 5.26 | 4.61 | positive (apta, concluída) |
-| `atencao` | `#8f5b00` | 5.73 | 5.00 | attention (em análise, sem as-built) |
-| `baixa` | `#b3372c` | 6.00 | 5.15 | negative (pendente, desativada, erro) |
-
-The `/10` tint pairing is the standard pill and notice recipe; `alta` sits just above the
-4.5:1 AA threshold, so do not make that tint any darker or the text any lighter.
+| `surface` | `#fff` | | `action` | `marca-600` |
+| `surface-muted` | `tinta-50` | | `action-hover` | `marca-700` |
+| `ink` | `tinta-900` | | `action-soft` | `marca-50` |
+| `ink-muted` | `tinta-500` | | `on-action` | `#fff` |
+| `line` | `tinta-200` | | | |
 
 **Declared but unused:** `obra-50…700` (amber, `base.css`). `DESIGN.md` says "âmbar para
 obras", but the map draws works with Tailwind yellow `#eab308` hard-coded (§2.7).
@@ -159,24 +165,21 @@ obras", but the map draws works with Tailwind yellow `#eab308` hard-coded (§2.7
 - **In TSX use the scales** (`tinta-*`, `marca-*`, `alta/atencao/baixa`). Every primitive in
   `ui.tsx` does, and they dominate the codebase (in `.ts/.tsx` class strings: `tinta-500` ×239,
   `tinta-900` ×156, `tinta-700` ×129, while `surface`/`line` ×8 and `ink` ×4).
-- **In `visual.css` component classes use the semantic tokens** (`var(--color-line)`,
+- **In `visual.css` component classes use the semantic roles** (`var(--color-line)`,
   `var(--color-action)`), as the header, footer and popup CSS do.
-- **Do not mix both in one component.** Values are identical where aliased
-  (`marca-600` = `action`, `tinta-200` = `line`, `tinta-500` = `ink-muted`, `tinta-50` =
-  `surface-muted`), so mixing only hides intent.
-- When Figma shows the light blue `action-soft` on a chip or active item, keep the
-  existing primitive classes (`bg-marca-50 text-marca-700`, teal tint) for consistency with
-  every other chip. Report the hue mismatch; do not recolour one screen.
+- **Do not mix both in one component.** The values are identical, so mixing only hides intent.
+- **A new role is an alias, never a new colour:** add `--color-<role>: var(--color-<scale>-<step>)`
+  in `visual.css`. A colour that is not in the scales needs an owner decision first.
 
 ### 2.4 Figma variables
 
 No Figma library is linked yet (no Code Connect, no `figma.config.json`). When creating one:
 
 - Collection **`CADEX / Primitivas`**: `marca/50…900`, `tinta/50…900`, `estado/alta`,
-  `estado/atencao`, `estado/baixa`, with the resolved hex values from §2.2 (teal steps
-  included, so Figma matches production).
+  `estado/atencao`, `estado/baixa`, with the hex values from §2.2.
 - Collection **`CADEX / Semântica`**: `surface`, `surface-muted`, `ink`, `ink-muted`, `line`,
-  `action`, `action-hover`, `action-soft`, `on-action`, each aliased to a primitive.
+  `action`, `action-hover`, `action-soft`, `on-action`, each aliased to a primitive exactly as in
+  the roles table, so a scale change propagates the same way it does in CSS.
 - Name variables after the Tailwind token (`marca-600`, `tinta-500`, `alta`) so the
   variable names that `get_design_context` reports map to classes 1:1.
 - One light mode only.
@@ -224,21 +227,24 @@ No Figma library is linked yet (no Code Connect, no `figma.config.json`). When c
 
 ### 2.7 Palettes outside the token system
 
-These are intentionally hard-coded and do **not** follow §2.2. Keep them in their modules,
-never in JSX classes:
+These are hard-coded in TypeScript, so a change to `base.css` does **not** reach them. Keep
+them in their modules, never in JSX classes, and keep the brand-coloured ones equal to the
+scale step named below:
 
 - **Map base and overlays** (`components/MapaObras.tsx`, `lib/obras.ts`, `lib/redesSigeo.ts`,
   `pages/ConsultaObrasConteudo.tsx` legend data): OSM-like basemap colours, utility networks
   (water `#0284c7`, gas `#c2410c`/`#ea580c`/`#fb923c`…), work categories (public without
   licence `#db2777`, emergency `#b91c1c`, maintenance `#eab308`), licence states
-  (`#16a34a`, `#2563eb`, `#9333ea`, `#111827`), clusters and neighbourhoods in teal
-  (`#0e7482`, `#0f766e`). Legend swatches in `ConsultaObrasConteudo.tsx` repeat these hexes
-  as arbitrary classes (`bg-[#db2777]`). This is the one accepted place for them.
+  (`#16a34a`, `#2563eb`, `#9333ea`, `#111827`). Brand-coloured: clusters and programmed works
+  `#0e7482` (= `marca-500`); neighbourhood outlines `#0f766e` (Tailwind teal-700, close to but
+  not on the scale). Legend swatches in `ConsultaObrasConteudo.tsx` repeat these hexes as
+  arbitrary classes (`bg-[#db2777]`). This is the one accepted place for them.
 - **PDF documents** (`lib/pdfFolha.ts`, shared by the licence, inspection and company PDFs):
-  RGB tuples `COR_MARCA [11,91,104]` (`#0b5b68`, old teal `marca-700`), `COR_TINTA`,
-  `COR_CINZA`, `COR_FIO`; font Helvetica (jsPDF built-in).
+  RGB tuples `COR_MARCA [11,91,104]` = `marca-700`, `COR_TINTA [20,29,38]` = `tinta-900`,
+  `COR_CINZA [86,98,110]` = `tinta-500`, `COR_FIO [205,212,216]` = `tinta-200`; font Helvetica
+  (jsPDF built-in).
 - **PWA chrome:** `index.html` `theme-color` and `manifest.webmanifest` `theme_color` are
-  `#08404a` (old teal `marca-900`).
+  `#08404a` (= `marca-900`).
 
 ---
 
@@ -463,7 +469,7 @@ npm run build && npm run test:pwa                                            # o
 - axe runs WCAG 2.0/2.1 A and AA rules (`acessibilidade-axe.spec.ts`), including text contrast.
   New text must reach 4.5:1 (3:1 for ≥24px or bold ≥18.66px). Use the contrast column in §2.2.
 - axe does **not** check non-text contrast (WCAG 1.4.11). Check component borders by hand
-  (see §10, item 4).
+  (see §10, item 2).
 - e2e locates elements by role and text (legends, `role="status"`, table rows), so keep
   semantics when restyling.
 
@@ -471,30 +477,31 @@ npm run build && npm run test:pwa                                            # o
 
 ## 10. Known design debt (report it; fix only in a dedicated PR)
 
-Ranked by visible impact. Each item was verified in source or in the compiled CSS.
+Ranked by impact. Each item was verified in source or in the compiled CSS. Resolved on
+2026-12-08: the half-blue `marca` scale, the three simultaneous brand colours and the collapsed
+`tinta-400 = tinta-500` step (all came from the OKLCH overrides removed from `visual.css`).
 
-1. **Hybrid brand scale.** `marca-50…300` teal, `marca-500…900` blue. Visible as teal-tinted
-   chips with blue icons, teal link underlines under blue links, teal selection rings, and an
-   info `Aviso` with a teal background and blue border. Fix: redefine `marca-50…400` in
-   `visual.css` on hue 250, then re-check contrast.
-2. **Three brand identities at once:** blue UI, teal map clusters and PDF headers, teal PWA
-   `theme-color`. This needs an owner decision (§0), not a per-screen fix.
-3. **`tinta` scale broken:** 400 = 500; 300 and 600–900 are a different hex family.
-4. **Input borders at 2.30:1** (`tinta-300` on white) are likely below WCAG 1.4.11 (3:1 for
+1. **`alta` pill below AA off white.** Text `alta` on `bg-alta/10` is 4.61:1 on white but 4.23:1
+   over `tinta-50`, which every `tabela.linha` row becomes on hover and focus (it was 4.42:1 with
+   the earlier `#f7fbfd` background, so this predates the palette decision). axe does not test
+   hover. Fix in the primitives (`Badge`, `SeloSituacao`): give the pill an opaque white base
+   under the tint, or use a darker text step for `alta`.
+2. **Input borders at 2.30:1** (`tinta-300` on white) are likely below WCAG 1.4.11 (3:1 for
    component boundaries); secondary buttons use the same ring.
-5. **Dead font weight:** `@fontsource-variable/public-sans` is imported, and its three woff2
+3. **Dead font weight:** `@fontsource-variable/public-sans` is imported, and its three woff2
    files are in the PWA precache, but `--font-sans` resolves to the system stack. Browsers do
-   not download it for rendering; the service worker does at install.
-6. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
+   not download it for rendering; the service worker does at install. Resolving it means
+   choosing between `PADROES.md` (Public Sans) and `DESIGN.md` (system font).
+4. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
    `Kpi` (icon chip) on four staff pages (`Empresas`, `Licencas`, `Pendencias`,
    `CruzamentoAnatel`).
-7. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
+5. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
    `components/vistoria/GerenciadorFotos.tsx`, `text-blue-700` in `pages/LicencaPublica.tsx`.
    They should be `baixa` and `marca-*`.
-8. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
+6. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
    neither is true. `AGENTS.md` calls `cadex-toast/-dialogo/-gaveta` keyframes; they are classes
    (keyframes are `cadex-subir`, `cadex-surgir`, `cadex-deslizar`).
-9. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
+7. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
    `og-brasao.png` and `logo-prefeitura-seconser.png` are not referenced anywhere, and
    `index.html` declares a `summary_large_image` card without an `og:image`.
-10. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.
+8. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.
