@@ -14,7 +14,7 @@ export type Perfil = 'telecom' | 'gas' | 'saneamento' | 'construtora' | 'terceir
 /** Situação da inscrição no CADEX (arts. 7º e 8º). */
 /** As três situações da inscrição: em análise, pendente de documentos e apta (entregou tudo). */
 export type Situacao = 'em_analise' | 'pendente_documentos' | 'apta';
-/** Situação exibida: inclui VENCIDA, calculada pela validade. */
+/** Situação exibida: validade expirada gera pendência de documentos. */
 export type SituacaoEfetiva = Situacao;
 
 export interface Empresa {
@@ -665,15 +665,14 @@ export const seloPublico = (l: Pick<LinhaPublica, 'situacao' | 'cadastro_ativo'>
   l.cadastro_ativo === false ? 'desativada' : l.situacao;
 export const SELO_LABEL: Record<SeloPublico, string> = { ...SITUACAO_LABEL, desativada: 'CADASTRO DESATIVADO' };
 
-/** Filtro de situação da consulta pública: as mesmas opções do selo, inclusive o cadastro desativado. */
+/** Filtro público restrito às três situações oficiais; desativadas aparecem apenas sem filtro. */
 export const FILTRO_SITUACAO_PUBLICA: { valor: string; rotulo: string }[] = [
   ...FILTRO_SITUACAO.map(({ valor, rotulo }) => ({ valor, rotulo })),
-  { valor: 'desativada', rotulo: SELO_LABEL.desativada },
 ];
 export function casaComFiltroPublico(l: Pick<LinhaPublica, 'situacao' | 'cadastro_ativo'>, filtro: string): boolean {
   if (!filtro) return true;
   const selo = seloPublico(l);
-  return selo === 'desativada' ? filtro === 'desativada' : situacoesDoFiltro(filtro).includes(selo);
+  return selo !== 'desativada' && situacoesDoFiltro(filtro).includes(selo);
 }
 
 /** Motivo explícito quando a inscrição não tem uma data de validade para mostrar. */

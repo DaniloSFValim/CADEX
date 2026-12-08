@@ -54,8 +54,8 @@ test('empresa apta com cadastro desativado aparece impedida no selo, no filtro e
   await situacao.selectOption('apta');
   await expect(desativada).toHaveCount(0);
   await expect(page.getByText('4 de 6 empresas')).toBeVisible();
-  await situacao.selectOption('desativada');
-  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await situacao.selectOption('');
+  await expect(page.locator('tbody tr')).toHaveCount(6);
   await expect(desativada).toBeVisible();
 
   await desativada.getByRole('link', { name: /Desativada Telecom/i }).click();
