@@ -11,7 +11,7 @@ import { dataBR } from '../components/Situacao';
 import { caixaNome } from '../lib/caixaNome';
 import { formatCnpj } from '../lib/cnpj';
 import { lerBrasao } from '../lib/brasao';
-import { gerarPdfEmpresaPublica, situacaoDocumentoPublico } from '../lib/empresaPublicaPdf';
+import { gerarPdfEmpresaPublica } from '../lib/empresaPublicaPdf';
 import { SITUACAO_PUBLICA_LABEL, atuacaoPorExecutora, buscarObrasPublicas, chaveNome, contratacaoPorContratante, nomeNoMapa, type AtuacaoExecutora, type ObraPublica } from '../lib/obras';
 import {
   SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL,
@@ -295,20 +295,6 @@ export default function ConsultaEmpresa() {
               </article>
             </div>
 
-            <section aria-label="Situação dos documentos" className="mt-6">
-              <h2 className="font-display text-lg font-bold text-tinta-900">Documentos da inscrição</h2>
-              {ficha ? <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-tinta-200 text-tinta-500"><tr>
-                    <th className="py-3 pr-3">Documento</th><th className="px-3">Exigência</th><th className="px-3">Situação</th><th className="pl-3">Validade registrada</th>
-                  </tr></thead>
-                  <tbody>{ficha.documentos.map((d) => <tr key={d.codigo} className="border-b border-tinta-200">
-                    <td className="py-3 pr-3">{d.nome}</td><td className="px-3">{d.obrigatorio ? 'Obrigatório' : 'Opcional'}</td>
-                    <td className="px-3">{situacaoDocumentoPublico(d)}</td><td className="pl-3">{d.validade ? dataBR(d.validade) : d.situacao === 'sem_validade' ? 'Não informada' : d.situacao === 'nao_entregue' ? 'Não se aplica: não entregue' : 'Sem validade prevista'}</td>
-                  </tr>)}</tbody>
-                </table>
-              </div> : <p className="mt-3 text-sm text-tinta-600">{motivoFichaIndisponivel}</p>}
-            </section>
 
             <p className="mt-4 text-xs text-tinta-500">
               Esta ficha mostra dados da pessoa jurídica, da inscrição e dos responsáveis profissionais já publicados.

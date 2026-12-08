@@ -3,7 +3,7 @@ import { dataExibicao, instanteExibicao } from './documentos';
 import {
   SETOR_LABEL, SITUACAO_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL,
   declaracaoSituacaoPublica, listaComE, motivoSemValidadeInscricao,
-  type DocumentoPublico, type FichaPublicaEmpresa, type LinhaPublica,
+  type FichaPublicaEmpresa, type LinhaPublica,
 } from './empresas';
 import {
   ESCALAS_FOLHA, ErroNaoCabe, Folha, cabecalhoOficial, emFolhaUnica, rodape, verificacao,
@@ -21,23 +21,6 @@ export interface DadosEmpresaPublicaPdf {
 const texto = (valor: string | null | undefined, ausente = 'Não informado') =>
   valor?.trim() || ausente;
 
-/** Situação objetiva do documento, sem nome de arquivo ou qualquer dado do envio. */
-export function situacaoDocumentoPublico(d: DocumentoPublico): string {
-  switch (d.situacao) {
-    case 'nao_entregue': return 'Não entregue';
-    case 'sem_validade': return 'Validade ausente';
-    case 'vencido': return 'Vencido';
-    case 'entregue': return 'Entregue';
-  }
-}
-
-function validadeDocumentoPublico(d: DocumentoPublico): string {
-  if (d.situacao === 'nao_entregue') return 'Não se aplica';
-  if (d.situacao === 'sem_validade') return 'Não informada';
-  if (d.validade) return dataExibicao(d.validade);
-  return 'Sem validade prevista';
-}
-
 function textoResponsaveis(ficha: FichaPublicaEmpresa): string {
   if (ficha.responsaveis.length === 0) return 'Nenhum responsável técnico ativo cadastrado.';
   return ficha.responsaveis
@@ -52,8 +35,8 @@ function validadeInscricao(empresa: LinhaPublica): string {
 }
 
 /**
- * Extrato informativo em duas folhas A4: inscrição na primeira e documentos na
- * segunda. O QR Code sempre aponta para a ficha viva, onde a situação atual
+ * Extrato informativo em uma folha A4 com a inscrição. A situação de cada
+ * documento não é pública e não entra no extrato. O QR Code sempre aponta para a ficha viva, onde a situação atual
  * pode ser conferida. Não é certidão nem substitui documento oficial assinado.
  */
 export async function gerarPdfEmpresaPublica(
@@ -128,45 +111,9 @@ async function montarExtrato(
   });
   rodape(pdf, [
     'Documento público com minimização de dados (LGPD): sem CPF, contatos, endereços, arquivos ou observações internas.',
-    `${empresa.codigo_cadex} · Emitido em ${instanteExibicao(dados.emitidoEm)} · Página 1 de 2`,
+    `${empresa.codigo_cadex} · Emitido em ${instanteExibicao(dados.emitidoEm)} · Página 1 de 1`,
   ]);
 
-  pdf.addPage('a4', 'portrait');
-  const f2 = new Folha(pdf, k);
-  cabecalhoOficial(f2, logo);
-  f2.faixa('DOCUMENTOS DA INSCRIÇÃO');
-  f2.tabela([
-    ['Empresa', empresa.razao_social],
-    ['Código CADEX', empresa.codigo_cadex],
-  ]);
-  f2.secao('Situação dos documentos exigidos pelo perfil da empresa');
-  f2.grade(
-    ['Documento', 'Exigência', 'Situação', 'Validade'],
-    ficha.documentos.map((d) => [
-      d.nome,
-      d.obrigatorio ? 'Obrigatório' : 'Opcional',
-      situacaoDocumentoPublico(d),
-      validadeDocumentoPublico(d),
-    ]),
-    [47, 16, 18, 19],
-  );
-  f2.bloco(
-    'Transparência e proteção de dados',
-    '“Não entregue” indica ausência de registro de entrega. “Validade ausente” indica documento entregue sem a data exigida. “Vencido” indica validade anterior à data de emissão. Os arquivos documentais não são públicos.',
-    0.9,
-  );
-
-  verificacao(f2, {
-    tarja: 'A situação documental pode mudar. Consulte a ficha atual pelo QR Code.',
-    qr,
-    endereco,
-    informativo: true,
-  });
-  rodape(pdf, [
-    'Extrato informativo da inscrição; não constitui certidão de regularidade.',
-    `${empresa.codigo_cadex} · Emitido em ${instanteExibicao(dados.emitidoEm)} · Página 2 de 2`,
-  ]);
-
-  if (pdf.getNumberOfPages() !== 2) throw new ErroNaoCabe();
+  if (pdf.getNumberOfPages() !== 1) throw new ErroNaoCabe();
   return pdf.output('arraybuffer');
 }

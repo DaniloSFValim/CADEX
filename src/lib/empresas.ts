@@ -633,24 +633,13 @@ export interface ResponsavelTecnicoPublico {
   registro_uf: string | null;
 }
 
-export type SituacaoDocumentoPublico = 'nao_entregue' | 'sem_validade' | 'vencido' | 'entregue';
-
-/** Somente metadados do tipo documental: nunca arquivo, nome de arquivo ou remetente. */
-export interface DocumentoPublico {
-  codigo: string;
-  nome: string;
-  obrigatorio: boolean;
-  situacao: SituacaoDocumentoPublico;
-  validade: string | null;
-}
-
 export interface FichaPublicaEmpresa {
   processo_numero: string | null;
   data_requerimento: string | null;
   representante: string | null;
   responsaveis: ResponsavelTecnicoPublico[];
-  documentos: DocumentoPublico[];
 }
+/* A situação de cada documento não é pública: a ficha não traz documentos. */
 
 /** Uma chamada para a ficha e o PDF, sempre com os dados mais recentes. */
 export async function buscarFichaPublicaEmpresa(codigo: string): Promise<FichaPublicaEmpresa | null> {

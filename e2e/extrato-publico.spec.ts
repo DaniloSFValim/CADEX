@@ -9,6 +9,9 @@ test('inclui em análise e desativada e exporta um PDF público sem contatos', a
   await expect(page.getByRole('link',{name:'Empresa em Análise Ltda.'})).toBeVisible();
   await expect(page.getByRole('link',{name:'Empresa Desativada Ltda.'})).toBeVisible();
   await page.getByRole('link',{name:'Empresa em Análise Ltda.'}).click();
+  // A situação de cada documento não é pública.
+  await expect(page.getByRole('heading',{name:'Documentos da inscrição'})).toHaveCount(0);
+  await expect(page.getByText('Não entregue')).toHaveCount(0);
   await page.getByRole('button',{name:'Exportar PDF',exact:true}).click();
   await expect(page.getByRole('button',{name:'Baixar PDF',exact:true})).toBeEnabled();
   const promise = page.waitForEvent('download');

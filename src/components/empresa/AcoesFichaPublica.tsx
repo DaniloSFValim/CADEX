@@ -43,7 +43,7 @@ export function AcoesFichaPublica({ codigo, onExportar, exportando, exportacaoDi
           <PublicIcon name="print" />Imprimir ficha
         </Button>
       </div>
-      <p className="mt-2 text-xs text-tinta-500">O PDF reúne situação, inscrição e documentos exigidos, sem CPF, contatos ou arquivos.</p>
+      <p className="mt-2 text-xs text-tinta-500">O PDF reúne a situação e os dados da inscrição, sem documentos, CPF, contatos ou arquivos.</p>
       {alternativa && (
         <label className="mt-3 block text-sm text-ink-muted">
           <span role="status">Não foi possível copiar automaticamente. Selecione e copie o link permanente:</span>

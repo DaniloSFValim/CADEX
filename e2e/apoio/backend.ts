@@ -367,7 +367,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       const codigo = (corpo as { p_codigo_cadex: string }).p_codigo_cadex;
       const e = estado.empresas.find((e) => e.codigo_cadex === codigo && !e.teste);
       return responder(e ? { processo_numero: e.processo_numero, data_requerimento: e.data_requerimento,
-        representante: e.representante, responsaveis: [], documentos: [] } : null);
+        representante: e.representante, responsaveis: [] } : null);
     }
     // Licença pública pelo código do QR. Sem executora vinculada, a resposta vem sem o campo.
     if (caminho === 'rpc/licenca_publica') {

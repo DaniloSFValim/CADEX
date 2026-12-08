@@ -1,6 +1,6 @@
 -- =====================================================================
--- Toda empresa real aparece na consulta; o extrato informa documentos sem
--- entregar arquivos nem dados pessoais desnecessários ao visitante.
+-- Toda empresa real aparece na consulta. A ficha pública não traz a
+-- situação dos documentos, arquivos nem dados pessoais desnecessários.
 -- =====================================================================
 begin;
 
@@ -17,7 +17,6 @@ declare
   empresa uuid;
   codigo text;
   ficha jsonb;
-  esperados int;
 begin
   insert into public.empresas (
     cnpj, razao_social, nome_fantasia, tipo, email, situacao,
@@ -51,27 +50,9 @@ begin
   perform pg_temp.assert(ficha->'responsaveis'->0->>'cpf' is null, 'VAZAMENTO: CPF no extrato público');
   perform pg_temp.assert(ficha->'responsaveis'->0->>'email' is null, 'VAZAMENTO: e-mail no extrato público');
 
-  select count(*) into esperados from public.tipos_documento t where 'telecom' = any(t.perfis);
-  perform pg_temp.assert(jsonb_array_length(ficha->'documentos') = esperados,
-    'o extrato não trouxe todos os documentos do perfil da empresa');
-
-  perform pg_temp.assert(exists (
-    select 1 from jsonb_array_elements(ficha->'documentos') d
-     where d->>'codigo' = 'CND_FEDERAL' and d->>'situacao' = 'vencido'
-  ), 'documento vencido não foi identificado');
-  perform pg_temp.assert(exists (
-    select 1 from jsonb_array_elements(ficha->'documentos') d
-     where d->>'codigo' = 'CND_MUNICIPAL' and d->>'situacao' = 'nao_entregue'
-  ), 'documento pendente não foi identificado como não entregue');
-  perform pg_temp.assert(exists (
-    select 1 from jsonb_array_elements(ficha->'documentos') d
-     where d->>'codigo' = 'CNPJ_CARD' and d->>'situacao' = 'entregue'
-  ), 'documento entregue não foi identificado');
-
-  perform pg_temp.assert(not exists (
-    select 1 from jsonb_array_elements(ficha->'documentos') d
-     where (select count(*) from jsonb_object_keys(d)) <> 5
-  ), 'o extrato documental trouxe coluna interna ou arquivo');
+  -- A situação de cada documento não é pública, mesmo com documentos cadastrados.
+  perform pg_temp.assert(jsonb_array_length(coalesce(ficha->'documentos', '[]'::jsonb)) = 0,
+    'VAZAMENTO: a ficha pública trouxe a situação dos documentos');
   perform pg_temp.assert(ficha->>'email' is null and ficha->>'telefone' is null,
     'VAZAMENTO: contato da empresa no extrato público');
 end $$;
@@ -117,7 +98,7 @@ begin
 end $$;
 alter table public.empresas enable trigger user;
 
--- O último registro determina a entrega, e a data exigida ausente é explícita.
+-- Nem com documentos pendentes, sem validade ou vencidos a ficha pública lista documentos.
 do $$
 declare e uuid; c text; f jsonb;
 begin
@@ -125,9 +106,8 @@ begin
   insert into public.documentos (empresa_id,tipo,status,validade,enviado_em) values
     (e,'CND_FEDERAL','pendente',null,'2027-01-01T12:00:00Z'),
     (e,'CND_ESTADUAL','entregue',null,'2027-01-01T12:00:00Z');
-  update public.tipos_documento set tem_validade = true where codigo = 'CND_ESTADUAL';
   f := public.ficha_publica_empresa(c);
-  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(f->'documentos') d where d->>'codigo'='CND_FEDERAL' and d->>'situacao'='nao_entregue'), 'não usou o registro mais recente');
-  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(f->'documentos') d where d->>'codigo'='CND_ESTADUAL' and d->>'situacao'='sem_validade'), 'validade ausente não informada');
+  perform pg_temp.assert(jsonb_array_length(coalesce(f->'documentos', '[]'::jsonb)) = 0,
+    'VAZAMENTO: documentos na ficha pública');
 end $$;
 rollback;
