@@ -37,8 +37,10 @@
   [id] { scroll-margin-top: 2rem; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 }
+/* Superfície de dados (única definição): fundo branco, linha fina e sombra discreta, como pede o DESIGN.md. */
 @utility cartao {
-  border-radius: .5rem;
+  @apply border;
+  border-radius: var(--radius-superficie);
   border-color: var(--color-line);
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);

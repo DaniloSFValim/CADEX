@@ -114,27 +114,6 @@ export const tabela = {
   td: 'px-3 py-3 align-middle',
 };
 
-/** Indicador no desenho do NETRANK: fio escuro no topo, rótulo, número grande e detalhe. */
-export function Kpi({ rotulo, valor, detalhe, tom, semRegua = false, icone }: {
-  rotulo: string; valor: ReactNode; detalhe?: ReactNode; tom?: 'alta' | 'baixa' | 'atencao'; semRegua?: boolean; icone?: ComponentProps<typeof PublicIcon>['name'];
-}) {
-  const cor = tom ? { alta: 'text-alta', baixa: 'text-baixa', atencao: 'text-atencao' }[tom] : 'text-tinta-900';
-  return (
-    <div className={semRegua ? 'pt-1' : 'flex items-start gap-3 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm'}>
-      {!semRegua && (
-        <span className={`grid h-10 w-10 flex-none place-items-center rounded-md ${tom ? { alta: 'bg-alta/10 text-alta', baixa: 'bg-baixa/10 text-baixa', atencao: 'bg-atencao/10 text-atencao' }[tom] : 'bg-marca-50 text-marca-700'}`}>
-          <PublicIcon name={icone ?? 'chart'} />
-        </span>
-      )}
-      <div className="min-w-0">
-        <div className="text-xs font-medium text-tinta-500">{rotulo}</div>
-        <div className={`tabular mt-0.5 text-2xl font-bold tracking-normal ${cor}`}>{valor}</div>
-        {detalhe && <div className="mt-0.5 text-xs text-tinta-500">{detalhe}</div>}
-      </div>
-    </div>
-  );
-}
-
 /** Link de texto sublinhado, como os atalhos do NETRANK. */
 export const linkTexto =
   'font-semibold text-marca-600 underline decoration-marca-200 decoration-2 underline-offset-4 hover:decoration-marca-500';

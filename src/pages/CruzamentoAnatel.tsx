@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Badge, Card, Empty, ErrorNote, Kpi, Spinner, Titulo, inputClass, linkTexto, tabela } from '../components/ui';
+import { Badge, Card, Empty, ErrorNote, Spinner, Titulo, inputClass, linkTexto, tabela } from '../components/ui';
+import { Indicadores } from '../components/Indicadores';
 import { BotoesExportar } from '../components/BotoesExportar';
 import { SituacaoBadge } from '../components/Situacao';
 import { useAuth } from '../lib/auth';
@@ -94,17 +95,19 @@ export default function CruzamentoAnatel() {
 
       {cruzamento && anatel && (
         <>
-          <div className="mb-10 grid gap-6 sm:grid-cols-3">
-            <Kpi rotulo="Provedores na Anatel" valor={anatel.concentracao.numeroProvedores}
-                 detalhe={`Acessos declarados em ${rotuloCompetencia(anatel.competencia)}`} />
-            <Kpi rotulo="Sem inscrição" valor={sem.length} tom={sem.length ? 'baixa' : undefined}
-                 detalhe={<>
-                   {pct(total ? (acessosSem / total) * 100 : 0)}% dos acessos de Niterói
-                   {soGrupo.length > 0 && `; mais ${soGrupo.length} CNPJ${soGrupo.length > 1 ? 's' : ''} de grupo já inscrito`}
-                 </>} />
-            <Kpi rotulo={cruzamento.operadorasSemAcessos.length === 1 ? 'Operadora sem acessos' : 'Operadoras sem acessos'}
-                 valor={cruzamento.operadorasSemAcessos.length}
-                 detalhe="Inscritas no CADEX, sem acessos declarados em Niterói" />
+          <div className="mb-10">
+            <Indicadores colunas={3} itens={[
+              { rotulo: 'Provedores na Anatel', valor: anatel.concentracao.numeroProvedores,
+                detalhe: `Acessos declarados em ${rotuloCompetencia(anatel.competencia)}` },
+              { rotulo: 'Sem inscrição', valor: sem.length, tom: sem.length ? 'baixa' : undefined,
+                detalhe: <>
+                  {pct(total ? (acessosSem / total) * 100 : 0)}% dos acessos de Niterói
+                  {soGrupo.length > 0 && `; mais ${soGrupo.length} CNPJ${soGrupo.length > 1 ? 's' : ''} de grupo já inscrito`}
+                </> },
+              { rotulo: cruzamento.operadorasSemAcessos.length === 1 ? 'Operadora sem acessos' : 'Operadoras sem acessos',
+                valor: cruzamento.operadorasSemAcessos.length,
+                detalhe: 'Inscritas no CADEX, sem acessos declarados em Niterói' },
+            ]} />
           </div>
 
           {relatorio && <div className="mb-4"><BotoesExportar relatorio={relatorio} /></div>}

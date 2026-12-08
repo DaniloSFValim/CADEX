@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Empty, ErrorNote, Kpi, Spinner, Titulo, botaoLink, inputClass, tabela } from '../components/ui';
+import { Badge, Button, Empty, ErrorNote, Spinner, Titulo, botaoLink, inputClass, tabela } from '../components/ui';
+import { Indicadores } from '../components/Indicadores';
 import { ExportarRelacao } from '../components/ExportarRelacao';
 import { ExportarDiarioOficial } from '../components/ExportarDiarioOficial';
 import { BARRA, SituacaoBadge } from '../components/Situacao';
@@ -106,13 +107,15 @@ export default function Empresas() {
           ? empresas.filter((e) => resumoDocumentos(tiposDaEmpresa(tipos, e), docs.filter((d) => d.empresa_id === e.id), hoje).faltando > 0).length
           : null;
         return (
-          <div className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
-            <Kpi rotulo="Cadastradas" valor={empresas.length}
-                 detalhe={`${empresas.length - terceirizadas} contratante${empresas.length - terceirizadas === 1 ? '' : 's'}, ${terceirizadas} terceirizada${terceirizadas === 1 ? '' : 's'}`} />
-            <Kpi rotulo="Aptas" valor={n((x) => x === 'apta')} tom="alta" detalhe="podem atuar" />
-            <Kpi rotulo="Em análise" valor={n((x) => x === 'em_analise')} detalhe="aguardando decisão" />
-            <Kpi rotulo="Pendentes de documentos" valor={n((x) => x === 'pendente_documentos')} tom="baixa"
-                 detalhe={pendentes !== null ? `${pendentes} com documento faltando` : 'não podem atuar'} />
+          <div className="mb-10">
+            <Indicadores colunas={4} itens={[
+              { rotulo: 'Cadastradas', valor: empresas.length,
+                detalhe: `${empresas.length - terceirizadas} contratante${empresas.length - terceirizadas === 1 ? '' : 's'}, ${terceirizadas} terceirizada${terceirizadas === 1 ? '' : 's'}` },
+              { rotulo: 'Aptas', valor: n((x) => x === 'apta'), tom: 'alta', detalhe: 'podem atuar' },
+              { rotulo: 'Em análise', valor: n((x) => x === 'em_analise'), detalhe: 'aguardando decisão' },
+              { rotulo: 'Pendentes de documentos', valor: n((x) => x === 'pendente_documentos'), tom: 'baixa',
+                detalhe: pendentes !== null ? `${pendentes} com documento faltando` : 'não podem atuar' },
+            ]} />
           </div>
         );
       })()}
