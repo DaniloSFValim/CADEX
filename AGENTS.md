@@ -1,6 +1,8 @@
 # Presentation architecture
 
 - Keep legacy styling in `src/base.css` and shared visual tokens in `src/visual.css`, imported through `src/index.css`, so presentation changes do not rewrite business code.
+- Figma design-to-code and code-to-design work follows `docs/DESIGN-SYSTEM.md` (resolved token values, primitive map, icon and asset rules, known debt). Why: colours live only in `base.css` while `visual.css` overrides the fonts, so either stylesheet read alone gives wrong values.
+- The brand is petrol (`marca-*` in `base.css`, as `docs/PADROES.md`); `visual.css` only aliases it through semantic roles and never redefines `marca-*` or `tinta-*`. Why: a partial OKLCH override once left the scale half blue, half petrol, and the UI a different colour from the map, PDFs and installed app.
 - Compose the public entry from `MapaDestaque` and explicitly embedded `ConsultaObrasConteudo`; omit embedded headers and landmarks structurally, never through CSS hiding.
 - Keep public navigation in the shared header; in-content actions must open a specific record or perform a distinct task to avoid duplicate destinations.
 - Use `PublicIcon` for decorative public-navigation icons so icon sizing and accessibility stay consistent.

@@ -3,25 +3,17 @@
   --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-display: ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-surface: oklch(1 0 0);
-  --color-surface-muted: oklch(0.985 0.005 240);
-  --color-ink: oklch(0.18 0.04 250);
-  --color-ink-muted: oklch(0.5 0.03 250);
-  --color-line: oklch(0.9 0.015 240);
-  --color-action: oklch(0.42 0.14 250);
-  --color-action-hover: oklch(0.35 0.12 250);
-  --color-on-action: oklch(1 0 0);
-  --color-action-soft: oklch(0.94 0.03 230);
-  --color-tinta-50: oklch(0.985 0.005 240);
-  --color-tinta-100: oklch(0.96 0.008 240);
-  --color-tinta-200: oklch(0.9 0.015 240);
-  --color-tinta-400: oklch(0.5 0.03 250);
-  --color-tinta-500: oklch(0.5 0.03 250);
-  --color-marca-500: oklch(0.5 0.14 250);
-  --color-marca-600: oklch(0.42 0.14 250);
-  --color-marca-700: oklch(0.35 0.12 250);
-  --color-marca-800: oklch(0.3 0.08 250);
-  --color-marca-900: oklch(0.25 0.05 250);
+  /* Papéis semânticos: só apelidos da paleta de base.css (petróleo e tinta, docs/PADROES.md).
+     Não redefina marca-* nem tinta-* aqui: a sobreposição parcial deixava a marca meio azul, meio petróleo. */
+  --color-surface: #fff;
+  --color-surface-muted: var(--color-tinta-50);
+  --color-ink: var(--color-tinta-900);
+  --color-ink-muted: var(--color-tinta-500);
+  --color-line: var(--color-tinta-200);
+  --color-action: var(--color-marca-600);
+  --color-action-hover: var(--color-marca-700);
+  --color-on-action: #fff;
+  --color-action-soft: var(--color-marca-50);
   --shadow-panel: 0 2px 8px color-mix(in oklab, var(--color-ink) 4%, transparent);
   --shadow-control: 0 1px 3px color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
@@ -97,19 +89,6 @@
   .cadex-public-home #obras-autorizadas > div { min-height: 0; }
   .cadex-public-home h2 { font-size: 1.25rem; line-height: 1.4; }
 }
-/* Explicit root aliases take precedence over the legacy theme declaration. */
-:root {
-  --color-tinta-50: var(--color-surface-muted);
-  --color-tinta-200: var(--color-line);
-  --color-tinta-400: oklch(0.5 0.03 250);
-  --color-tinta-500: var(--color-ink-muted);
-  --color-marca-500: oklch(0.5 0.14 250);
-  --color-marca-600: var(--color-action);
-  --color-marca-700: var(--color-action-hover);
-  --color-marca-800: oklch(0.3 0.08 250);
-  --color-marca-900: oklch(0.25 0.05 250);
-}
-
 /* Mini-mapa da ficha pública da empresa: altura fixa e menor que o mapa principal. */
 .cadex-map-mini { overflow: hidden; }
 .cadex-map-mini [role="region"] { height: 18rem !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
