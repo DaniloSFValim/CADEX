@@ -1,5 +1,6 @@
 import type { jsPDF } from 'jspdf';
-import type { VistoriaIa } from './vistoriaIa';
+import { TIPO_VISTORIA_LABEL, type VistoriaIa } from './vistoriaIa';
+import { dataDoDia, diaSemanaDoDia } from './vistoriaCampos';
 import { COR_CINZA, COR_FIO, COR_MARCA, COR_TINTA, MARGEM } from './pdfFolha';
 import { lerBrasao } from './brasao';
 import { supabase } from './supabase';
@@ -140,7 +141,7 @@ export function conteudoAutenticado(v: VistoriaIa): string {
   return JSON.stringify([
     v.id, v.numero, v.criado_em, v.tipo, v.licenca_id, v.local, v.descricao, v.processo_sei, v.demanda, v.demandante,
     v.empresa_nome, v.resp_nome, v.resp_cargo, v.resp_matricula, v.prazo_decorrido, v.prazo_a_vencer,
-    v.latitude, v.longitude, v.fotos, v.legendas,
+    v.latitude, v.longitude, v.fotos, v.legendas, v.data_relatorio,
   ]);
 }
 
@@ -224,7 +225,7 @@ function brasaoOrgao(pdf: jsPDF, logo: string | undefined): number {
 
 /**
  * Cabeçalho do RVC exatamente como o modelo SECONSER: título da subsecretaria e
- * nº/data/dia; título do RVC e processo; demanda, local, demandante, resp. técnico,
+ * nº/data/dia (da data do relatório); título do RVC e processo; demanda, local, demandante, resp. pela vistoria,
  * prazos e coordenadas; por fim a faixa cinza da seção (ex.: "Fotos (04)").
  */
 export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: string): number {
@@ -237,8 +238,8 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
   celula(pdf, x0, y, xr - x0, 3 * h, 'Subsecretaria de Serviços Concedidos', { negrito: true, tam: 13, alinh: 'center', fundo: true });
   const dir: [string, string, boolean][] = [
     ['Relatório nº', v.numero !== null ? String(v.numero) : '-', true],
-    ['Data do relatório', dataCurta(v.criado_em), true],
-    ['Dia da semana', diaSemana(v.criado_em), false],
+    ['Data do relatório', dataDoDia(v.data_relatorio), true],
+    ['Dia da semana', diaSemanaDoDia(v.data_relatorio), false],
   ];
   dir.forEach(([r, val, neg], i) => {
     celula(pdf, xr, y + i * h, lr, h, r, { negrito: true, fundo: true, duas: true });
@@ -261,7 +262,7 @@ export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: st
   y += h;
   celula(pdf, x0, y, ll, h, 'Demandante', { negrito: true, fundo: true });
   celula(pdf, xl, y, xt - xl, h, ou(v.demandante));
-  celula(pdf, xt, y, lt, h, 'Resp. Téc.', { negrito: true, fundo: true });
+  celula(pdf, xt, y, lt, h, 'Resp. Vist.', { negrito: true, fundo: true });
   celula(pdf, xtv, y, vt, h, ou(v.resp_nome), { alinh: 'center' });
   celula(pdf, xr, y, lr, h, 'Coordenadas', { negrito: true, fundo: true });
   celula(pdf, xrv, y, vr, h, coords, { tam: 7.5, alinh: 'center' });
@@ -371,12 +372,18 @@ function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number) {
   pdf.setTextColor(...COR_TINTA);
 }
 
-/** Seções da folha complementar; campos opcionais vazios são omitidos. */
+/** Seções da folha complementar: tipo e fatos sempre; parecer, empresa e responsável só quando preenchidos. */
 export function blocosComplementares(v: VistoriaIa): [string, string][] {
   const txt = (t: string | null | undefined) => (t ?? '').trim();
-  const b: [string, string][] = [['Fatos verificados', txt(v.descricao) || 'Não informado']];
+  const b: [string, string][] = [
+    ['Tipo de vistoria', TIPO_VISTORIA_LABEL[v.tipo] ?? 'Não informado'],
+    ['Fatos verificados', txt(v.descricao) || 'Não informado'],
+  ];
   if (txt(v.parecer_fiscal)) b.push(['Parecer do fiscal', txt(v.parecer_fiscal)]);
   if (txt(v.empresa_nome)) b.push(['Empresa envolvida', txt(v.empresa_nome)]);
+  if (txt(v.resp_nome)) {
+    b.push(['Responsável pela vistoria', [txt(v.resp_nome), txt(v.resp_cargo), txt(v.resp_matricula) && `Matrícula ${txt(v.resp_matricula)}`].filter(Boolean).join(' · ')]);
+  }
   return b;
 }
 

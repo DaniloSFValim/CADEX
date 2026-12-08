@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TOPO_CONTINUACAO, blocosComplementares, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
-const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null };
+const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null, data_relatorio: '2026-11-10', emissoes: 0 };
 /** Foto deitada 4:3. */
 const px43 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAADklEQVR4nGNoQAIMODkAXzYSAY5zHKsAAAAASUVORK5CYII=';
 /** Área de fotos de uma folha A4 retrato abaixo do cabeçalho (mm). */
@@ -58,12 +58,18 @@ describe('Relatório fotográfico (RVC)', () => {
   });
   it('cabeçalho traz os campos do modelo', async () => {
     const texto = await (await gerarVistoriaPdf(v)).text();
-    for (const c of ['Subsecretaria de Servi', 'Relat', 'Dia da semana', 'Processo', 'Demanda', 'Prazo decorrido', 'Prazo a vencer', 'Demandante', 'Resp. T', 'Coordenadas']) expect(texto).toContain(c);
+    for (const c of ['Subsecretaria de Servi', 'Relat', 'Dia da semana', 'Processo', 'Demanda', 'Prazo decorrido', 'Prazo a vencer', 'Demandante', 'Resp. Vist', 'Coordenadas']) expect(texto).toContain(c);
   });
   it('hash muda quando o conteúdo muda', async () => {
     const a = await hashRelatorio(v);
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(await hashRelatorio({ ...v, descricao: 'Outro texto.' })).not.toBe(a);
+    expect(await hashRelatorio({ ...v, data_relatorio: '2026-11-09' })).not.toBe(a);
+  });
+  it('data e dia da semana do cabeçalho vêm da data do relatório, não da criação', async () => {
+    const texto = await (await gerarVistoriaPdf({ ...v, data_relatorio: '2026-11-05' })).text();
+    expect(texto).toContain('05/11/2026');
+    expect(texto).toContain('Quinta-Feira');
   });
   it('escreve data como no modelo', () => {
     expect(diaSemana(v.criado_em)).toBe('Terça-Feira');
@@ -83,8 +89,15 @@ describe('Relatório fotográfico (RVC)', () => {
   });
   it('informações complementares omitem parecer e empresa vazios', () => {
     const b = blocosComplementares({ ...v, descricao: 'Buraco', parecer_fiscal: '', empresa_nome: '' });
-    expect(b.map(([t]) => t)).toEqual(['Fatos verificados']);
-    expect(blocosComplementares({ ...v, descricao: ' ' })[0][1]).toBe('Não informado');
+    expect(b.map(([t]) => t)).toEqual(['Tipo de vistoria', 'Fatos verificados']);
+    expect(b[0][1]).toBe('Fiscalização de rotina');
+    expect(blocosComplementares({ ...v, descricao: ' ' })[1][1]).toBe('Não informado');
+  });
+  it('informações complementares trazem o responsável pela vistoria com cargo e matrícula', () => {
+    const b = blocosComplementares({ ...v, tipo: 'drenagem', resp_nome: 'Ana Souza', resp_cargo: 'Fiscal de Posturas', resp_matricula: '123.456-7' });
+    expect(b[0]).toEqual(['Tipo de vistoria', 'Vistoria de drenagem']);
+    expect(b.at(-1)).toEqual(['Responsável pela vistoria', 'Ana Souza · Fiscal de Posturas · Matrícula 123.456-7']);
+    expect(blocosComplementares({ ...v, resp_nome: 'Ana Souza' }).at(-1)).toEqual(['Responsável pela vistoria', 'Ana Souza']);
   });
   it('rodapé traz data e hora com segundos, IP, emissor e código', () => {
     const e = { emitido_em: '2026-12-04T19:15:32Z', ip: '200.1.2.3', emissor_nome: 'Bino', codigo_verificacao: 'AB12-CD34' };

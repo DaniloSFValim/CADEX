@@ -137,6 +137,7 @@ export function errorMessage(error: unknown): string {
   }
   if (msg.includes('empresas_cnpj_key')) return 'Já existe uma empresa cadastrada com este CNPJ.';
   if (msg.includes('licencas_numero_ativo')) return 'Já existe uma licença ativa com este número. Confira o número ou abra a licença que já está registrada.';
+  if (msg.includes('vistorias_ia_numero_unico')) return 'Já existe um relatório de vistoria com este número. Escolha outro número.';
   // Outras duplicidades (número de licença, código etc.): não é o CNPJ, e dizer que é confunde.
   if (e.code === '23505') return 'Já existe um registro com estes mesmos dados. Confira os campos e tente de novo.';
   if (msg) return msg;
