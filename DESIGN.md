@@ -2,7 +2,7 @@
 
 A apresentação usa o projeto Lovable como referência, sem substituir regras de negócio, permissões ou o mapa MapLibre.
 
-- A tipografia de interface usa a mesma família de sistema do projeto Lovable original. Títulos usam peso 700, texto corrente 400/500; números e códigos mantêm alinhamento tabular. Espaçamento entre letras é zero.
+- A tipografia é Public Sans em todo o site, como no NETRANK RJ e no OpenLux (`docs/PADROES.md`); a fonte de sistema do Lovable foi revertida em 2026-12-08. Títulos usam peso 700, texto corrente 400/500; números e códigos mantêm alinhamento tabular. Espaçamento entre letras é zero.
 - Petróleo da marca (`#0e7482`, o mesmo do NETRANK RJ e do OpenLux, `docs/PADROES.md`) para navegação e ações; âmbar para obras, verde/vermelho para situações. Situações sempre incluem texto, não apenas cor.
 - As cores ficam só em `src/base.css`; `src/visual.css` define fontes, papéis semânticos (apelidos dessa paleta) e as classes `cadex-*`. `src/index.css` reúne ambos.
 - Cabeçalho branco com brasão oficial (uso autorizado por escrito, exceção ao `docs/PADROES.md` §5), nome CADEX NITERÓI, navegação por papel e acesso evidente; não usa gradientes nem elementos decorativos.

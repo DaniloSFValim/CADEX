@@ -1,8 +1,6 @@
 /* Shared presentation layer; existing domain logic and map engine are unchanged. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-display: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Fontes: só em base.css (Public Sans em todo o site, docs/PADROES.md). */
   /* Papéis semânticos: só apelidos da paleta de base.css (petróleo e tinta, docs/PADROES.md).
      Não redefina marca-* nem tinta-* aqui: a sobreposição parcial deixava a marca meio azul, meio petróleo. */
   --color-surface: #fff;
@@ -25,7 +23,7 @@
 }
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 2rem; }
-  body { color: var(--color-ink); background: var(--color-surface-muted); font-family: var(--font-sans); font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
+  body { color: var(--color-ink); background: var(--color-surface-muted); font-family: var(--font-sans); }
   :focus-visible { outline: 2px solid var(--color-action); outline-offset: 3px; }
   h1, h2, h3 { letter-spacing: 0 !important; overflow-wrap: anywhere; }
   h1 { line-height: 1.2 !important; }
