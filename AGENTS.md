@@ -28,6 +28,9 @@
 
 - Run PWA production regression separately with `playwright.pwa.config.ts` after building; keep ordinary e2e in development. Why: service-worker lifecycle cannot be tested against a dev server.
 
+- Migrations reach production only by hand: apply them with the Supabase connector (`apply_migration`) or the SQL editor **before** merging the front that needs them, then set the recorded version to the file's (`docs/MIGRACOES.md`); production history matches the files since 2026-12-08, except the deliberately unapplied `alertas_email`. Check schema drift with `scripts/impressao-esquema.sql` on both sides. Why: CI only tests migrations, Vercel deploys on every merge, and the connector records the application time as the version.
+- A `security definer` function callable by `authenticated` checks the role in its body (`is_administrador`/`is_gestor`/`is_servidor`/`is_licenciador`); one callable by `anon` returns only public registry data (no e-mail, phone or CPF); views exposed to the API are SELECT-only with `security_barrier` (`docs/SEGURANCA.md`). Keep EXECUTE on validators that invoker triggers call (`tipos_intervencao_validar`). Why: the Supabase linter flags these by design, and the review must stay a check of the body, not a blanket revoke.
+
 - Regulatory e-mail alerts: the database computes recipients (`alertas_pendentes`, service key only) and `alertas_email_envios` dedupes; the `alertas-email` function only sends and logs, and simulates without provider secrets. Why: companies must only receive their own alerts and nothing is sent before the Prefeitura authorizes activation.
 
 - Field inspection reports (`components/vistoria`, single entry point `/vistorias`) have no AI: no model calls, drafts or analysis; browser UPDATE grants cover inputs only and edits compare `atualizado_em`. Why: the user requires the photographic report to be a purely human record, reachable from one place only.
