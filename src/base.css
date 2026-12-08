@@ -3,7 +3,7 @@
 @page { size: A4; margin: 15mm; }
 
 @theme {
-  /* Raios por papel: controles (botões, campos) ficam em rounded-sm; superfícies de dados usam o token abaixo. */
+  /* Raios por papel: controles (botões, campos) ficam em rounded-md; superfícies de dados usam o token abaixo. */
   --radius-superficie: 0.5rem;
 
   --font-sans:
@@ -16,15 +16,6 @@
     'Public Sans Variable', Public Sans, ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     'Public Sans Variable', Public Sans, ui-sans-serif, system-ui, sans-serif;
-
-  /* Âmbar de sinalização de obra: o acento novo da identidade, usado com
-     parcimônia (consulta pública, estado "em execução"). Não substitui a
-     marca teal — convive com ela. */
-  --color-obra-50: #fdf3e6;
-  --color-obra-100: #fae3c4;
-  --color-obra-500: #d9780a;
-  --color-obra-600: #b85f06;
-  --color-obra-700: #8f4a05;
 
   --color-marca-50: #eef6f6;
   --color-marca-100: #dcedee;
@@ -81,11 +72,6 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
-}
-
-@utility cartao {
-  /* Superfície de dados: fundo branco e uma linha fina, sem sombra. */
-  @apply rounded-lg border border-tinta-200 bg-white shadow-sm;
 }
 
 @utility tabular {

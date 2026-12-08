@@ -54,7 +54,7 @@ export function CascaLateral({ subtitulo, rotuloMenu, itens, usuario, papel, aco
   );
   const marca = (compacto: boolean) => (
     <Link to="/consulta/obras" className={`flex items-center gap-2.5 border-b border-tinta-200 px-4 py-3 ${compacto ? 'justify-center px-2' : ''}`} title="CADEX, Cadastro de Executores">
-      <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={260} height={322} className="h-9 w-auto shrink-0" />
+      <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={116} height={144} className="h-9 w-auto shrink-0" />
       {!compacto && <span className="min-w-0 leading-tight"><span className="block font-display text-sm font-bold text-tinta-900">CADEX NITERÓI</span><span className="block text-xs text-tinta-500">{subtitulo}</span></span>}
     </Link>
   );

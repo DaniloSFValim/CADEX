@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AbasPainel } from '../components/AbasPainel';
-import { Badge, Empty, ErrorNote, Kpi, Spinner, linkTexto } from '../components/ui';
+import { Badge, Empty, ErrorNote, Spinner, linkTexto } from '../components/ui';
+import { Indicadores } from '../components/Indicadores';
 import { SituacaoBadge, dataBR } from '../components/Situacao';
 import { useAuth } from '../lib/auth';
 import { formatCnpj } from '../lib/cnpj';
@@ -161,20 +162,12 @@ export default function Pendencias() {
         </nav>
       </header>
 
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
-        <Kpi
-          rotulo="Análises atrasadas"
-          valor={sumario?.analises_pendentes || 0}
-          detalhe="requeridas há mais de 15 dias"
-          tom={sumario?.analises_pendentes ? 'atencao' : undefined}
-        />
-        <Kpi
-          rotulo="Inscrições por vencer"
-          valor={sumario?.inscricoes_vencendo || 0}
-          detalhe="validade termina em até 30 dias"
-          tom={sumario?.inscricoes_vencendo ? 'atencao' : undefined}
-        />
-      </div>
+      <Indicadores colunas={2} itens={[
+        { rotulo: 'Análises atrasadas', valor: sumario?.analises_pendentes || 0, detalhe: 'requeridas há mais de 15 dias',
+          tom: sumario?.analises_pendentes ? 'atencao' : undefined },
+        { rotulo: 'Inscrições por vencer', valor: sumario?.inscricoes_vencendo || 0, detalhe: 'validade termina em até 30 dias',
+          tom: sumario?.inscricoes_vencendo ? 'atencao' : undefined },
+      ]} />
 
       {/* Pedidos de correção: o mais antigo primeiro, e quem já voltou mais de uma vez (reincidência). */}
       <section aria-labelledby="pedidos-correcao-titulo">
@@ -182,9 +175,12 @@ export default function Pendencias() {
           titulo="Pedidos de correção abertos"
           descricao="Pendências registradas por licença, sem mudar a situação. Os mais antigos aparecem primeiro; reincidência é a licença com mais de um pedido."
         />
-        <div className="mb-4 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
-          <Kpi rotulo="Abertos" valor={pedidosAbertos.length} detalhe={pedidosAbertos[0] ? `o mais antigo há ${diasAberto(pedidosAbertos[0].pedido_em, hojeISO())} dias` : 'nenhum aberto'} tom={pedidosAbertos.length ? 'atencao' : undefined} />
-          <Kpi rotulo="Reincidentes" valor={Object.values(contagemPedidos).filter((n) => n > 1).length} detalhe="licenças com mais de um pedido" />
+        <div className="mb-4">
+          <Indicadores colunas={2} itens={[
+            { rotulo: 'Abertos', valor: pedidosAbertos.length, tom: pedidosAbertos.length ? 'atencao' : undefined,
+              detalhe: pedidosAbertos[0] ? `o mais antigo há ${diasAberto(pedidosAbertos[0].pedido_em, hojeISO())} dias` : 'nenhum aberto' },
+            { rotulo: 'Reincidentes', valor: Object.values(contagemPedidos).filter((n) => n > 1).length, detalhe: 'licenças com mais de um pedido' },
+          ]} />
         </div>
         {pedidosAbertos.length === 0 ? (
           <Empty>Nenhum pedido de correção aberto.</Empty>
@@ -337,17 +333,14 @@ export default function Pendencias() {
         <CabecalhoSecao titulo="Licenças de obra"
                         descricao="Obras cujo acompanhamento está pendente (arts. 24 e 26)."
                         acao={<Link to="/obras" className={`${linkTexto} text-sm`}>Ver todas as licenças</Link>} />
-        <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-3">
-          <Kpi rotulo="Prazos encerrados" valor={obras.prazoEncerrado.length}
-               detalhe="fim da obra ou serviço vencido, sem conclusão registrada"
-               tom={obras.prazoEncerrado.length ? 'baixa' : undefined} />
-          <Kpi rotulo="Recomposição pendente" valor={obras.semRecomposicao.length}
-               detalhe="obra concluída sem o pavimento recomposto"
-               tom={obras.semRecomposicao.length ? 'baixa' : undefined} />
-          <Kpi rotulo="Sem As Built" valor={obras.semAsBuilt.length}
-               detalhe="obra concluída sem o projeto como construído (art. 26)"
-               tom={obras.semAsBuilt.length ? 'atencao' : undefined} />
-        </div>
+        <Indicadores colunas={3} itens={[
+          { rotulo: 'Prazos encerrados', valor: obras.prazoEncerrado.length,
+            detalhe: 'fim da obra ou serviço vencido, sem conclusão registrada', tom: obras.prazoEncerrado.length ? 'baixa' : undefined },
+          { rotulo: 'Recomposição pendente', valor: obras.semRecomposicao.length,
+            detalhe: 'obra concluída sem o pavimento recomposto', tom: obras.semRecomposicao.length ? 'baixa' : undefined },
+          { rotulo: 'Sem As Built', valor: obras.semAsBuilt.length,
+            detalhe: 'obra concluída sem o projeto como construído (art. 26)', tom: obras.semAsBuilt.length ? 'atencao' : undefined },
+        ]} />
 
         <TabelaPendencias
           titulo="Termina em até 30 dias"

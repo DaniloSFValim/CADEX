@@ -103,7 +103,7 @@ src/visual.css    second @theme: semantic colour roles as var() aliases of the b
 - **No token pipeline:** no Style Dictionary, no Tokens Studio, no JSON export. The CSS
   is the source. Figma variables must be maintained by hand to mirror §2.2.
 - **Unused tokens are not emitted:** Tailwind v4 drops theme variables that no class uses
-  (`marca-400` and the whole `obra-*` scale are absent from the build).
+  (`marca-400` is absent from the build).
 
 ### 2.2 Resolved colour values
 
@@ -164,8 +164,9 @@ tints remain fine behind dark text (`Aviso`, status strips) and behind icons.
 | `ink-muted` | `tinta-500` | | `on-action` | `#fff` |
 | `line` | `tinta-200` | | `alta-suave` · `atencao-suave` · `baixa-suave` | state colour 10% mixed into white, opaque |
 
-**Declared but unused:** `obra-50…700` (amber, `base.css`). `DESIGN.md` says "âmbar para
-obras", but the map draws works with Tailwind yellow `#eab308` hard-coded (§2.7).
+**Works on the map** use the signalling yellow `#eab308` hard-coded in the map palette (§2.7),
+not a token: an amber token (`#d9780a`, removed on 2026-12-08 unused) sat too close to the
+medium-pressure gas network orange (`#ea580c`) to be told apart on the map.
 
 ### 2.3 Scale or semantic: which to write
 
@@ -201,7 +202,7 @@ No Figma library is linked yet (no Code Connect, no `figma.config.json`). When c
 | Body | `text-sm` (body colour is `ink`) | everywhere |
 | Field label | `text-sm font-medium text-tinta-700` | `Field` |
 | Hint / caption | `text-xs text-tinta-500` | `Field`, `Indicadores` |
-| KPI number | `tabular text-2xl font-bold` (+ state colour) | `Indicadores`, `Kpi` |
+| KPI number | `tabular text-2xl font-bold` (+ state colour) | `Indicadores` |
 | Table header | `text-xs font-semibold uppercase tracking-wide text-tinta-500` | `tabela.th` |
 | Button | `text-sm font-semibold` | `Button` |
 
@@ -274,8 +275,7 @@ and some primitives are exported **class strings** instead of components. Use co
 | Card / panel | `Card` (`cartao` utility) | `ui.tsx` | 52 | optional `icone`, `action`, `semPadding` |
 | Form section card | `SecaoFormulario` | `components/SecaoFormulario.tsx` | 2 | icon chip + title + description |
 | Page header | `Titulo` | `ui.tsx` | 16 | trail, `h1`, description, actions |
-| KPI tiles, public/portal | `Indicadores` | `components/Indicadores.tsx` | 4 files | no icon, `<dl>`, `flex-col-reverse` (AGENTS.md) |
-| KPI tile, staff | `Kpi` | `ui.tsx` | 22 in 4 staff pages | has an icon chip; see §10 |
+| KPI tiles (all areas) | `Indicadores` | `components/Indicadores.tsx` | 8 files | no icon, `<dl>`, `flex-col-reverse`; optional `detalhe`, `colunas` 2/3/4, `plano` inside a `Card` (AGENTS.md) |
 | Generic pill | `Badge tom` | `ui.tsx` | 39 | `neutro/bom/alerta/ruim` |
 | Inscription status pill | `SituacaoBadge` | `components/Situacao.tsx` | 8 | staff, sentence case |
 | Public status pill | `SeloSituacao` | `components/SeloSituacao.tsx` | 2 | dot + label, uses `seloPublico` (AGENTS.md) |
@@ -360,10 +360,12 @@ UI kit, icon package, animation library, chart library, i18n library (UI is pt-B
   paths** (`<img src="/brasao-niteroi.png">`, `fetch('/brasao-oficial.png')`). No image is
   imported through the bundler, and there is no image optimisation plugin, no `<picture>`,
   no responsive `srcset` and no CDN beyond Vercel's static hosting.
-- **Inventory:** `brasao-niteroi.png` (header and sidebar crest, 260×322), `brasao-oficial.png`
+- **Inventory:** `brasao-niteroi.png` (header and sidebar crest, 116×144 8-bit, 31 KB: 3× the
+  largest 48 px display), `brasao-oficial.png`
   (PDF headers, 500×620, read at runtime into a data URL by `lib/brasao.ts`), PWA icons
   (`favicon-32`, `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`),
-  `og-brasao.png` (1200×630), `logo-prefeitura-seconser.png`, and `public/mapa/`
+  `og-brasao.png` (1200×630 8-bit, the `og:image`/`twitter:image` link preview declared in
+  `index.html` with an absolute URL), and `public/mapa/`
   (`niteroi.pmtiles` 8.9 MB, `bairros-niteroi.geojson`, `fontes/` glyphs, `sprites/`).
 - **Offline:** the service worker precaches only the files listed in
   `vite.config.ts` `globPatterns` (bundled JS/CSS/woff2 plus named icons and the crest).
@@ -404,8 +406,8 @@ export function PublicIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name:
 - **Adding an icon from Figma:** redraw or simplify it to a stroke-only outline on the 24 grid
   with round caps and joins, merge subpaths into one `d` string, add it to `paths` with an
   English camelCase key. Filled glyphs must be converted to outline.
-- **Known exceptions:** one inline `<svg>` in `pages/LicencaPublica.tsx` (with stray
-  `text-blue-700`); map markers are drawn on canvas (`desenhaMarca` in `MapaObras.tsx`) or
+- **Known exceptions:** one inline filled pin `<svg>` in `pages/LicencaPublica.tsx` (it
+  inherits the status colour of its box); map markers are drawn on canvas (`desenhaMarca` in `MapaObras.tsx`) or
   come from `public/mapa/sprites`. Leave map icons in that pipeline.
 
 ---
@@ -417,8 +419,8 @@ export function PublicIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name:
   what utilities express badly: header and menu (`cadex-brand*`, `cadex-menu`, `cadex-access`),
   map popup (`cadex-popup*`), motion (`cadex-toast`, `cadex-dialogo`, `cadex-gaveta`), print
   scopes (`cadex-company-sheet`), container-query sheets (`cadex-work-sheet`).
-- **Custom utilities:** `cartao` (defined in both files; the compiled rule ends with radius
-  `.5rem`, border `line`, background `surface`, `shadow-panel`) and `tabular`.
+- **Custom utilities:** `cartao` (one definition, in `visual.css`: 1px `line` border,
+  `--radius-superficie`, `surface` background, `shadow-panel`) and `tabular` (`base.css`).
 - **Global base:** focus ring `:focus-visible` 2px `action`, offset 3px; Tailwind v3 border
   compatibility; pointer cursor on buttons; input radius and min-heights; table header tint;
   smooth scroll with `scroll-margin-top: 2rem` on `[id]`; reduced motion turns off all
@@ -484,25 +486,24 @@ npm run build && npm run test:pwa                                            # o
 
 ---
 
-## 10. Known design debt (report it; fix only in a dedicated PR)
+## 10. Known design debt
 
-Ranked by impact. Each item was verified in source or in the compiled CSS. Resolved on
-2026-12-08: the half-blue `marca` scale, the three simultaneous brand colours and the collapsed
-`tinta-400 = tinta-500` step (all came from the OKLCH overrides removed from `visual.css`), the
-imported-but-unused Public Sans (the system-font override was removed), the `alta` pill at
-4.22:1 on hovered rows (now opaque `-suave` backgrounds, 4.61:1) and form-field borders at
-2.30:1 (now `tinta-400`, 4.98:1).
+No open items as of 2026-12-08. Resolved that day, each verified in source, in the compiled CSS
+or in the browser:
 
-1. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
-   `Kpi` (icon chip) on four staff pages (`Empresas`, `Licencas`, `Pendencias`,
-   `CruzamentoAnatel`).
-2. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
-   `components/vistoria/GerenciadorFotos.tsx`, `text-blue-700` in `pages/LicencaPublica.tsx`.
-   They should be `baixa` and `marca-*`.
-3. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
-   neither is true. `AGENTS.md` calls `cadex-toast/-dialogo/-gaveta` keyframes; they are classes
-   (keyframes are `cadex-subir`, `cadex-surgir`, `cadex-deslizar`).
-4. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
-   `og-brasao.png` and `logo-prefeitura-seconser.png` are not referenced anywhere, and
-   `index.html` declares a `summary_large_image` card without an `og:image`.
-5. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.
+- half-blue `marca` scale, three simultaneous brand colours and the collapsed
+  `tinta-400 = tinta-500` step (OKLCH overrides removed from `visual.css`);
+- imported-but-unused Public Sans (system-font override removed);
+- `alta` pill at 4.22:1 on hovered rows (opaque `-suave` backgrounds, 4.61:1) and form-field
+  borders at 2.30:1 (`tinta-400`, 4.98:1);
+- two KPI primitives (`Kpi` removed; `Indicadores` gained `detalhe`, `colunas={2}` and `plano`);
+- raw Tailwind colours in `GerenciadorFotos` and `LicencaPublica` (now `ErrorNote`, `baixa` and
+  the inherited status colour);
+- stale comments and the duplicated `cartao` utility (one definition, same compiled result);
+- assets: crest 278 KB → 31 KB, social preview wired as `og:image`, unused
+  `logo-prefeitura-seconser.png` removed (the written authorisation covers the crest, not the
+  administration logo; it remains in git history);
+- unused `obra-*` scale removed.
+
+Still open as owner decisions, not debt: the `PADROES.md` divergences listed in §0 (shadows,
+spaced caps in table headers). Add a new item here, with its evidence, whenever one is found.

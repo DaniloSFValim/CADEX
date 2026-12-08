@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, inputClass } from '../ui';
+import { Button, ErrorNote, inputClass } from '../ui';
 import { PublicIcon } from '../PublicIcon';
 import { LEGENDA_MAX, moverItem, prepararFoto, type ItemFoto } from '../../lib/vistoriaFotos';
 
@@ -52,7 +52,7 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
         <input ref={galeria} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Fotos da vistoria"
                onChange={(e) => void adicionar(e.currentTarget.files, e.currentTarget)} />
       </div>
-      {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
+      <ErrorNote error={erro} />
       {itens.length > 0 && (
         <ol className="grid gap-3 sm:grid-cols-2">
           {itens.map((item, i) => (
@@ -68,7 +68,7 @@ export function GerenciadorFotos({ itens, onChange, disabled }: { itens: ItemFot
                             aria-label={`Mover foto ${i + 1} para cima`} onClick={() => onChange(moverItem(itens, i, -1))}>↑</button>
                     <button type="button" className="rounded border border-tinta-200 px-2 py-0.5 text-sm disabled:opacity-40" disabled={ocupado || i === itens.length - 1}
                             aria-label={`Mover foto ${i + 1} para baixo`} onClick={() => onChange(moverItem(itens, i, 1))}>↓</button>
-                    <button type="button" className="rounded border border-red-200 px-2 py-0.5 text-sm text-red-700 disabled:opacity-40" disabled={ocupado}
+                    <button type="button" className="rounded border border-baixa/30 px-2 py-0.5 text-sm text-baixa hover:bg-baixa-suave disabled:opacity-40" disabled={ocupado}
                             aria-label={`Remover foto ${i + 1}`} onClick={() => remover(i)}>✕</button>
                   </div>
                 </div>

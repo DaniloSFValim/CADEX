@@ -84,10 +84,10 @@ export default function LicencaPublica() {
   );
 }
 
-/** Pin azul que marca o status da obra no topo da página. */
+/** Pin que marca o status da obra no topo da página, na cor da situação (herdada da caixa). */
 function PinStatus() {
   return (
-    <svg viewBox="0 0 24 24" className="h-10 w-10 flex-none text-blue-700" aria-hidden>
+    <svg viewBox="0 0 24 24" className="h-10 w-10 flex-none" aria-hidden>
       <path fill="currentColor" d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2Zm0 10.2a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4Z" />
     </svg>
   );

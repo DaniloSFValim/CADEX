@@ -2,7 +2,8 @@ import { AvisoFlutuante } from '../components/AvisoFlutuante';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExportarLicencas } from '../components/ExportarLicencas';
-import { Badge, Button, Card, Empty, ErrorNote, Kpi, Spinner, Titulo, botaoLink, inputClass, tabela } from '../components/ui';
+import { Badge, Button, Card, Empty, ErrorNote, Spinner, Titulo, botaoLink, inputClass, tabela } from '../components/ui';
+import { Indicadores } from '../components/Indicadores';
 import { dataBR } from '../components/Situacao';
 import { useAuth } from '../lib/auth';
 import { ExcluirLicenca } from '../components/ExclusaoLicenca';
@@ -114,11 +115,13 @@ export default function Licencas() {
         </p>
       )}
       {licencas && licencas.length > 0 && (
-        <div className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
-          <Kpi rotulo="Em execução" valor={conta(['em_execucao'])} tom="alta" detalhe="dentro do período da obra ou serviço" />
-          <Kpi rotulo="Aguardando início" valor={conta(['aguardando_inicio'])} detalhe="deferidas, antes do início" />
-          <Kpi rotulo="Prazo encerrado" valor={conta(['prazo_encerrado'])} tom="baixa" detalhe="fim da obra ou serviço vencido, sem conclusão" />
-          <Kpi rotulo="Sem As Built" valor={conta(['concluida_sem_as_built'])} tom="atencao" detalhe="concluídas, art. 26 pendente" />
+        <div className="mb-10">
+          <Indicadores colunas={4} itens={[
+            { rotulo: 'Em execução', valor: conta(['em_execucao']), tom: 'alta', detalhe: 'dentro do período da obra ou serviço' },
+            { rotulo: 'Aguardando início', valor: conta(['aguardando_inicio']), detalhe: 'deferidas, antes do início' },
+            { rotulo: 'Prazo encerrado', valor: conta(['prazo_encerrado']), tom: 'baixa', detalhe: 'fim da obra ou serviço vencido, sem conclusão' },
+            { rotulo: 'Sem As Built', valor: conta(['concluida_sem_as_built']), tom: 'atencao', detalhe: 'concluídas, art. 26 pendente' },
+          ]} />
         </div>
       )}
 
@@ -358,15 +361,15 @@ function DesempenhoCard({ d }: { d: Desempenho }) {
     <div className="mb-6">
     <Card title="Desempenho em obras"
           action={<Badge tom={n.tom}>{n.rotulo}</Badge>}>
-      <div className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
-        <Kpi semRegua rotulo="Obras (sob a Resolução)" valor={d.obras} detalhe={`${d.concluidas} concluída${d.concluidas === 1 ? '' : 's'}`} />
-        <Kpi semRegua rotulo="Concluídas no prazo" valor={pct(d.noPrazo, d.concluidas)} detalhe="até o fim da obra ou serviço"
-             tom={d.concluidas && d.noPrazo < d.concluidas ? 'baixa' : undefined} />
-        <Kpi semRegua rotulo="Pavimento recomposto" valor={pct(d.recompostas, d.concluidas)} detalhe="das obras concluídas"
-             tom={d.concluidas && d.recompostas < d.concluidas ? 'baixa' : undefined} />
-        <Kpi semRegua rotulo="As Built entregue" valor={pct(d.comAsBuilt, d.concluidas)} detalhe="art. 26"
-             tom={d.concluidas && d.comAsBuilt < d.concluidas ? 'baixa' : undefined} />
-      </div>
+      <Indicadores plano colunas={4} itens={[
+        { rotulo: 'Obras (sob a Resolução)', valor: d.obras, detalhe: `${d.concluidas} concluída${d.concluidas === 1 ? '' : 's'}` },
+        { rotulo: 'Concluídas no prazo', valor: pct(d.noPrazo, d.concluidas), detalhe: 'até o fim da obra ou serviço',
+          tom: d.concluidas && d.noPrazo < d.concluidas ? 'baixa' : undefined },
+        { rotulo: 'Pavimento recomposto', valor: pct(d.recompostas, d.concluidas), detalhe: 'das obras concluídas',
+          tom: d.concluidas && d.recompostas < d.concluidas ? 'baixa' : undefined },
+        { rotulo: 'As Built entregue', valor: pct(d.comAsBuilt, d.concluidas), detalhe: 'art. 26',
+          tom: d.concluidas && d.comAsBuilt < d.concluidas ? 'baixa' : undefined },
+      ]} />
       {d.atrasadas > 0 && (
         <p className="mt-4 text-sm text-baixa">
           {d.atrasadas} obra{d.atrasadas === 1 ? '' : 's'} com o fim da obra ou serviço vencido, sem conclusão.

@@ -20,7 +20,7 @@ export function FaixaMarca({ itens, direita }: { itens: ItemMenu[]; direita?: Re
       <header className="cadex-brand">
         <div className="cadex-brand-inner">
           <Link to="/consulta/obras" className="flex min-w-0 flex-1 items-center gap-3" title="CADEX, Cadastro de Executores">
-            <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={260} height={322} className="h-10 w-auto shrink-0 sm:h-12" />
+            <img src="/brasao-niteroi.png" alt="Brasão de Niterói" width={116} height={144} className="h-10 w-auto shrink-0 sm:h-12" />
             <span className="min-w-0">
               <span className="cadex-brand-name block">CADEX NITERÓI</span>
               <span className="cadex-brand-subtitle">Prefeitura de Niterói · SECONSER</span>
