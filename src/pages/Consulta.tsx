@@ -10,7 +10,8 @@ import { Empty, ErrorNote, inputClass, linkTexto } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { formatCnpj, onlyDigits } from '../lib/cnpj';
 import {
-  FILTRO_SITUACAO, SETORES, SETOR_LABEL, SITUACOES_HABILITADAS, TIPO_LABEL, atuaNoSetor, consultaPublica, oQueAEmpresaFaz, situacoesDoFiltro, urlLogo,
+  FILTRO_SITUACAO_PUBLICA, SETORES, SETOR_LABEL, TIPO_LABEL, atuaNoSetor, casaComFiltroPublico, consultaPublica, habilitadaParaAtuar, oQueAEmpresaFaz,
+  seloPublico, urlLogo,
   type LinhaPublica, type Setor,
 } from '../lib/empresas';
 
@@ -35,7 +36,7 @@ export default function Consulta() {
     const q = busca.trim().toLowerCase();
     const qDig = onlyDigits(busca);
     return (linhas ?? []).filter((l) =>
-      situacoesDoFiltro(situacao).includes(l.situacao)
+      casaComFiltroPublico(l, situacao)
       && (!setor || atuaNoSetor(l, setor as Setor))
       && (!q || l.razao_social.toLowerCase().includes(q)
           || (l.nome_fantasia ?? '').toLowerCase().includes(q)
@@ -46,8 +47,8 @@ export default function Consulta() {
     const l = linhas ?? [];
     return [
       { rotulo: 'Empresas registradas', valor: l.length },
-      { rotulo: 'Aptas a atuar', valor: l.filter((x) => x.cadastro_ativo !== false && SITUACOES_HABILITADAS.includes(x.situacao)).length },
-      { rotulo: 'Em análise', valor: l.filter((x) => x.situacao === 'em_analise').length },
+      { rotulo: 'Aptas a atuar', valor: l.filter(habilitadaParaAtuar).length },
+      { rotulo: 'Em análise', valor: l.filter((x) => seloPublico(x) === 'em_analise').length },
       { rotulo: 'Setores atendidos', valor: SETORES.filter((s) => l.some((x) => atuaNoSetor(x, s))).length },
     ];
   }, [linhas]);
@@ -85,7 +86,7 @@ export default function Consulta() {
             <select className={`${inputClass} py-3! text-base!`} value={situacao}
                     onChange={(e) => setSituacao(e.target.value)}>
               <option value="">Qualquer situação</option>
-              {FILTRO_SITUACAO.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
+              {FILTRO_SITUACAO_PUBLICA.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
@@ -148,7 +149,7 @@ export default function Consulta() {
                             {l.nome_fantasia && <div className="text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
                             <div className="tabular mt-0.5 text-xs font-semibold text-tinta-500">{l.codigo_cadex}</div>
                             <div className="tabular text-xs text-tinta-700 lg:hidden"><span className="text-tinta-500">CNPJ </span>{formatCnpj(l.cnpj)}</div>
-                            {!SITUACOES_HABILITADAS.includes(l.situacao) && (
+                            {!habilitadaParaAtuar(l) && (
                               <p className="mt-1 text-xs text-baixa">{oQueAEmpresaFaz(l)}</p>
                             )}
                           </div>
@@ -165,14 +166,9 @@ export default function Consulta() {
                           direito e a validade desce ao pé, ao lado dos setores (ou abaixo deles,
                           se não couber: cada linha do cartão quebra sozinha). */}
                       <td className="max-lg:contents lg:px-4 lg:py-3">
-                        <div className="max-lg:order-1 max-lg:shrink-0"><SeloSituacao situacao={l.situacao} /></div>
-                        {(l.cadastro_ativo === false || l.validade_ate) && (
-                          <div className="max-lg:order-3 max-lg:ml-auto max-lg:self-end max-lg:text-right">
-                            {l.cadastro_ativo === false && <p className="mt-1 text-xs text-baixa">Cadastro desativado</p>}
-                            {l.validade_ate && (
-                              <div className={`tabular mt-1.5 whitespace-nowrap text-xs max-lg:mt-0 ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
-                            )}
-                          </div>
+                        <div className="max-lg:order-1 max-lg:shrink-0"><SeloSituacao situacao={seloPublico(l)} /></div>
+                        {l.validade_ate && (
+                          <div className={`tabular mt-1.5 whitespace-nowrap text-xs max-lg:order-3 max-lg:ml-auto max-lg:mt-0 max-lg:self-end ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : 'text-tinta-500'}`}>Válida até {dataBR(l.validade_ate)}</div>
                         )}
                       </td>
                     </tr>

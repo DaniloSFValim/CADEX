@@ -651,6 +651,31 @@ export async function buscarFichaPublicaEmpresa(codigo: string): Promise<FichaPu
 /** Situações em que a empresa pode atuar hoje (mesma regra da consulta pública). */
 export const SITUACOES_HABILITADAS: SituacaoEfetiva[] = ['apta'];
 
+/**
+ * Regra pública única de "pode atuar": inscrição apta e cadastro ativo. Selo, números,
+ * textos, filtro e PDF partem daqui, para a mesma empresa nunca aparecer apta num lugar
+ * e impedida em outro.
+ */
+export const habilitadaParaAtuar = (l: Pick<LinhaPublica, 'situacao' | 'cadastro_ativo'>) =>
+  l.cadastro_ativo !== false && SITUACOES_HABILITADAS.includes(l.situacao);
+
+/** O que o selo público mostra: o cadastro desativado prevalece sobre a situação da inscrição. */
+export type SeloPublico = SituacaoEfetiva | 'desativada';
+export const seloPublico = (l: Pick<LinhaPublica, 'situacao' | 'cadastro_ativo'>): SeloPublico =>
+  l.cadastro_ativo === false ? 'desativada' : l.situacao;
+export const SELO_LABEL: Record<SeloPublico, string> = { ...SITUACAO_LABEL, desativada: 'CADASTRO DESATIVADO' };
+
+/** Filtro de situação da consulta pública: as mesmas opções do selo, inclusive o cadastro desativado. */
+export const FILTRO_SITUACAO_PUBLICA: { valor: string; rotulo: string }[] = [
+  ...FILTRO_SITUACAO.map(({ valor, rotulo }) => ({ valor, rotulo })),
+  { valor: 'desativada', rotulo: SELO_LABEL.desativada },
+];
+export function casaComFiltroPublico(l: Pick<LinhaPublica, 'situacao' | 'cadastro_ativo'>, filtro: string): boolean {
+  if (!filtro) return true;
+  const selo = seloPublico(l);
+  return selo === 'desativada' ? filtro === 'desativada' : situacoesDoFiltro(filtro).includes(selo);
+}
+
 /** Motivo explícito quando a inscrição não tem uma data de validade para mostrar. */
 export function motivoSemValidadeInscricao(situacao: SituacaoEfetiva): string {
   if (situacao === 'em_analise') return 'Não se aplica: inscrição em análise';
@@ -677,9 +702,9 @@ export const listaComE = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs
  * O que a empresa faz, em uma frase para o público. Diz só o que a inscrição comprova:
  * para operadora, a regularidade na Anatel é declarada na inscrição (art. 6º, III), não verificada na Anatel.
  */
-export function oQueAEmpresaFaz(l: Pick<LinhaPublica, 'tipo' | 'setores' | 'situacao' | 'contratantes'>): string {
+export function oQueAEmpresaFaz(l: Pick<LinhaPublica, 'tipo' | 'setores' | 'situacao' | 'contratantes' | 'cadastro_ativo'>): string {
   const setores = l.setores.map((s) => SETOR_LABEL[s]);
-  if (!SITUACOES_HABILITADAS.includes(l.situacao)) {
+  if (!habilitadaParaAtuar(l)) {
     return `Inscrita para: ${setores.join(', ') || 'setor não informado'}. Não pode atuar agora.`;
   }
   const infra = listaComE(setores.map((s) => s.toLowerCase())) || 'obras e serviços';
