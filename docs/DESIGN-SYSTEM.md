@@ -6,8 +6,8 @@ frames into code (Figma MCP `get_design_context`) or push code into Figma.
 and how to translate a design into it.
 
 Token values below were checked against a production build (`vite build`, 2026-12-08).
-Colours have one source (`base.css`); fonts are still overridden by `visual.css`, so read
-§2.5 rather than `base.css` for typography.
+Colours and fonts have one source (`base.css`); `visual.css` only adds semantic aliases,
+shadows, base rules and `cadex-*` classes.
 
 ---
 
@@ -28,16 +28,22 @@ Colours have one source (`base.css`); fonts are still overridden by `visual.css`
   Do not reintroduce blue or redefine `marca-*`/`tinta-*` in `visual.css`.
 - **The municipal crest is authorised in writing.** Its use in the header, sidebar and PDFs is
   an approved exception to `PADROES.md` §5; do not flag or remove it.
+- **Font is Public Sans everywhere** (`PADROES.md`), including `font-display` and `font-mono`;
+  the system-font override from the redesign was removed.
+- **Footer independence notice** (`Rodape`, on every public and staff page): "Sistema de
+  desenvolvimento independente, com uso do brasão de Niterói autorizado pela Prefeitura.
+  Consultas e extratos do CADEX não substituem documento oficial assinado." It deliberately
+  does not say "não é canal oficial": the cadastro serves the Prefeitura under Resolução
+  Conjunta SECONSER/SEOP nº 001/2026 (README), so that claim could not be verified. The
+  second sentence repeats what the licence sheet and the public extract already state.
 
 **Still divergent from `PADROES.md`** (current behaviour stays until the owner decides; do
 not change it inside a feature task):
 
 | Topic | `docs/PADROES.md` | What renders today |
 |---|---|---|
-| Font | Public Sans everywhere, no monospace | system stack (`ui-sans-serif, system-ui…`); `font-mono` = `ui-monospace`. Public Sans is imported but never applied |
 | Shadows | none ("cartão… sem sombra") | `cartao` and KPI cards have `shadow-panel`/`shadow-sm`; dialogs `shadow-2xl` |
 | Spaced caps labels | forbidden | table headers `uppercase tracking-wide`; map popup `<dt>` uppercase |
-| Independence notice | footer or About page says CADEX is not an official channel | `Rodape` does not say it |
 
 ---
 
@@ -51,8 +57,8 @@ not change it inside a feature task):
    from the primitive, the primitive wins; report the difference instead of forking it.
 3. **Map every colour to a token** with the table in §2.2. If no token is within a
    visibly close distance, stop and report it. Do not add a token inside a feature task.
-4. **Map every font to `font-sans`** (titles may use `font-display`, which resolves to
-   the same stack). Never add `@font-face`, Google Fonts or a new `@fontsource` package.
+4. **Map every font to `font-sans`** (Public Sans; titles may use `font-display`, the same
+   family). Never add `@font-face`, Google Fonts or a new `@fontsource` package.
    Numbers, CNPJ, dates and codes get the `tabular` utility.
 5. **Map every icon to `PublicIcon`** (§6). If it is missing, add one stroke path to
    `PublicIcon.tsx`. No icon packages, no `<img src="*.svg">` for UI icons.
@@ -82,19 +88,18 @@ not change it inside a feature task):
 src/main.tsx      imports '@fontsource-variable/public-sans' then './index.css'
 src/index.css     @import './base.css';  @import './visual.css';
 src/base.css      @import 'tailwindcss'; first @theme: THE palette (marca, tinta, alta/atencao/baixa,
-                  obra), radius-superficie, Public Sans font stacks (overridden, see below)
-src/visual.css    second @theme: font stacks (system), semantic colour roles as var() aliases of the
-                  base palette, shadows; then base rules and cadex-* component classes
+                  obra), radius-superficie, Public Sans font stacks
+src/visual.css    second @theme: semantic colour roles as var() aliases of the base palette,
+                  shadows; then base rules and cadex-* component classes
 ```
 
 - **Format:** Tailwind CSS v4, CSS-first. Tokens are CSS custom properties in `@theme`
   blocks; Tailwind generates utilities from them (`--color-marca-600` → `bg-marca-600`,
   `text-marca-600`, `ring-marca-600/25`…). There is **no `tailwind.config.js`**.
-- **Override rule:** later `@theme` declarations win, so `visual.css` beats `base.css`
-  wherever both define a variable. Today that happens only for `--font-sans`,
-  `--font-display` and `--font-mono`. Colours must stay single-sourced in `base.css`:
-  redefining part of a scale in `visual.css` is what produced the half-blue brand
-  removed on 2026-12-08.
+- **Override rule:** later `@theme` declarations win, so `visual.css` would beat `base.css`
+  wherever both define a variable. Today they share none. Keep colours and fonts
+  single-sourced in `base.css`: a partial override in `visual.css` produced the half-blue
+  brand and the unused Public Sans, both removed on 2026-12-08.
 - **No token pipeline:** no Style Dictionary, no Tokens Studio, no JSON export. The CSS
   is the source. Figma variables must be maintained by hand to mirror §2.2.
 - **Unused tokens are not emitted:** Tailwind v4 drops theme variables that no class uses
@@ -198,11 +203,12 @@ No Figma library is linked yet (no Code Connect, no `figma.config.json`). When c
 | Table header | `text-xs font-semibold uppercase tracking-wide text-tinta-500` | `tabela.th` |
 | Button | `text-sm font-semibold` | `Button` |
 
-- Families: `--font-sans` = `ui-sans-serif, system-ui, sans-serif, emoji`; `--font-display`
-  = same stack without emoji; `--font-mono` = `ui-monospace, SFMono-Regular, Menlo, monospace`.
+- Families: `--font-sans`, `--font-display` and `--font-mono` are all `'Public Sans Variable'`
+  (self-hosted by `@fontsource-variable/public-sans`, weights 100–900), then system fallbacks.
+  `font-mono` is therefore not monospaced: fixed-width digits come from `tabular`.
 - Global: `h1–h3` letter-spacing 0 and `text-wrap: balance`; `h1` line-height 1.2;
-  `body` font-feature-settings `"cv02","cv03","cv04","cv11"` (character variants carried over
-  from the reference project; their effect depends on the platform's system font).
+  no `font-feature-settings` on `body` (the `cv02/cv03/cv04/cv11` variants from the reference
+  project were removed: rendering Public Sans with and without them gave identical pixels).
 - Weights in use: 400, 500, 600, 700. No custom type scale; Tailwind defaults (`text-xs` 12px
   … `text-3xl` 30px).
 
@@ -479,7 +485,8 @@ npm run build && npm run test:pwa                                            # o
 
 Ranked by impact. Each item was verified in source or in the compiled CSS. Resolved on
 2026-12-08: the half-blue `marca` scale, the three simultaneous brand colours and the collapsed
-`tinta-400 = tinta-500` step (all came from the OKLCH overrides removed from `visual.css`).
+`tinta-400 = tinta-500` step (all came from the OKLCH overrides removed from `visual.css`), and
+the imported-but-unused Public Sans (the system-font override was removed).
 
 1. **`alta` pill below AA off white.** Text `alta` on `bg-alta/10` is 4.61:1 on white but 4.23:1
    over `tinta-50`, which every `tabela.linha` row becomes on hover and focus (it was 4.42:1 with
@@ -488,20 +495,16 @@ Ranked by impact. Each item was verified in source or in the compiled CSS. Resol
    under the tint, or use a darker text step for `alta`.
 2. **Input borders at 2.30:1** (`tinta-300` on white) are likely below WCAG 1.4.11 (3:1 for
    component boundaries); secondary buttons use the same ring.
-3. **Dead font weight:** `@fontsource-variable/public-sans` is imported, and its three woff2
-   files are in the PWA precache, but `--font-sans` resolves to the system stack. Browsers do
-   not download it for rendering; the service worker does at install. Resolving it means
-   choosing between `PADROES.md` (Public Sans) and `DESIGN.md` (system font).
-4. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
+3. **Two KPI primitives:** `Indicadores` (no icon, AGENTS.md rule) on public/portal pages and
    `Kpi` (icon chip) on four staff pages (`Empresas`, `Licencas`, `Pendencias`,
    `CruzamentoAnatel`).
-5. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
+4. **Stray raw Tailwind colours:** `text-red-700`/`border-red-200` in
    `components/vistoria/GerenciadorFotos.tsx`, `text-blue-700` in `pages/LicencaPublica.tsx`.
    They should be `baixa` and `marca-*`.
-6. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
+5. **Stale comments:** `base.css` says `cartao` has no shadow and controls use `rounded-sm`;
    neither is true. `AGENTS.md` calls `cadex-toast/-dialogo/-gaveta` keyframes; they are classes
    (keyframes are `cadex-subir`, `cadex-surgir`, `cadex-deslizar`).
-7. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
+6. **Assets:** `brasao-niteroi.png` is 278 KB, 16-bit RGBA, shown at 40–48 px tall.
    `og-brasao.png` and `logo-prefeitura-seconser.png` are not referenced anywhere, and
    `index.html` declares a `summary_large_image` card without an `og:image`.
-8. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.
+7. **Unused `obra-*` amber scale** while the map uses Tailwind yellow `#eab308`.
