@@ -42,6 +42,52 @@ export function problemaCampos(c: CamposVistoria): string | null {
   if (c.precisao_gps !== null && (!Number.isFinite(c.precisao_gps) || c.precisao_gps < 0)) return 'Precisão inválida.';
   return null;
 }
+/**
+ * Coordenada digitada à mão: aceita vírgula ou ponto decimal ("-22,885243").
+ * Vazio vira null; texto que não é número vira NaN, que `problemaCampos` recusa.
+ */
+export function lerCoordenada(texto: string): number | null {
+  const t = texto.trim().replace(/\s+/g, '').replace(',', '.').replace(/^−/, '-');
+  if (!t) return null;
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN;
+}
+
+/** Contorno dos 52 bairros de Niterói (public/mapa/bairros-niteroi.geojson) com cerca de 3 km de folga. */
+const NITEROI = { latMin: -23.02, latMax: -22.82, lngMin: -43.17, lngMax: -42.91 } as const;
+/** Aviso (não bloqueia): ponto fora de Niterói costuma ser latitude e longitude trocadas ou sinal esquecido. */
+export function foraDeNiteroi(latitude: number | null, longitude: number | null): boolean {
+  if (latitude === null || longitude === null || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+  return latitude < NITEROI.latMin || latitude > NITEROI.latMax || longitude < NITEROI.lngMin || longitude > NITEROI.lngMax;
+}
+
+// Datas do relatório chegam como AAAA-MM-DD (coluna date): formatadas sem passar por fuso,
+// senão "2026-12-08" vira 07/12 em Brasília.
+const partes = (dia: string) => dia.split('-').map(Number) as [number, number, number];
+const SEMANA = ['Domingo', 'Segunda-Feira', 'Terça-Feira', 'Quarta-Feira', 'Quinta-Feira', 'Sexta-Feira', 'Sábado'];
+/** "08/12/2026". */
+export function dataDoDia(dia: string): string {
+  const [a, m, d] = partes(dia);
+  return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${a}`;
+}
+/** "Terça-Feira", como no modelo do RVC. */
+export function diaSemanaDoDia(dia: string): string {
+  const [a, m, d] = partes(dia);
+  return SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
+}
+/** AAAA-MM-DD válido no calendário (recusa 31/02, por exemplo). */
+export function diaValido(dia: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return false;
+  const [a, m, d] = partes(dia);
+  const t = new Date(Date.UTC(a, m - 1, d));
+  return t.getUTCFullYear() === a && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+/** Relatórios feitos até 31/12/2026 (horário de Brasília) aceitam número escolhido; o banco confere o mesmo limite. */
+export const LIMITE_NUMERO_EDITAVEL = new Date('2027-01-01T00:00:00-03:00');
+export function numeroEditavel(criadoEm: string | Date): boolean {
+  return new Date(criadoEm).getTime() < LIMITE_NUMERO_EDITAVEL.getTime();
+}
+
 export function obterGps(): Promise<Pick<CamposVistoria, 'latitude' | 'longitude' | 'precisao_gps'>> {
   if (!navigator.geolocation) return Promise.reject(new Error('Localização indisponível neste navegador.'));
   return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(

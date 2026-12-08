@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { instalarBackend, SB } from './apoio/backend';
 import type { VistoriaIa } from '../src/lib/vistoriaIa';
-import { CAMPOS_VAZIOS } from '../src/lib/vistoriaCampos';
+import { CAMPOS_VAZIOS, diaSemanaDoDia } from '../src/lib/vistoriaCampos';
+
+/** Hoje em Brasília (AAAA-MM-DD), como hojeNiteroi(); importar aquele módulo traria o cliente Supabase. */
+const hojeNiteroi = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, edita, exporta PDF e exclui', async ({ page, context }) => {
   await instalarBackend(page);
@@ -23,6 +26,8 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
     if (path.includes('/functions/')) throw new Error('O relatório fotográfico não chama funções de IA.');
     // Registro da emissão do PDF (RPC): devolve a emissão, sem criar vistoria.
     if (path.endsWith('/rpc/registrar_emissao_vistoria')) {
+      // A listagem passa a contar a emissão (embed vistoria_emissoes(count)): a data do relatório trava.
+      if (vistorias[0]) Object.assign(vistorias[0], { vistoria_emissoes: [{ count: 1 }] });
       return route.fulfill({ json: [{ emitido_em: '2026-12-03T18:05:00Z', ip: '203.0.113.7', emissor_nome: 'Fiscal Teste', codigo_verificacao: 'RVC-TESTE-0001' }], headers: json });
     }
     if (req.method() === 'POST') {
@@ -40,8 +45,21 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
     return route.fulfill({ json: vistorias, headers: json });
   });
   await page.goto('/vistorias');
+  // Data do relatório: hoje em Brasília, com o dia da semana calculado.
+  const hoje = hojeNiteroi();
+  await expect(page.getByLabel('Data do relatório')).toHaveValue(hoje);
+  await expect(page.getByTestId('dia-semana')).toHaveText(diaSemanaDoDia(hoje));
   await page.getByRole('button', { name: 'Usar minha localização' }).click();
   await expect(page.getByRole('textbox', { name: 'Local', exact: true })).toHaveValue('Coordenadas: -22.898, -43.12');
+  await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveValue('-22.898000');
+  await expect(page.getByRole('textbox', { name: 'Longitude' })).toHaveValue('-43.120000');
+  await expect(page.getByText('Lidas pelo GPS · precisão ±5 m')).toBeVisible();
+  // O tipo não tem valor padrão: sem escolher, o registro é recusado.
+  await expect(page.getByRole('combobox', { name: 'Tipo de vistoria' })).toHaveValue('');
+  await page.getByRole('combobox', { name: 'Tipo de vistoria' }).selectOption('drenagem');
+  await page.getByRole('textbox', { name: 'Responsável pela vistoria' }).fill('Ana Souza');
+  await page.getByRole('textbox', { name: 'Cargo', exact: true }).fill('Fiscal de Posturas');
+  await page.getByRole('textbox', { name: 'Matrícula' }).fill('123.456-7');
   await page.getByRole('combobox', { name: 'Empresa envolvida' }).fill('Empresa Teste');
   await page.getByRole('textbox', { name: 'Processo SEI / Protocolo' }).fill('040/123/2026');
   await page.getByRole('textbox', { name: /Fatos verificados/ }).fill('Vala aberta sem proteção na calçada.');
@@ -61,6 +79,9 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await page.getByRole('button', { name: 'Registrar relatório', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Editar vistoria', exact: true })).toBeVisible();
   expect(vistorias[0]?.latitude).toBe(-22.898);
+  expect(vistorias[0]?.tipo).toBe('drenagem');
+  expect(vistorias[0]?.data_relatorio).toBe(hoje);
+  expect(vistorias[0]?.resp_cargo).toBe('Fiscal de Posturas');
   expect(vistorias[0]?.legendas).toEqual(['Detalhe da vala', 'Vista geral', '', '']);
   await expect(page.getByText('1. Detalhe da vala', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Editar vistoria', exact: true }).click();
@@ -68,9 +89,26 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await expect(dialog.getByRole('textbox', { name: 'Legenda da foto 2' })).toHaveValue('Vista geral');
   await dialog.getByRole('textbox', { name: 'Legenda da foto 2' }).fill('Vista geral da calçada');
   await dialog.getByRole('textbox', { name: /Fatos verificados/ }).fill('Vala aberta sem tapume nem sinalização.');
+  // Coordenadas à mão (vírgula decimal): o ponto deixa de ser leitura do GPS.
+  await dialog.getByRole('textbox', { name: 'Latitude' }).fill('-22,885243');
+  await dialog.getByRole('textbox', { name: 'Longitude' }).fill('-43,125199');
+  await expect(dialog.getByText('Informadas manualmente')).toBeVisible();
+  // Lat/long trocadas: aviso, sem bloquear.
+  await dialog.getByRole('textbox', { name: 'Latitude' }).fill('-43,125199');
+  await expect(dialog.getByText(/fora de Niterói/)).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Latitude' }).fill('-22,885243');
+  await expect(dialog.getByText(/fora de Niterói/)).toHaveCount(0);
+  // Relatório de 2026: o número pode ser trocado.
+  await expect(dialog.getByRole('textbox', { name: 'Número do relatório' })).toHaveValue('128');
+  await dialog.getByRole('textbox', { name: 'Número do relatório' }).fill('45');
   await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page.getByText('Vala aberta sem tapume nem sinalização.', { exact: true })).toBeVisible();
   expect(vistorias[0]?.legendas).toEqual(['Detalhe da vala', 'Vista geral da calçada', '', '']);
+  expect(vistorias[0]?.numero).toBe(45);
+  expect(vistorias[0]?.latitude).toBe(-22.885243);
+  expect(vistorias[0]?.longitude).toBe(-43.125199);
+  expect(vistorias[0]?.precisao_gps).toBeNull();
+  await expect(page.getByText('RVC nº 45')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reexecutar IA' })).toHaveCount(0);
   await page.screenshot({ path: '/tmp/browser/cadex-desktop.png' });
   await page.setViewportSize({ width: 459, height: 1067 });
@@ -84,10 +122,16 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   const download = page.waitForEvent('download');
   await previa.getByRole('button', { name: 'Baixar PDF' }).click();
   const arquivo = await download;
-  expect(arquivo.suggestedFilename()).toBe('RVC-128-040_123_2026.pdf');
+  expect(arquivo.suggestedFilename()).toBe('RVC-45-040_123_2026.pdf');
   await arquivo.saveAs('/tmp/cadex-align/qa/fluxo-rvc.pdf');
   await previa.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(previa).toHaveCount(0);
+  // Depois da emissão do PDF, a data do relatório fica fixa.
+  await page.getByRole('button', { name: 'Editar vistoria', exact: true }).click();
+  const edicao = page.getByRole('dialog', { name: 'Editar vistoria', exact: true });
+  await expect(edicao.getByLabel('Data do relatório')).toBeDisabled();
+  await expect(edicao.getByText('Fixada na emissão do PDF.')).toBeVisible();
+  await edicao.getByRole('button', { name: 'Fechar janela' }).click();
   await page.getByRole('button', { name: 'Excluir relatório' }).click();
   await page.getByRole('dialog', { name: 'Excluir relatório' }).getByRole('button', { name: 'Excluir definitivamente' }).click();
   await expect(page.getByText('Vala aberta sem tapume nem sinalização.', { exact: true })).toHaveCount(0);
