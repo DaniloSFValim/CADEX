@@ -7,7 +7,7 @@ import { NavLink } from 'react-router-dom';
 import { Rodape } from './Rodape';
 
 const ICONE: Record<string, ItemLateral['icone']> = {
-  '/dashboard': 'chart', '/anatel': 'signal', '/empresas': 'company', '/obras': 'works', '/vistorias': 'switchCamera', '/admin': 'settings',
+  '/dashboard': 'chart', '/anatel': 'signal', '/empresas': 'company', '/obras': 'works', '/vistorias': 'switchCamera', '/avisos': 'megaphone', '/admin': 'settings',
 };
 
 /**

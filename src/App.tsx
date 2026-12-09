@@ -35,6 +35,7 @@ const Licencas = lazy(() => import('./pages/Licencas'));
 const LicencaPage = lazy(() => import('./pages/LicencaPage'));
 const LicencaFicha = lazy(() => import('./pages/LicencaFicha'));
 const VistoriasPage = lazy(() => import('./pages/VistoriasPage'));
+const AvisosPage = lazy(() => import('./pages/AvisosPage'));
 const LicencaPublica = lazy(() => import('./pages/LicencaPublica'));
 const VerificarDocumento = lazy(() => import('./pages/VerificarDocumento'));
 const PlacaLicenca = lazy(() => import('./pages/PlacaLicenca'));
@@ -169,6 +170,7 @@ function AreaRestrita() {
         <Route path="obras/:id/editar" element={<LicencaPage />} />
         <Route path="obras/:id/vistoria" element={<Navigate to="/vistorias" replace />} />
         <Route path="vistorias" element={<VistoriasPage />} />
+        <Route path="avisos" element={<AvisosPage />} />
         <Route path="obras/:id" element={<LicencaFicha />} />
         <Route path="admin" element={<Administracao />}>
           <Route index element={<Contas />} />

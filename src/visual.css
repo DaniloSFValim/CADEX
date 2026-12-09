@@ -106,12 +106,22 @@
 @keyframes cadex-subir { from { opacity: 0; transform: translateY(.75rem) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes cadex-surgir { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cadex-deslizar { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes cadex-aviso-entra { from { opacity: 0; transform: translateX(2.5rem); } to { opacity: 1; transform: none; } }
+@keyframes cadex-aviso-volta { from { opacity: 0; transform: translateX(-2.5rem); } to { opacity: 1; transform: none; } }
+@keyframes cadex-aviso-tempo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes cadex-aviso-pulso { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(1.6); } }
 @layer components {
   .cadex-toast { animation: cadex-subir .22s ease-out both; }
   .cadex-dialogo[open] { animation: cadex-subir .2s ease-out both; }
   .cadex-dialogo::backdrop { background: color-mix(in oklab, var(--color-ink) 45%, transparent); backdrop-filter: blur(3px); animation: cadex-surgir .2s ease-out both; }
   .cadex-gaveta-fundo { backdrop-filter: blur(3px); animation: cadex-surgir .2s ease-out both; }
   .cadex-gaveta { animation: cadex-deslizar .24s cubic-bezier(.2,.8,.2,1) both; }
+  /* Banner de avisos: cada troca desliza na direção da navegação; a barra mostra o tempo até o próximo. */
+  .cadex-aviso-entra { animation: cadex-aviso-entra .45s cubic-bezier(.2,.8,.2,1) both; }
+  .cadex-aviso-volta { animation: cadex-aviso-volta .45s cubic-bezier(.2,.8,.2,1) both; }
+  .cadex-aviso-tempo { transform-origin: left; animation: cadex-aviso-tempo var(--cadex-aviso-duracao, 7s) linear both; }
+  .cadex-aviso-tempo[data-pausado] { animation-play-state: paused; }
+  .cadex-aviso-pulso { animation: cadex-aviso-pulso 1.6s ease-in-out infinite; }
   .maplibregl-popup-content { padding: 0; overflow: hidden; }
   .cadex-popup { min-width: 14rem; font-size: .8125rem; line-height: 1.4; }
   .cadex-popup-topo { display: flex; align-items: center; gap: .5rem; padding: .75rem 2rem .5rem 1rem; border-bottom: 1px solid var(--color-line); }
@@ -124,7 +134,8 @@
   .balao-obras .maplibregl-popup-content { padding: .375rem .625rem; font-size: .75rem; font-weight: 600; border-radius: 9999px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cadex-toast, .cadex-dialogo[open], .cadex-dialogo::backdrop, .cadex-gaveta-fundo, .cadex-gaveta { animation: none; }
+  .cadex-toast, .cadex-dialogo[open], .cadex-dialogo::backdrop, .cadex-gaveta-fundo, .cadex-gaveta,
+  .cadex-aviso-entra, .cadex-aviso-volta, .cadex-aviso-tempo, .cadex-aviso-pulso { animation: none; }
 }
 
 

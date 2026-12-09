@@ -37,6 +37,7 @@ export const TABELA_AUDITORIA_LABEL: Record<string, string> = {
   funcionarios: 'Funcionários',
   veiculos: 'Veículos',
   orgaos_publicos: 'Órgãos públicos',
+  avisos_publicos: 'Avisos públicos',
 };
 
 export const nomeTabela = (t: string) => TABELA_AUDITORIA_LABEL[t] ?? t;

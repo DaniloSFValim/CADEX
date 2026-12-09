@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import ConsultaObrasConteudo from './ConsultaObrasConteudo';
+import BannerAvisos from '../components/BannerAvisos';
 const MapaDestaque = lazy(() => import('../components/MapaDestaque'));
 
 export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | 'tela-cheia' } = {}) {
@@ -13,6 +14,7 @@ export default function ConsultaObras({ tela = 'padrao' }: { tela?: 'padrao' | '
       <Cabecalho />
       <main id="conteudo" tabIndex={-1} className="cadex-public-home">
         <section aria-labelledby="public-title" className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
+          <BannerAvisos />
           <h1 id="public-title" className="text-2xl font-bold text-ink sm:text-3xl">Obras nas vias de Niterói</h1>
           <p className="mt-2 text-sm text-ink-muted">Obras licenciadas, serviços e ocorrências na cidade.</p>
           <section id="mapa-destaque" aria-label="Mapa em destaque" className="mt-5">

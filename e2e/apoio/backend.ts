@@ -45,6 +45,8 @@ export interface Cenario {
   /** Suspensões e pedidos de correção gravados pela tela durante o teste. */
   suspensoes?: Record<string, unknown>[];
   pedidos?: Record<string, unknown>[];
+  /** Avisos do banner da página inicial (tabela avisos_publicos). */
+  avisos?: Record<string, unknown>[];
 }
 
 export interface Chamada {
@@ -253,6 +255,23 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
         return vazio();
       }
       return lista(estado.semLicenca ?? []);
+    }
+    if (caminho === 'avisos_publicos') {
+      if (req.method() === 'POST') {
+        const n = (estado.avisos ?? []).length;
+        const agora = new Date().toISOString();
+        estado.avisos = [...(estado.avisos ?? []), { id: uuid(9800 + n + 1), ...(corpo as object), encerrado_em: null, criado_em: agora, atualizado_em: agora }];
+        return vazio();
+      }
+      if (req.method() === 'PATCH') {
+        // Como o gatilho do banco: o encerramento grava a hora do servidor.
+        const id = (url.searchParams.get('id') ?? '').replace('eq.', '');
+        const mudanca = { ...(corpo as Record<string, unknown>) };
+        if (mudanca.encerrado_em) mudanca.encerrado_em = new Date().toISOString();
+        estado.avisos = (estado.avisos ?? []).map((x) => (x.id === id ? { ...x, ...mudanca, atualizado_em: new Date().toISOString() } : x));
+        return vazio();
+      }
+      return lista(estado.avisos ?? []);
     }
     if (caminho === 'orgaos_publicos') return lista(estado.orgaos as unknown as Record<string, unknown>[]);
     if (caminho === 'auditoria') return lista(estado.auditoria as unknown as Record<string, unknown>[]);
