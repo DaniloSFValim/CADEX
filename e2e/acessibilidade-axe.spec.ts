@@ -22,8 +22,17 @@ async function varrer(page: Page) {
 }
 
 /** Telas públicas: sem sessão. */
+/** Avisos no ar dos três níveis, para o banner da página inicial entrar na varredura. */
+const agora = Date.now();
+const AVISOS = (['informativo', 'atencao', 'urgente'] as const).map((nivel, i) => ({
+  id: `00000000-0000-4000-8000-00000000985${i}`, titulo: `Aviso ${nivel}`, texto: 'Faixa fechada para obra.', nivel,
+  inicio: new Date(agora - 3600e3).toISOString(), fim: new Date(agora + 86400e3).toISOString(),
+  link: i === 2 ? '/consulta/mapa' : null, encerrado_em: null, criado_em: new Date(agora).toISOString(), atualizado_em: new Date(agora).toISOString(),
+}));
+
 const PUBLICAS: { nome: string; caminho: string; cenario?: Partial<Cenario> }[] = [
   { nome: 'consulta de obras', caminho: '/consulta/obras', cenario: { licencas: [] } },
+  { nome: 'consulta de obras com avisos', caminho: '/consulta/obras', cenario: { licencas: [], avisos: AVISOS } },
   { nome: 'mapa de obras (tela cheia)', caminho: '/consulta/mapa', cenario: { licencas: [] } },
   { nome: 'consulta (empresas)', caminho: '/consulta' },
   { nome: 'entrada na área restrita', caminho: '/entrar' },
@@ -39,6 +48,7 @@ const GESTOR: { nome: string; caminho: string }[] = [
   { nome: 'nova licença', caminho: '/obras/nova' },
   { nome: 'obras sem licença', caminho: '/obras/sem-licenca' },
   { nome: 'minha conta', caminho: '/minha-conta' },
+  { nome: 'avisos públicos', caminho: '/avisos' },
 ];
 
 /** Telas da administração: exigem o flag de administrador. */
@@ -56,6 +66,7 @@ test.describe('acessibilidade automatizada (axe, WCAG AA): públicas', () => {
     test(tela.nome, async ({ page }) => {
       await instalarBackend(page, tela.cenario ?? {});
       await page.goto(tela.caminho);
+      if (tela.cenario?.avisos?.length) await expect(page.getByRole('region', { name: 'Avisos da Prefeitura' }).getByRole('listitem')).toHaveCount(3);
       expect(await varrer(page)).toEqual([]);
     });
   }
