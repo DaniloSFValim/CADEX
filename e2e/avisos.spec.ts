@@ -27,6 +27,50 @@ test.describe('avisos públicos (banner da página inicial)', () => {
     await expect(banner.getByRole('link', { name: 'Saiba mais' })).toHaveAttribute('href', '/consulta/mapa');
   });
 
+  test('com vários avisos, o banner gira sozinho, pausa e troca pelas setas', async ({ page }) => {
+    await instalarBackend(page, {
+      avisos: [
+        aviso('00000000-0000-4000-8000-000000009811', 'Primeiro aviso', horas(-1), horas(24), { nivel: 'urgente' }),
+        aviso('00000000-0000-4000-8000-000000009812', 'Segundo aviso', horas(-2), horas(24), { nivel: 'informativo' }),
+      ],
+    });
+    await page.goto('/consulta/obras');
+    const banner = page.getByRole('region', { name: 'Avisos da Prefeitura' });
+    await expect(banner.getByRole('group', { name: '1 de 2' })).toContainText('Primeiro aviso');
+    await expect(banner.getByText('Texto de Segundo aviso.')).toBeHidden();
+
+    // Troca sozinha depois do tempo de exibição (7 s).
+    await page.mouse.move(0, 0);
+    await expect(banner.getByRole('group', { name: '2 de 2' })).toContainText('Segundo aviso', { timeout: 10_000 });
+
+    await banner.getByRole('button', { name: 'Aviso anterior' }).click();
+    await expect(banner.getByRole('group', { name: '1 de 2' })).toBeVisible();
+    await banner.getByRole('button', { name: 'Mostrar o aviso 2: Segundo aviso' }).click();
+    await expect(banner.getByRole('group', { name: '2 de 2' })).toBeVisible();
+
+    const pausar = banner.getByRole('button', { name: 'Pausar a troca automática dos avisos' });
+    await pausar.click();
+    await expect(banner.getByRole('button', { name: 'Retomar a troca automática dos avisos' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('quem pede menos movimento não vê o banner girar sozinho, mas troca pelas setas', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await instalarBackend(page, {
+      avisos: [
+        aviso('00000000-0000-4000-8000-000000009821', 'Aviso fixo A', horas(-1), horas(24)),
+        aviso('00000000-0000-4000-8000-000000009822', 'Aviso fixo B', horas(-2), horas(24)),
+      ],
+    });
+    await page.goto('/consulta/obras');
+    const banner = page.getByRole('region', { name: 'Avisos da Prefeitura' });
+    await expect(banner.getByRole('group', { name: '1 de 2' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(8500);
+    await expect(banner.getByRole('group', { name: '1 de 2' })).toBeVisible();
+    await banner.getByRole('button', { name: 'Próximo aviso' }).click();
+    await expect(banner.getByRole('group', { name: '2 de 2' })).toContainText('Aviso fixo B');
+  });
+
   test('sem aviso no ar, a página não mostra banner', async ({ page }) => {
     await instalarBackend(page, { avisos: [] });
     await page.goto('/consulta/obras');

@@ -66,7 +66,7 @@ test.describe('acessibilidade automatizada (axe, WCAG AA): públicas', () => {
     test(tela.nome, async ({ page }) => {
       await instalarBackend(page, tela.cenario ?? {});
       await page.goto(tela.caminho);
-      if (tela.cenario?.avisos?.length) await expect(page.getByRole('region', { name: 'Avisos da Prefeitura' }).getByRole('listitem')).toHaveCount(3);
+      if (tela.cenario?.avisos?.length) await expect(page.getByRole('group', { name: '1 de 3' })).toBeVisible();
       expect(await varrer(page)).toEqual([]);
     });
   }
