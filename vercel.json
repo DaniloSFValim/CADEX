@@ -32,8 +32,33 @@
       "destination": "https://netranking-rj.labdados.org/data/municipios/niteroi.json"
     },
     {
+      "source": "/consulta/obras",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|Pinterest|redditbot|Applebot|Googlebot|bingbot|Mastodon|Bluesky|Embedly|Iframely|vkShare|Viber).*"
+        }
+      ],
+      "destination": "/api/previa"
+    },
+    {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|Pinterest|redditbot|Applebot|Googlebot|bingbot|Mastodon|Bluesky|Embedly|Iframely|vkShare|Viber).*"
+        }
+      ],
+      "destination": "/consulta/obras",
+      "permanent": false
     }
   ]
 }
