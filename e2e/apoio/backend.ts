@@ -49,6 +49,10 @@ export interface Cenario {
   avisos?: Record<string, unknown>[];
   /** Emissões de RVC conferíveis pelo código (rpc verificar_rvc), indexadas pelo código. */
   rvcs?: Record<string, Record<string, unknown>>;
+  /** Hashes dos PDFs registrados por código de documento oficial (conferência de arquivo). */
+  arquivosDocumento?: Record<string, string[]>;
+  /** Emissões de licença registradas: hash do arquivo por código público da licença. */
+  emissoesLicenca?: { id: string; licenca_id: string; codigo: string; emitida_em: string; hash_arquivo: string | null }[];
 }
 
 export interface Chamada {
@@ -374,6 +378,48 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       const { p_pedido, p_resolucao } = corpo as { p_pedido: string; p_resolucao: string };
       estado.pedidos = (estado.pedidos ?? []).map((p) => (p.id === p_pedido ? { ...p, resolucao: p_resolucao, resolvido_em: new Date().toISOString() } : p));
       return vazio();
+    }
+    if (caminho === 'rpc/verificar_documento') {
+      const codigo = String((corpo as { p_codigo?: string } | null)?.p_codigo ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const d = estado.documentos.find((x) => String(x.codigo_verificacao).toUpperCase() === codigo);
+      const e = d && estado.empresas.find((x) => x.id === d.empresa_id);
+      return responder(d && e ? [{ tipo: d.tipo, numero: d.numero, emitido_em: d.emitido_em, razao_social: e.razao_social,
+        codigo_cadex: e.codigo_cadex, situacao_atual: e.situacao, validade_ate: e.validade_ate }] : []);
+    }
+    if (caminho === 'rpc/registrar_arquivo_documento') {
+      const { _codigo, _hash_arquivo } = corpo as { _codigo: string; _hash_arquivo: string };
+      if (!/^[0-9a-f]{64}$/.test(_hash_arquivo)) return falha();
+      const lista = (estado.arquivosDocumento ??= {})[_codigo.toUpperCase()] ??= [];
+      if (!lista.includes(_hash_arquivo)) lista.push(_hash_arquivo);
+      return vazio();
+    }
+    if (caminho === 'rpc/conferir_arquivo_documento') {
+      const { p_codigo, p_hash } = corpo as { p_codigo: string; p_hash: string };
+      const lista = estado.arquivosDocumento?.[p_codigo.replace(/[^A-Za-z0-9]/g, '').toUpperCase()] ?? [];
+      return responder([{ confere: lista.includes(p_hash.toLowerCase()), arquivos_registrados: lista.length }]);
+    }
+    if (caminho === 'rpc/registrar_emissao_licenca') {
+      const { _licenca_id } = corpo as { _licenca_id: string };
+      const l = estado.licencas.find((x) => x.id === _licenca_id);
+      if (!l) return falha();
+      const e = { id: uuid(9900 + (estado.emissoesLicenca?.length ?? 0)), licenca_id: _licenca_id, codigo: String(l.codigo_publico),
+        emitida_em: '2026-12-11T15:00:00Z', hash_arquivo: null };
+      (estado.emissoesLicenca ??= []).push(e);
+      return responder([{ id: e.id, emitida_em: e.emitida_em }]);
+    }
+    if (caminho === 'rpc/registrar_arquivo_licenca') {
+      const { _emissao_id, _hash_arquivo } = corpo as { _emissao_id: string; _hash_arquivo: string };
+      const e = estado.emissoesLicenca?.find((x) => x.id === _emissao_id && x.hash_arquivo === null);
+      if (!e || !/^[0-9a-f]{64}$/.test(_hash_arquivo)) return falha();
+      e.hash_arquivo = _hash_arquivo;
+      return vazio();
+    }
+    if (caminho === 'rpc/conferir_arquivo_licenca') {
+      const { p_codigo, p_hash } = corpo as { p_codigo: string; p_hash: string };
+      const doCodigo = (estado.emissoesLicenca ?? []).filter((e) => e.codigo === p_codigo && e.hash_arquivo);
+      const achada = doCodigo.find((e) => e.hash_arquivo === p_hash.toLowerCase());
+      return responder([{ confere: Boolean(achada), arquivos_registrados: doCodigo.length,
+        emitida_em: achada?.emitida_em ?? null, fiscal_nome: achada ? 'Fiscal E2E' : null, fiscal_cargo: achada ? 'Fiscal de Posturas' : null }]);
     }
     if (caminho === 'rpc/verificar_rvc') {
       const codigo = String((corpo as { p_codigo?: string } | null)?.p_codigo ?? '').trim().toUpperCase();

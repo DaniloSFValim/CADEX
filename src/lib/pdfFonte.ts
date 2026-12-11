@@ -36,3 +36,11 @@ export async function registrarFontePdf(pdf: jsPDF): Promise<string> {
     return FONTE_RESERVA;
   }
 }
+
+/** `cadex`: Public Sans; `reserva`: Helvetica (usada nos testes que leem o texto do PDF, que com fonte embutida sai codificado). */
+export type OpcaoFonte = 'cadex' | 'reserva';
+
+/** Fonte do documento conforme a opção: registra a Public Sans ou fica na reserva. */
+export async function fonteDoDocumento(pdf: jsPDF, opcao: OpcaoFonte = 'cadex'): Promise<string> {
+  return opcao === 'reserva' ? FONTE_RESERVA : registrarFontePdf(pdf);
+}

@@ -8,6 +8,8 @@ import { SITUACAO_LABEL, podeAtuar, type SituacaoEfetiva } from '../lib/empresas
 import { TITULO_DOCUMENTO, numeroDocumento, verificarDocumento, type VerificacaoDocumento } from '../lib/documentos';
 import { VerificacaoRvc } from '../components/vistoria/VerificacaoRvc';
 import { ehCodigoRvc } from '../lib/verificacaoRvc';
+import { ConferirArquivo } from '../components/ConferirArquivo';
+import { conferirArquivoDocumento } from '../lib/conferenciaArquivo';
 
 /**
  * Página aberta pelo QR Code de um documento oficial. Confere a autenticidade
@@ -75,6 +77,18 @@ function DocumentoEmpresa({ codigo }: { codigo: string }) {
               <p className="mt-5 text-xs text-tinta-500">
                 A situação atual pode ter mudado desde a emissão. Este registro confere só a autenticidade do documento.
               </p>
+            </div>
+          )}
+          {resultado && (
+            <div className="mt-4">
+              <ConferirArquivo
+                rotulo="Escolher o PDF do documento"
+                conferir={async (h) => {
+                  const c = await conferirArquivoDocumento(codigo, h);
+                  return c && c.arquivos_registrados > 0 ? { confere: c.confere } : null;
+                }}
+                semRegistro="Nenhum arquivo deste documento foi registrado para conferência: ele foi baixado antes dessa função existir. Baixe o PDF de novo no CADEX para registrá-lo."
+              />
             </div>
           )}
         </section>

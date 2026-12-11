@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { ErrorNote, linkTexto } from '../components/ui';
+import { ConferirArquivo } from '../components/ConferirArquivo';
+import { conferirArquivoLicenca } from '../lib/conferenciaArquivo';
 import { dataBR } from '../components/Situacao';
 import { SETOR_LABEL, consultaPublica, oQueAEmpresaFaz, type LinhaPublica } from '../lib/empresas';
 import { chaveNome, nomeNoMapa } from '../lib/obras';
@@ -78,6 +80,25 @@ export default function LicencaPublica() {
           </div>
         )}
         {d && <Conteudo d={d} />}
+        {d && (
+          <div className="mt-8">
+            <ConferirArquivo
+              rotulo="Escolher o PDF da licença"
+              oQue="PDF oficial desta licença"
+              conferir={async (h) => {
+                const c = await conferirArquivoLicenca(codigo, h);
+                if (!c || c.arquivos_registrados === 0) return null;
+                return {
+                  confere: c.confere,
+                  detalhe: c.confere && c.emitida_em
+                    ? `Emitida em ${new Date(c.emitida_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} por ${c.fiscal_nome}${c.fiscal_cargo ? ` · ${c.fiscal_cargo}` : ''}. A assinatura da Secretária é feita no SEI.`
+                    : undefined,
+                };
+              }}
+              semRegistro="Esta licença não tem PDF registrado para conferência: foi emitida antes dessa função existir. Confira os dados acima com os do documento."
+            />
+          </div>
+        )}
       </main>
       <Rodape />
     </div>

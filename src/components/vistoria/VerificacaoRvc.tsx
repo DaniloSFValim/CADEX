@@ -1,11 +1,10 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorNote, Spinner } from '../ui';
+import { ConferirArquivo } from '../ConferirArquivo';
 import { dataDoDia } from '../../lib/vistoriaCampos';
 import { TIPO_VISTORIA_LABEL, type TipoVistoria } from '../../lib/vistoriaIa';
 import { dataHoraEmissao, hashLegivel } from '../../lib/vistoriaPdf';
-import { hashDoArquivo, verificarRvc, type VerificacaoRvc as Dados } from '../../lib/verificacaoRvc';
-
-type Conferencia = { estado: 'igual' | 'diferente'; nome: string } | null;
+import { verificarRvc, type VerificacaoRvc as Dados } from '../../lib/verificacaoRvc';
 
 /**
  * Conferência pública do relatório fotográfico (RVC) pelo código do rodapé. Mostra só o que o
@@ -15,28 +14,11 @@ type Conferencia = { estado: 'igual' | 'diferente'; nome: string } | null;
 export function VerificacaoRvc({ codigo }: { codigo: string }) {
   const [dados, setDados] = useState<Dados | null | undefined>(undefined);
   const [erro, setErro] = useState<unknown>(null);
-  const [conferencia, setConferencia] = useState<Conferencia>(null);
-  const [lendo, setLendo] = useState(false);
-
   useEffect(() => {
     let vivo = true;
     verificarRvc(codigo).then((r) => { if (vivo) setDados(r); }).catch((e) => { if (vivo) setErro(e); });
     return () => { vivo = false; };
   }, [codigo]);
-
-  async function conferir(e: ChangeEvent<HTMLInputElement>) {
-    const arquivo = e.target.files?.[0];
-    if (!arquivo || !dados?.hash_arquivo) return;
-    setLendo(true);
-    try {
-      const h = await hashDoArquivo(arquivo);
-      setConferencia({ estado: h === dados.hash_arquivo ? 'igual' : 'diferente', nome: arquivo.name });
-    } catch (err) {
-      setErro(err);
-    } finally {
-      setLendo(false);
-    }
-  }
 
   return (
     <section className="mt-8" aria-live="polite">
@@ -65,30 +47,19 @@ export function VerificacaoRvc({ codigo }: { codigo: string }) {
             </p>
           </div>
 
-          <div className="cartao p-5">
-            <h2 className="font-semibold text-tinta-900">Conferir o arquivo recebido</h2>
-            {dados.hash_arquivo ? (
-              <>
-                <p className="mt-1 text-sm text-tinta-600">Escolha o PDF que você recebeu. Ele é comparado aqui no seu navegador, sem ser enviado.</p>
-                <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-tinta-800 ring-1 ring-inset ring-tinta-400 hover:bg-tinta-50">
-                  <input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(e) => void conferir(e)} aria-label="Escolher o PDF do relatório" />
-                  {lendo ? 'Conferindo…' : 'Escolher PDF'}
-                </label>
-                {conferencia?.estado === 'igual' && (
-                  <p role="status" className="mt-3 rounded-md bg-alta-suave px-3 py-2 text-sm font-semibold text-alta">
-                    Arquivo idêntico ao emitido ({conferencia.nome}).
-                  </p>
-                )}
-                {conferencia?.estado === 'diferente' && (
-                  <p role="status" className="mt-3 rounded-md bg-baixa-suave px-3 py-2 text-sm font-semibold text-baixa">
-                    Este arquivo não é o emitido com este código: foi alterado ou é de outra emissão ({conferencia.nome}).
-                  </p>
-                )}
-              </>
-            ) : (
+          {dados.hash_arquivo ? (
+            <ConferirArquivo
+              rotulo="Escolher o PDF do relatório"
+              oQue="relatório"
+              conferir={async (h) => ({ confere: h === dados.hash_arquivo })}
+              semRegistro=""
+            />
+          ) : (
+            <div className="cartao p-5">
+              <h2 className="font-semibold text-tinta-900">Conferir o arquivo recebido</h2>
               <p className="mt-1 text-sm text-tinta-600">Este relatório foi emitido antes da conferência de arquivo. Compare o hash do rodapé com o mostrado acima.</p>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </section>

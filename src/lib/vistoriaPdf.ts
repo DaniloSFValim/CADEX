@@ -1,7 +1,7 @@
 import type { jsPDF } from 'jspdf';
 import { TIPO_VISTORIA_LABEL, type VistoriaIa } from './vistoriaIa';
 import { dataDoDia, diaSemanaDoDia } from './vistoriaCampos';
-import { COR_CINZA, COR_FIO, COR_MARCA, COR_TINTA, MARGEM } from './pdfFolha';
+import { COR_CINZA, COR_FIO, COR_GRADE, COR_MARCA, COR_TINTA, MARGEM } from './pdfFolha';
 import { lerBrasao } from './brasao';
 import { FONTE_RESERVA, registrarFontePdf } from './pdfFonte';
 import { enderecoConferencia, hashDoArquivo, registrarArquivoRvc } from './verificacaoRvc';
@@ -29,8 +29,6 @@ let F = FONTE_RESERVA;
 /** Site onde o código do relatório é conferido (o mesmo de onde o PDF foi gerado). */
 const ORIGEM_PADRAO = 'https://cadex-niteroi.vercel.app';
 let ORIGEM = ORIGEM_PADRAO;
-/** Bordas das tabelas e da grade de fotos: mais firmes que o fio, como no modelo em Word. */
-const COR_GRADE: [number, number, number] = [128, 138, 146];
 
 /** Todas as folhas do relatório são A4 retrato. */
 export type Orientacao = 'retrato';

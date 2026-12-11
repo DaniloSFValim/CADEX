@@ -1,4 +1,5 @@
 import type { jsPDF } from 'jspdf';
+import { FONTE_RESERVA } from './pdfFonte';
 
 /**
  * Primitivas de layout dos documentos oficiais do CADEX: autos, termo, certidão e
@@ -7,6 +8,10 @@ import type { jsPDF } from 'jspdf';
  *
  * Cada documento é uma única folha A4. A escala (k) reduz fontes e espaços quando
  * o conteúdo é longo; se nem na menor escala couber, lança ErroNaoCabe.
+ *
+ * Mesma família visual do RVC: Public Sans (registrada por `registrarFontePdf`, Helvetica
+ * se falhar), células brancas com bordas firmes (COR_GRADE) e rótulos em negrito escuro;
+ * o petróleo do CADEX fica nas faixas e nos títulos de seção.
  */
 
 export const MARGEM = 15;
@@ -23,6 +28,8 @@ export const COR_MARCA: Cor = [11, 91, 104];
 export const COR_TINTA: Cor = [20, 29, 38];
 export const COR_CINZA: Cor = [86, 98, 110];
 export const COR_FIO: Cor = [205, 212, 216];
+/** Bordas de tabelas e quadros: mais firmes que o fio, como no modelo em Word do RVC. */
+export const COR_GRADE: Cor = [128, 138, 146];
 
 /** Conteúdo que não cabe na escala atual. Quem chama tenta a escala seguinte. */
 export class ErroNaoCabe extends Error {}
@@ -34,7 +41,8 @@ export class Folha {
   readonly tamanhoCampo: number;
   readonly passo: number;
 
-  constructor(readonly pdf: jsPDF, readonly k: number) {
+  /** `fonte`: o nome devolvido por `registrarFontePdf` (Public Sans) ou a reserva (Helvetica). */
+  constructor(readonly pdf: jsPDF, readonly k: number, readonly fonte: string = FONTE_RESERVA) {
     this.tamanhoCampo = 9 * k;
     this.passo = 4 * k;
   }
@@ -47,9 +55,19 @@ export class Folha {
     if (this.y + altura > LIMITE_CORPO) throw new ErroNaoCabe();
   }
 
-  /** Borda fina, como nos formulários e certidões impressas. */
+  /** Borda firme e fina, como nas tabelas do RVC e dos formulários impressos. */
   caixa(x: number, y: number, w: number, h: number) {
-    this.pdf.setDrawColor(...COR_FIO).setLineWidth(0.3).rect(x, y, w, h);
+    this.pdf.setDrawColor(...COR_GRADE).setLineWidth(0.25).rect(x, y, w, h);
+  }
+
+  /** Rótulo de campo: caixa-alta pequena em negrito escuro, como no RVC. */
+  private rotulo(texto: string, x: number, y: number) {
+    const { pdf, k } = this;
+    pdf.setFont(this.fonte, 'bold');
+    pdf.setFontSize(6.6 * k);
+    pdf.setTextColor(...COR_TINTA);
+    pdf.text(texto.toUpperCase(), x, y);
+    pdf.setFont(this.fonte, 'normal');
   }
 
   /** Faixa de título: fundo azul-marca e texto em branco, como nas certidões on-line. */
@@ -58,7 +76,7 @@ export class Folha {
     this.garantir(12 * k);
     pdf.setFillColor(...COR_MARCA);
     pdf.rect(MARGEM, this.y, LARG_UTIL, 9 * k, 'F');
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(this.fonte, 'bold');
     pdf.setFontSize(11 * k);
     pdf.setTextColor(255, 255, 255);
     pdf.text(titulo, LARGURA / 2, this.y + 6 * k, { align: 'center' });
@@ -71,7 +89,7 @@ export class Folha {
     const { pdf, k } = this;
     this.secoes += 1;
     this.garantir(12 * k);
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(this.fonte, 'bold');
     pdf.setFontSize(8.5 * k);
     pdf.setTextColor(...COR_MARCA);
     pdf.text(`${this.secoes}. ${titulo.toUpperCase()}`, MARGEM, this.y + 4 * k);
@@ -85,7 +103,7 @@ export class Folha {
     const w = LARG_UTIL / colunas;
     for (let i = 0; i < itens.length; i += colunas) {
       const linha = itens.slice(i, i + colunas);
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(this.fonte, 'normal');
       pdf.setFontSize(this.tamanhoCampo);
       const partes = linha.map(([, valor]) => this.quebrar(valor || '—', w - 4));
       const h = 4.6 * k + Math.max(...partes.map((p) => p.length)) * passo + 1.2 * k;
@@ -93,10 +111,7 @@ export class Folha {
       linha.forEach(([rotulo], c) => {
         const x = MARGEM + c * w;
         this.caixa(x, this.y, w, h);
-        pdf.setFont('helvetica', 'normal');
-        pdf.setFontSize(6.8 * k);
-        pdf.setTextColor(...COR_CINZA);
-        pdf.text(rotulo.toUpperCase(), x + 2, this.y + 3.4 * k);
+        this.rotulo(rotulo, x + 2, this.y + 3.4 * k);
         pdf.setFontSize(this.tamanhoCampo);
         pdf.setTextColor(...COR_TINTA);
         pdf.text(partes[c], x + 2, this.y + 4.6 * k + passo);
@@ -113,14 +128,14 @@ export class Folha {
     const passoGrade = 3.6 * k;
     const xs = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((a, b) => a + b, 0));
     const desenhar = (celulas: string[], rotulo: boolean) => {
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(this.fonte, rotulo ? 'bold' : 'normal');
       pdf.setFontSize(rotulo ? 6.8 * k : this.tamanhoCampo - 0.5 * k);
       const partes = celulas.map((t, i) => this.quebrar(t || '—', larguras[i] - 3));
       const h = Math.max(...partes.map((p) => p.length)) * passoGrade + 2.6 * k;
       this.garantir(h);
       celulas.forEach((_, i) => {
         this.caixa(xs[i], this.y, larguras[i], h);
-        pdf.setTextColor(...(rotulo ? COR_CINZA : COR_TINTA));
+        pdf.setTextColor(...COR_TINTA);
         pdf.text(partes[i], xs[i] + 1.5, this.y + 3 * k);
       });
       this.y += h;
@@ -135,16 +150,13 @@ export class Folha {
     const { pdf, k } = this;
     const tamanho = this.tamanhoCampo * escala;
     const passo = 4 * k * escala;
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(this.fonte, 'normal');
     pdf.setFontSize(tamanho);
     const partes = this.quebrar(conteudo, LARG_UTIL - 6);
     const h = 4.6 * k + partes.length * passo + 1.6 * k;
     this.garantir(h);
     this.caixa(MARGEM, this.y, LARG_UTIL, h);
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(6.8 * k);
-    pdf.setTextColor(...COR_CINZA);
-    pdf.text(rotulo.toUpperCase(), MARGEM + 2, this.y + 3.4 * k);
+    this.rotulo(rotulo, MARGEM + 2, this.y + 3.4 * k);
     pdf.setFontSize(tamanho);
     pdf.setTextColor(...COR_TINTA);
     pdf.text(partes, MARGEM + 3, this.y + 4.6 * k + passo);
@@ -161,10 +173,7 @@ export class Folha {
     const h = 4.6 * k + linhas * passoOpcao + 1.6 * k;
     this.garantir(h);
     this.caixa(MARGEM, this.y, LARG_UTIL, h);
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(6.8 * k);
-    pdf.setTextColor(...COR_CINZA);
-    pdf.text(titulo.toUpperCase(), MARGEM + 2, this.y + 3.4 * k);
+    this.rotulo(titulo, MARGEM + 2, this.y + 3.4 * k);
     const larg = LARG_UTIL / colunas;
     opcoes.forEach((opcao, i) => {
       const x = MARGEM + 3 + (i % colunas) * larg;
@@ -176,7 +185,7 @@ export class Folha {
         pdf.line(x + 0.5, yo + 0.5, x + quadro - 0.5, yo + quadro - 0.5);
         pdf.line(x + quadro - 0.5, yo + 0.5, x + 0.5, yo + quadro - 0.5);
       }
-      pdf.setFont('helvetica', marcada ? 'bold' : 'normal');
+      pdf.setFont(this.fonte, marcada ? 'bold' : 'normal');
       pdf.setFontSize(tamanho);
       pdf.setTextColor(...COR_TINTA);
       pdf.text(opcao, x + quadro + 2, yo + quadro - 0.4 * k);
@@ -197,15 +206,12 @@ export class Folha {
     blocos.forEach((b, i) => {
       const x = MARGEM + i * w;
       this.caixa(x, this.y, w, altura);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(6.8 * k);
-      pdf.setTextColor(...COR_CINZA);
-      pdf.text('ASSINATURA DIGITAL', x + 2, this.y + 3.4 * k);
-      pdf.setFont('helvetica', 'bold');
+      this.rotulo('Assinatura digital', x + 2, this.y + 3.4 * k);
+      pdf.setFont(this.fonte, 'bold');
       pdf.setFontSize(8 * k);
       pdf.setTextColor(...COR_TINTA);
       pdf.text(b.nome, x + w / 2, this.y + altura - 5.5 * k, { align: 'center' });
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(this.fonte, 'normal');
       pdf.setFontSize(6.8 * k);
       pdf.setTextColor(...COR_CINZA);
       pdf.text(this.quebrar(b.descricao, w - 6)[0] ?? '', x + w / 2, this.y + altura - 2 * k, { align: 'center' });
@@ -230,7 +236,7 @@ export function cabecalhoOficial(f: Folha, logo?: string) {
     ['FISCALIZAÇÃO DE SERVIÇOS CONCEDIDOS', 7.5, COR_MARCA, 'bold'],
   ];
   for (const [t, tamanho, cor, estilo] of orgao) {
-    pdf.setFont('helvetica', estilo);
+    pdf.setFont(f.fonte, estilo);
     pdf.setFontSize(tamanho * k);
     pdf.setTextColor(...cor);
     pdf.text(t, LARGURA / 2, f.y + 3.5 * k, { align: 'center' });
@@ -240,33 +246,38 @@ export function cabecalhoOficial(f: Folha, logo?: string) {
   pdf.setTextColor(...COR_TINTA);
 }
 
-/** Tarja e QR Code de verificação, sempre no fim da folha, acima do rodapé. */
-export function verificacao(f: Folha, opcoes: { tarja: string; qr: string; endereco: string; informativo?: boolean }) {
+/**
+ * Tarja e QR Code de verificação, sempre no fim da folha, acima do rodapé. `chamada` troca o texto
+ * acima do endereço (ex.: documentos cujo arquivo também é conferido na página).
+ */
+export function verificacao(f: Folha, opcoes: { tarja: string; qr: string; endereco: string; informativo?: boolean; chamada?: string }) {
   const { pdf } = f;
   pdf.setFillColor(238, 246, 246);
   pdf.rect(MARGEM, BLOCO_Y, LARG_UTIL, 5, 'F');
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(f.fonte, 'bold');
   pdf.setFontSize(7.5);
   pdf.setTextColor(...COR_MARCA);
   pdf.text(f.quebrar(opcoes.tarja, LARG_UTIL - 4)[0], MARGEM + 2, BLOCO_Y + 3.4);
   f.caixa(MARGEM, BLOCO_Y + 6, 19, 19);
   pdf.addImage(opcoes.qr, 'PNG', MARGEM + 2, BLOCO_Y + 8, 15, 15);
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(f.fonte, 'normal');
   pdf.setFontSize(7.5);
   pdf.setTextColor(...COR_CINZA);
-  pdf.text(opcoes.informativo ? 'Consulte a situação atual da empresa em:' : 'Verifique a autenticidade e a situação atual em:', MARGEM + 22, BLOCO_Y + 9.5);
-  pdf.setFont('helvetica', 'bold');
+  const chamada = opcoes.chamada
+    ?? (opcoes.informativo ? 'Consulte a situação atual da empresa em:' : 'Verifique a autenticidade e a situação atual em:');
+  pdf.text(chamada, MARGEM + 22, BLOCO_Y + 9.5);
+  pdf.setFont(f.fonte, 'bold');
   pdf.setTextColor(...COR_TINTA);
   pdf.text(opcoes.endereco, MARGEM + 22, BLOCO_Y + 13.5);
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(f.fonte, 'normal');
   pdf.setTextColor(...COR_CINZA);
   pdf.text('Ou aponte a câmera para o QR Code.', MARGEM + 22, BLOCO_Y + 17.5);
 }
 
 /** Linhas de rodapé, centralizadas: uma por item, de cima para baixo, acima da margem. */
-export function rodape(pdf: jsPDF, linhas: string | string[]) {
+export function rodape(pdf: jsPDF, linhas: string | string[], fonte: string = FONTE_RESERVA) {
   const lista = typeof linhas === 'string' ? [linhas] : linhas;
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(fonte, 'normal');
   pdf.setFontSize(7);
   pdf.setTextColor(...COR_CINZA);
   lista.forEach((texto, i) => {
@@ -294,4 +305,4 @@ export async function emFolhaUnica<T>(
 }
 
 /** Escalas tentadas em ordem: a primeira em que tudo cabe numa folha vence. */
-export const ESCALAS_FOLHA = [1, 0.95, 0.9, 0.85, 0.8, 0.75] as const;
+export const ESCALAS_FOLHA = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7] as const;

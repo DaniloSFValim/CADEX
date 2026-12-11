@@ -1,4 +1,8 @@
+import type { jsPDF } from 'jspdf';
 import { baixarArquivo, gerarCsv } from './exportar';
+import { lerBrasao } from './brasao';
+import { COR_CINZA, COR_GRADE, COR_MARCA, COR_TINTA } from './pdfFolha';
+import { fonteDoDocumento, type OpcaoFonte } from './pdfFonte';
 
 /**
  * Relatório exportável: o mesmo conteúdo sai em PDF (para anexar ao SEI)
@@ -54,39 +58,72 @@ export function baixarCsv(r: Relatorio, agora = new Date()) {
   baixarArquivo(`${r.arquivo}-${sufixoData(agora)}.csv`, relatorioCsv(r));
 }
 
-// Cores da identidade (tailwind.config.js).
+// Cores da identidade (tailwind.config.js), as mesmas dos documentos oficiais (pdfFolha).
 const COR = {
-  marca: [11, 91, 104] as [number, number, number],   // marca-700
-  tinta: [20, 29, 38] as [number, number, number],      // tinta-900
-  cinza: [86, 98, 110] as [number, number, number],     // tinta-500
-  fio: [205, 212, 216] as [number, number, number],     // tinta-200
+  marca: COR_MARCA,                                    // marca-700
+  tinta: COR_TINTA,                                    // tinta-900
+  cinza: COR_CINZA,                                    // tinta-500
+  grade: COR_GRADE,                                    // bordas firmes, como no RVC
   grupo: [238, 246, 246] as [number, number, number],   // marca-50
 };
 
+/** Brasão e órgão no topo de cada folha, como no RVC. Devolve onde o conteúdo pode começar. */
+function topoOficial(doc: jsPDF, fonte: string, logo: string | undefined, margem: number): number {
+  const largura = doc.internal.pageSize.getWidth();
+  let y = 8;
+  const h = 12;
+  if (logo) {
+    try {
+      const { width, height } = doc.getImageProperties(logo);
+      doc.addImage(logo, 'PNG', (largura - h * (width / height)) / 2, y, h * (width / height), h);
+    } catch { /* sem brasão legível, segue sem ele */ }
+  }
+  y += h + 1;
+  const orgao: [string, number, [number, number, number], 'normal' | 'bold'][] = [
+    ['PREFEITURA MUNICIPAL DE NITERÓI', 8.5, COR.tinta, 'bold'],
+    ['SECRETARIA DE CONSERVAÇÃO E SERVIÇOS PÚBLICOS', 6.8, COR.cinza, 'normal'],
+  ];
+  for (const [t, tam, cor, est] of orgao) {
+    doc.setFont(fonte, est).setFontSize(tam).setTextColor(...cor);
+    doc.text(t, largura / 2, y + 2.8, { align: 'center' });
+    y += 3.4;
+  }
+  doc.setDrawColor(...COR.grade).setLineWidth(0.25).line(margem, y + 1.5, largura - margem, y + 1.5);
+  return y + 4;
+}
+
 /**
- * PDF em A4 (paisagem a partir de 7 colunas): cabeçalho institucional,
- * filtros, tabela com os grupos, total e "Página X de Y". A biblioteca só
- * é carregada aqui, na hora de exportar.
+ * PDF em A4 (paisagem a partir de 7 colunas), na família visual dos documentos oficiais:
+ * brasão e órgão no topo de todas as folhas, título na faixa petróleo, filtros, tabela com
+ * bordas e os grupos, total e "Página X de Y", em Public Sans (Helvetica se a fonte falhar).
+ * As bibliotecas só são carregadas aqui, na hora de exportar.
  */
-export async function gerarPdf(r: Relatorio, emitidoPor: string, agora = new Date()): Promise<Blob> {
+export async function gerarPdf(
+  r: Relatorio, emitidoPor: string, agora = new Date(), logo?: string, opcaoFonte: OpcaoFonte = 'cadex',
+): Promise<Blob> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const paisagem = r.colunas.length >= 7;
   const doc = new jsPDF({ orientation: paisagem ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  const fonte = await fonteDoDocumento(doc, opcaoFonte);
   const largura = doc.internal.pageSize.getWidth();
   const margem = 14;
 
   doc.setProperties({ title: r.titulo, subject: 'CADEX', creator: 'CADEX - SECONSER Niterói' });
 
-  // Cabeçalho
-  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...COR.cinza);
-  doc.text('Prefeitura Municipal de Niterói · Secretaria de Conservação e Serviços Públicos', margem, 12);
-  doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(...COR.marca);
-  doc.text('CADEX · Cadastro de Executores', margem, 17);
-  doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(...COR.tinta);
-  doc.text(r.titulo, margem, 26);
+  // Cabeçalho da primeira folha: brasão e órgão, sistema e o título na faixa petróleo.
+  let y = topoOficial(doc, fonte, logo, margem);
+  doc.setFont(fonte, 'bold').setFontSize(8).setTextColor(...COR.marca);
+  doc.text('CADEX · Cadastro de Executores', margem, y + 3);
+  y += 5;
+  doc.setFont(fonte, 'bold').setFontSize(11);
+  const titulo = doc.splitTextToSize(r.titulo, largura - 2 * margem - 4) as string[];
+  const hTitulo = 4 + titulo.length * 4.8;
+  doc.setFillColor(...COR.marca).rect(margem, y, largura - 2 * margem, hTitulo, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.text(titulo, largura / 2, y + 5.6, { align: 'center' });
+  y += hTitulo + 4;
 
-  let y = 32;
-  doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...COR.cinza);
+  doc.setFont(fonte, 'normal').setFontSize(8.5).setTextColor(...COR.cinza);
   const total = totalLinhas(r);
   const linhasContexto = [
     ...r.filtros,
@@ -97,7 +134,6 @@ export async function gerarPdf(r: Relatorio, emitidoPor: string, agora = new Dat
     doc.text(partes, margem, y);
     y += partes.length * 4;
   }
-  doc.setDrawColor(...COR.fio).setLineWidth(0.3).line(margem, y, largura - margem, y);
 
   // Corpo: um bloco por grupo, com a linha do grupo em destaque.
   const agrupado = r.grupos.some((g) => g.titulo);
@@ -110,21 +146,26 @@ export async function gerarPdf(r: Relatorio, emitidoPor: string, agora = new Dat
     ...g.linhas,
   ]);
 
+  // Nas folhas seguintes, o mesmo topo (brasão e órgão) e o título em uma linha.
+  const topoSeguintes = 38;
   autoTable(doc, {
     head: [r.colunas],
     body: corpo.length ? corpo : [[{ content: 'Nenhum registro com esses filtros.', colSpan: r.colunas.length }]],
-    startY: y + 3,
-    margin: { left: margem, right: margem, top: 16, bottom: 16 },
-    theme: 'plain',
-    styles: { font: 'helvetica', fontSize: paisagem ? 7.5 : 8.5, cellPadding: 1.6, textColor: COR.tinta, overflow: 'linebreak', valign: 'top' },
+    startY: y + 1,
+    margin: { left: margem, right: margem, top: topoSeguintes, bottom: 16 },
+    theme: 'grid',
+    styles: {
+      font: fonte, fontSize: paisagem ? 7.5 : 8.5, cellPadding: 1.6, textColor: COR.tinta, overflow: 'linebreak', valign: 'top',
+      lineColor: COR.grade, lineWidth: 0.2,
+    },
     headStyles: { fillColor: COR.marca, textColor: [255, 255, 255], fontStyle: 'bold' },
-    bodyStyles: { lineColor: COR.fio, lineWidth: { bottom: 0.1 } },
+    bodyStyles: { fillColor: [255, 255, 255] },
     rowPageBreak: 'avoid',
     didDrawPage: () => {
-      // Nas páginas seguintes, só a identificação curta no topo.
       if (doc.getNumberOfPages() > 1) {
-        doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR.cinza);
-        doc.text(`CADEX · ${r.titulo}`, margem, 10);
+        const yt = topoOficial(doc, fonte, logo, margem);
+        doc.setFont(fonte, 'bold').setFontSize(8).setTextColor(...COR.marca);
+        doc.text(`${r.titulo} (continuação)`, margem, yt + 3, { maxWidth: largura - 2 * margem });
       }
     },
   });
@@ -134,7 +175,7 @@ export async function gerarPdf(r: Relatorio, emitidoPor: string, agora = new Dat
   const altura = doc.internal.pageSize.getHeight();
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p);
-    doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...COR.cinza);
+    doc.setFont(fonte, 'normal').setFontSize(7.5).setTextColor(...COR.cinza);
     doc.text('Dados do cadastro no momento da emissão.', margem, altura - 8);
     doc.text(`Página ${p} de ${paginas}`, largura - margem, altura - 8, { align: 'right' });
   }
@@ -142,7 +183,7 @@ export async function gerarPdf(r: Relatorio, emitidoPor: string, agora = new Dat
 }
 
 export async function baixarPdf(r: Relatorio, emitidoPor: string, agora = new Date()) {
-  const blob = await gerarPdf(r, emitidoPor, agora);
+  const blob = await gerarPdf(r, emitidoPor, agora, await lerBrasao());
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
