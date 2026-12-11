@@ -114,10 +114,19 @@ export function paginarFotos(proporcoes: number[], area: AreaFotos, alturaPrimei
   });
 }
 
-/** "2 folhas de fotos + informações complementares (3 folhas)". */
+/** Faixa da folha de fotos: quantas fotos há nesta folha e quantas o relatório tem, ex.: "Fotos (06 de 10)". */
+export function tituloFolhaFotos(naFolha: number, total: number): string {
+  const dois = (n: number) => String(n).padStart(2, '0');
+  return `Fotos (${dois(naFolha)} de ${dois(total)})`;
+}
+
+/** "10 fotos em 2 folhas (6 + 4) + informações complementares (3 folhas, retrato)". */
 export function resumoFolhas(folhas: FolhaFotos[]): string {
   const n = folhas.length;
-  const fotos = n ? `${n} folha${n > 1 ? 's' : ''} de fotos + ` : '';
+  const total = folhas.reduce((t, f) => t + f.fotos, 0);
+  const fotos = n
+    ? `${total} foto${total > 1 ? 's' : ''} em ${n} folha${n > 1 ? 's' : ''}${n > 1 ? ` (${folhas.map((f) => f.fotos).join(' + ')})` : ''} + `
+    : '';
   return `${fotos}informações complementares (${n + 1} folha${n + 1 > 1 ? 's' : ''}, retrato)`;
 }
 
@@ -226,7 +235,7 @@ function brasaoOrgao(pdf: jsPDF, logo: string | undefined): number {
 /**
  * Cabeçalho do RVC exatamente como o modelo SECONSER: título da subsecretaria e
  * nº/data/dia (da data do relatório); título do RVC e processo; demanda, local, demandante, resp. pela vistoria,
- * prazos e coordenadas; por fim a faixa cinza da seção (ex.: "Fotos (04)").
+ * prazos e coordenadas; por fim a faixa cinza da seção (ex.: "Fotos (04 de 10)").
  */
 export function cabecalhoRvc(pdf: jsPDF, v: VistoriaIa, secao: string, logo?: string): number {
   const W = larg(pdf) - 2 * M; const x0 = M; const fim = M + W;
@@ -300,12 +309,13 @@ function areaFotos(pdf: jsPDF, y0: number): AreaFotos {
 
 /** Desenha as linhas da folha: larguras proporcionais às fotos, cada foto inteira no seu quadro. */
 async function gradeFotos(pdf: jsPDF, folha: FolhaFotos, fotos: string[], proporcoes: number[], legendas: string[], y0: number) {
-  const W = larg(pdf) - 2 * M; let y = y0; let numero = folha.inicio;
+  const W = larg(pdf) - 2 * M; let y = y0;
   for (const linha of folha.linhas) {
     const soma = linha.itens.reduce((t, i) => t + proporcoes[i], 0);
     let x = M;
     for (const i of linha.itens) {
-      numero += 1;
+      // O número é o da foto no formulário: a folha reagrupa por formato, mas não renumera.
+      const numero = i + 1;
       const cw = W * (proporcoes[i] / soma); const ch = linha.altura;
       const iw = cw - 2 * PAD; const ih = ch - 2 * PAD - H_LEG;
       const img = await reduzirFoto(fotos[i]);
@@ -408,7 +418,7 @@ async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, 
   for (let n = 0; n < folhas.length; n++) {
     const f = folhas[n];
     if (n > 0) pdf.addPage('a4', 'portrait');
-    const y = cabecalho(n, `Fotos (${String(f.fotos).padStart(2, '0')})`);
+    const y = cabecalho(n, tituloFolhaFotos(f.fotos, fotos.length));
     await gradeFotos(pdf, f, fotos, proporcoes, legendas, y);
   }
   if (folhas.length) pdf.addPage('a4', 'portrait');

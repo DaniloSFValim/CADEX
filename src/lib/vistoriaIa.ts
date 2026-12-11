@@ -19,7 +19,7 @@ export const LOCAL_MAX = 300;
 export const PASTA_AVULSA = 'avulsas';
 
 /** Tipos oferecidos no formulário. */
-export const TIPOS_ATUAIS = ['drenagem', 'implantacao_antenas', 'previa_licenciamento', 'pos_licenciamento'] as const;
+export const TIPOS_ATUAIS = ['drenagem', 'implantacao_antenas', 'previa_licenciamento', 'pos_licenciamento', 'operacao_fiscalizacao'] as const;
 /** Tipos anteriores: continuam válidos e legíveis nos relatórios já registrados, mas não são oferecidos. */
 export const TIPOS_ANTERIORES = ['obra_licenciada', 'obra_sem_licenca', 'denuncia', 'rotina', 'pos_obra', 'outra'] as const;
 export type TipoVistoria = typeof TIPOS_ATUAIS[number] | typeof TIPOS_ANTERIORES[number];
@@ -28,6 +28,7 @@ export const TIPO_VISTORIA_LABEL: Record<TipoVistoria, string> = {
   implantacao_antenas: 'Implantação de antenas',
   previa_licenciamento: 'Vistoria prévia para licenciamento de obras e serviços',
   pos_licenciamento: 'Vistoria pós-licenciamento de obras e serviços',
+  operacao_fiscalizacao: 'Relatório de operação de fiscalização',
   obra_licenciada: 'Obra licenciada',
   obra_sem_licenca: 'Obra sem licença',
   denuncia: 'Denúncia ou reclamação',

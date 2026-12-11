@@ -14,7 +14,7 @@ begin
   perform set_config('cadex.test_user_id','00000000-0000-4000-8000-0000000000aa',true);
 
   -- Tipos novos aceitos; tipo desconhecido recusado; data padrão é hoje em Brasília.
-  foreach t in array array['drenagem','implantacao_antenas','previa_licenciamento','pos_licenciamento'] loop
+  foreach t in array array['drenagem','implantacao_antenas','previa_licenciamento','pos_licenciamento','operacao_fiscalizacao'] loop
     insert into public.vistorias_ia(tipo,local,descricao,fotos) values (t,'Rua A','Boca de lobo entupida',array['avulsas/a.jpg']) returning id into v;
   end loop;
   if (select data_relatorio from public.vistorias_ia where id=v) <> hoje then
