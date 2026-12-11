@@ -126,7 +126,7 @@ export function FormVistoria({ licencaId = null, onEnviada, vistoria }: { licenc
         {erro && <Aviso tom="erro" role="alert">{erro}</Aviso>}
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => void enviar()} disabled={enviando}>{enviando ? 'Salvando…' : vistoria ? 'Salvar alterações' : 'Registrar relatório'}</Button>
-          <span className="text-xs text-tinta-500">Sem limite de fotos: folhas em retrato com até 4 fotos cada; a última folha traz as informações complementares.</span>
+          <span className="text-xs text-tinta-500">Sem limite de fotos: o sistema distribui nas folhas quantas couberem, conforme o formato de cada foto, sempre inteiras e com o número do formulário. A distribuição exata aparece em "Visualizar PDF"; a última folha traz as informações complementares.</span>
         </div>
       </div>
     </Card>

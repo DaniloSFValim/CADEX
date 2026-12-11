@@ -116,7 +116,7 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Visualizar PDF' }).click();
   const previa = page.getByRole('dialog', { name: 'Pré-visualização do relatório' });
-  await expect(previa.getByText('1 folha de fotos + informações complementares (2 folhas, retrato)')).toBeVisible();
+  await expect(previa.getByText('4 fotos em 1 folha + informações complementares (2 folhas, retrato)')).toBeVisible();
   await expect(previa.getByTestId('hash-previa')).toHaveText(/^([0-9A-F]{4} ){15}[0-9A-F]{4}$/);
   await expect(previa.getByTitle('Relatório em PDF')).toBeVisible();
   const download = page.waitForEvent('download');

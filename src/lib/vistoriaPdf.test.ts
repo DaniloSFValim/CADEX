@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TOPO_CONTINUACAO, blocosComplementares, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
+import { TOPO_CONTINUACAO, blocosComplementares, resumoFolhas, tituloFolhaFotos, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
 const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null, data_relatorio: '2026-11-10', emissoes: 0 };
 /** Foto deitada 4:3. */
 const px43 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAADklEQVR4nGNoQAIMODkAXzYSAY5zHKsAAAAASUVORK5CYII=';
+/** Foto em pé 3:4. */
+const px34 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAAECAIAAADETxJQAAAADklEQVR4nGNogAEGvCwAaDcSAR39xeEAAAAASUVORK5CYII=';
 /** Área de fotos de uma folha A4 retrato abaixo do cabeçalho (mm). */
 const AREA = { largura: 180, altura: 195 };
 const PE = 3 / 4; const DEITADA = 4 / 3;
@@ -55,6 +57,27 @@ describe('Relatório fotográfico (RVC)', () => {
   it('legenda acompanha a sua foto após a reorganização', async () => {
     const f = paginarFotos([DEITADA, PE, DEITADA], AREA);
     expect(todas(f)).toEqual([0, 2, 1]);
+  });
+  it('cada foto mantém no PDF o número do formulário, mesmo reagrupada por formato', async () => {
+    // Formulário: 1 deitada, 2 em pé, 3 deitada. O PDF põe as deitadas juntas (1 e 3) e a em pé depois.
+    const texto = await (await gerarVistoriaPdf({ ...v, fotos: ['a', 'b', 'c'], legendas: ['Fachada', 'Poste', 'Meio-fio'] },
+      [px43, px34, px43])).text();
+    // No PDF o travessão vira um byte só e os parênteses da faixa vêm escapados.
+    const legendas = [...texto.matchAll(/\(Foto (\d+) . ([^)]*)\)/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(legendas).toEqual(['1 Fachada', '3 Meio-fio', '2 Poste']);
+    expect(texto).toContain('Fotos \\(03 de 03\\)');
+  });
+  it('faixa da folha mostra as fotos da folha e o total do relatório', () => {
+    expect(tituloFolhaFotos(6, 10)).toBe('Fotos (06 de 10)');
+    expect(tituloFolhaFotos(12, 120)).toBe('Fotos (12 de 120)');
+  });
+  it('resumo da pré-visualização mostra o total e quantas fotos vão em cada folha', () => {
+    const f = paginarFotos(Array(10).fill(PE), AREA);
+    const r = resumoFolhas(f);
+    expect(r).toContain('10 fotos em');
+    expect(r).toContain(`(${f.map((x) => x.fotos).join(' + ')})`);
+    expect(resumoFolhas([])).toBe('informações complementares (1 folha, retrato)');
+    expect(resumoFolhas(paginarFotos([DEITADA], AREA))).toBe('1 foto em 1 folha + informações complementares (2 folhas, retrato)');
   });
   it('cabeçalho traz os campos do modelo', async () => {
     const texto = await (await gerarVistoriaPdf(v)).text();
