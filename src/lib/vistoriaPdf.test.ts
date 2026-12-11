@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOPO_CONTINUACAO, blocosComplementares, resumoFolhas, tituloFolhaFotos, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
+import { assinaturaRvc, demandaRvc, textoComplementar, resumoFolhas, tituloFolhaFotos, detalhesEmissao, dataHoraEmissao, textoLegenda, dataExtenso, diaSemana, encaixeConter, formarLinhas, gerarVistoriaPdf, hashRelatorio, nomeArquivoRvc, paginarFotos } from './vistoriaPdf';
 import { CAMPOS_VAZIOS } from './vistoriaCampos';
 import type { VistoriaIa } from './vistoriaIa';
 const v: VistoriaIa = { ...CAMPOS_VAZIOS, id: '00000000-0000-4000-8000-000000000001', numero: 128, tipo: 'rotina', licenca_id: null, local: 'Rua da Conceição', descricao: 'Vala aberta sem proteção.', fotos: [], legendas: [], status: 'concluida', relatorio: null, modelo: null, erro: null, criado_em: '2026-11-10T15:00:00Z', atualizado_em: '2026-11-10T15:00:00Z', concluido_em: null, data_relatorio: '2026-11-10', emissoes: 0 };
@@ -48,7 +48,7 @@ describe('Relatório fotográfico (RVC)', () => {
     expect(f.map((x) => x.inicio)).toEqual(f.map((_, i) => f.slice(0, i).reduce((t, y) => t + y.fotos, 0)));
   });
   it('todas as folhas em retrato e a última é de informações complementares', async () => {
-    const texto = await (await gerarVistoriaPdf({ ...v, fotos: Array(6).fill('x') }, Array(6).fill(px43))).text();
+    const texto = await (await gerarVistoriaPdf({ ...v, fotos: Array(6).fill('x') }, Array(6).fill(px43), undefined, undefined, 'reserva')).text();
     expect(paginas(texto)).toBe(2);
     expect(texto).not.toMatch(/MediaBox \[0 0 841/);
     expect(texto).toContain('Informa');
@@ -61,7 +61,7 @@ describe('Relatório fotográfico (RVC)', () => {
   it('cada foto mantém no PDF o número do formulário, mesmo reagrupada por formato', async () => {
     // Formulário: 1 deitada, 2 em pé, 3 deitada. O PDF põe as deitadas juntas (1 e 3) e a em pé depois.
     const texto = await (await gerarVistoriaPdf({ ...v, fotos: ['a', 'b', 'c'], legendas: ['Fachada', 'Poste', 'Meio-fio'] },
-      [px43, px34, px43])).text();
+      [px43, px34, px43], undefined, undefined, 'reserva')).text();
     // No PDF o travessão vira um byte só e os parênteses da faixa vêm escapados.
     const legendas = [...texto.matchAll(/\(Foto (\d+) . ([^)]*)\)/g)].map((m) => `${m[1]} ${m[2]}`);
     expect(legendas).toEqual(['1 Fachada', '3 Meio-fio', '2 Poste']);
@@ -80,7 +80,7 @@ describe('Relatório fotográfico (RVC)', () => {
     expect(resumoFolhas(paginarFotos([DEITADA], AREA))).toBe('1 foto em 1 folha + informações complementares (2 folhas, retrato)');
   });
   it('cabeçalho traz os campos do modelo', async () => {
-    const texto = await (await gerarVistoriaPdf(v)).text();
+    const texto = await (await gerarVistoriaPdf(v, [], undefined, undefined, 'reserva')).text();
     for (const c of ['Subsecretaria de Servi', 'Relat', 'Dia da semana', 'Processo', 'Demanda', 'Prazo decorrido', 'Prazo a vencer', 'Demandante', 'Resp. Vist', 'Coordenadas']) expect(texto).toContain(c);
   });
   it('hash muda quando o conteúdo muda', async () => {
@@ -90,7 +90,7 @@ describe('Relatório fotográfico (RVC)', () => {
     expect(await hashRelatorio({ ...v, data_relatorio: '2026-11-09' })).not.toBe(a);
   });
   it('data e dia da semana do cabeçalho vêm da data do relatório, não da criação', async () => {
-    const texto = await (await gerarVistoriaPdf({ ...v, data_relatorio: '2026-11-05' })).text();
+    const texto = await (await gerarVistoriaPdf({ ...v, data_relatorio: '2026-11-05' }, [], undefined, undefined, 'reserva')).text();
     expect(texto).toContain('05/11/2026');
     expect(texto).toContain('Quinta-Feira');
   });
@@ -107,20 +107,44 @@ describe('Relatório fotográfico (RVC)', () => {
     expect(f[1].fotos).toBeGreaterThanOrEqual(f[0].fotos);
     expect(todas(f).sort((a, b) => a - b)).toEqual([...Array(12).keys()]);
   });
-  it('folhas seguintes não repetem cabeçalho: o conteúdo começa no topo da área útil', () => {
-    expect(TOPO_CONTINUACAO).toBeLessThan(20);
+  it('demanda do cabeçalho cai no tipo da vistoria quando vazia', () => {
+    expect(demandaRvc({ demanda: '  ', tipo: 'operacao_fiscalizacao' })).toBe('Operação de Fiscalização');
+    expect(demandaRvc({ demanda: 'Ofício 12/2026', tipo: 'drenagem' })).toBe('Ofício 12/2026');
   });
-  it('informações complementares omitem parecer e empresa vazios', () => {
-    const b = blocosComplementares({ ...v, descricao: 'Buraco', parecer_fiscal: '', empresa_nome: '' });
-    expect(b.map(([t]) => t)).toEqual(['Tipo de vistoria', 'Fatos verificados']);
-    expect(b[0][1]).toBe('Fiscalização de rotina');
-    expect(blocosComplementares({ ...v, descricao: ' ' })[1][1]).toBe('Não informado');
+  it('informações complementares: só os fatos e, em parágrafo seguinte, o parecer', () => {
+    expect(textoComplementar({ descricao: ' Buraco na calçada. ', parecer_fiscal: '' })).toBe('Buraco na calçada.');
+    expect(textoComplementar({ descricao: 'Buraco.', parecer_fiscal: ' Notificar a empresa. ' })).toBe('Buraco.\n\nNotificar a empresa.');
+    expect(textoComplementar({ descricao: ' ', parecer_fiscal: '' })).toBe('Não informado');
   });
-  it('informações complementares trazem o responsável pela vistoria com cargo e matrícula', () => {
-    const b = blocosComplementares({ ...v, tipo: 'drenagem', resp_nome: 'Ana Souza', resp_cargo: 'Fiscal de Posturas', resp_matricula: '123.456-7' });
-    expect(b[0]).toEqual(['Tipo de vistoria', 'Vistoria de drenagem']);
-    expect(b.at(-1)).toEqual(['Responsável pela vistoria', 'Ana Souza · Fiscal de Posturas · Matrícula 123.456-7']);
-    expect(blocosComplementares({ ...v, resp_nome: 'Ana Souza' }).at(-1)).toEqual(['Responsável pela vistoria', 'Ana Souza']);
+  it('assinatura de quem gerou o relatório, com cargo e matrícula da emissão', () => {
+    const e = { emitido_em: '2026-12-10T19:37:00Z', ip: null, emissor_nome: 'Leandro Faria', codigo_verificacao: 'DAF9-E93E', emissor_cargo: 'Assistente A', emissor_matricula: '1245910-0' };
+    expect(assinaturaRvc(e)).toEqual({
+      nome: 'Leandro Faria', funcao: 'Assistente A · Matrícula 1245910-0',
+      autenticacao: 'Assinado eletronicamente no CADEX em 10/12/2026 16:37:00 (horário de Brasília) · Código DAF9-E93E',
+    });
+    expect(assinaturaRvc({ ...e, emissor_cargo: null, emissor_matricula: ' ' }).funcao).toBe('');
+    expect(assinaturaRvc(undefined).autenticacao).toBe('Emissão não registrada');
+  });
+  it('o parecer impresso entra no hash de autenticação', async () => {
+    expect(await hashRelatorio({ ...v, parecer_fiscal: 'Notificar.' })).not.toBe(await hashRelatorio({ ...v, parecer_fiscal: '' }));
+  });
+  it('folhas em ordem do formulário: 30 fotos deitadas saem 1, 2, 3… sem embaralhar', () => {
+    const props = Array.from({ length: 30 }, (_, i) => DEITADA + (i % 5) * 0.03);
+    expect(todas(paginarFotos(props, { largura: 180, altura: 240 }, 195))).toEqual([...Array(30).keys()]);
+  });
+  it('última folha leva só o campo complementar e a assinatura; topo com brasão e órgão em todas as folhas', async () => {
+    const e = { emitido_em: '2026-12-10T19:37:00Z', ip: '1.2.3.4', emissor_nome: 'Leandro Faria', codigo_verificacao: 'DAF9-E93E', emissor_cargo: 'Assistente A', emissor_matricula: '1245910-0' };
+    const texto = await (await gerarVistoriaPdf({ ...v, empresa_nome: 'Empresa X', resp_nome: 'Ana', parecer_fiscal: 'Notificar.', fotos: Array(12).fill('x') },
+      Array(12).fill(px43), undefined, e, 'reserva')).text();
+    const n = paginas(texto);
+    expect(n).toBeGreaterThanOrEqual(2);
+    expect(texto.match(/PREFEITURA MUNICIPAL DE NITER/g)?.length).toBe(n);
+    for (const t of ['(Leandro Faria)', 'Assistente A', 'Notificar.']) expect(texto).toContain(t);
+    for (const t of ['TIPO DE VISTORIA', 'Empresa X', 'RESPONS']) expect(texto).not.toContain(t);
+  });
+  it('PDF usa a Public Sans do CADEX', async () => {
+    const texto = await (await gerarVistoriaPdf(v)).text();
+    expect(texto).toContain('/BaseFont /PublicSans');
   });
   it('rodapé traz data e hora com segundos, IP, emissor e código', () => {
     const e = { emitido_em: '2026-12-04T19:15:32Z', ip: '200.1.2.3', emissor_nome: 'Bino', codigo_verificacao: 'AB12-CD34' };
