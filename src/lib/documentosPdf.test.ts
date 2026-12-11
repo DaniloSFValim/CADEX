@@ -35,7 +35,8 @@ describe('PDF do documento emitido', () => {
   it('gera de novo a partir do mesmo registro sem depender de cadastro', async () => {
     const a = await gerarPdfDocumento(registro);
     const b = await gerarPdfDocumento(registro);
-    expect(a.byteLength).toBe(b.byteLength);
+    // Byte a byte igual: o hash registrado num download vale para os seguintes.
+    expect(Buffer.from(b).equals(Buffer.from(a))).toBe(true);
   });
 
   it.each(TIPOS_DOCUMENTO)('%s cabe em uma única folha A4', async (tipo) => {

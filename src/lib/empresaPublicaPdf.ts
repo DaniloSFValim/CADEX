@@ -8,6 +8,7 @@ import {
 import {
   ESCALAS_FOLHA, ErroNaoCabe, Folha, cabecalhoOficial, emFolhaUnica, rodape, verificacao,
 } from './pdfFolha';
+import { fonteDoDocumento, type OpcaoFonte } from './pdfFonte';
 
 /** Dados públicos e já carregados usados no extrato. Nada é buscado durante a montagem. */
 export interface DadosEmpresaPublicaPdf {
@@ -43,27 +44,29 @@ export async function gerarPdfEmpresaPublica(
   dados: DadosEmpresaPublicaPdf,
   logo?: string,
   origem: string = typeof window !== 'undefined' ? window.location.origin : '',
+  fonte: OpcaoFonte = 'cadex',
 ): Promise<ArrayBuffer> {
   return emFolhaUnica(
     ESCALAS_FOLHA,
-    (k) => montarExtrato(dados, logo, origem, k),
+    (k) => montarExtrato(dados, logo, origem, k, fonte),
     'O extrato da empresa não coube em duas folhas A4. Atualize os dados e tente novamente.',
   );
 }
 
 async function montarExtrato(
-  dados: DadosEmpresaPublicaPdf, logo: string | undefined, origem: string, k: number,
+  dados: DadosEmpresaPublicaPdf, logo: string | undefined, origem: string, k: number, opcaoFonte: OpcaoFonte,
 ): Promise<ArrayBuffer> {
   const { jsPDF } = await import('jspdf');
   const QRCode = (await import('qrcode')).default;
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const fonte = await fonteDoDocumento(pdf, opcaoFonte);
   const { empresa, ficha } = dados;
   const url = `${origem}/consulta/empresa/${encodeURIComponent(empresa.codigo_cadex)}`;
   const qr = await QRCode.toDataURL(url, { margin: 0, errorCorrectionLevel: 'M', width: 240 });
   const endereco = url.replace(/^https?:\/\//, '');
   const habilitada = habilitadaParaAtuar(empresa);
 
-  const f1 = new Folha(pdf, k);
+  const f1 = new Folha(pdf, k, fonte);
   cabecalhoOficial(f1, logo);
   f1.faixa('EXTRATO PÚBLICO DA INSCRIÇÃO');
   f1.tabela([
@@ -112,7 +115,7 @@ async function montarExtrato(
   rodape(pdf, [
     'Documento público com minimização de dados (LGPD): sem CPF, contatos, endereços, arquivos ou observações internas.',
     `${empresa.codigo_cadex} · Emitido em ${instanteExibicao(dados.emitidoEm)} · Página 1 de 1`,
-  ]);
+  ], fonte);
 
   if (pdf.getNumberOfPages() !== 1) throw new ErroNaoCabe();
   return pdf.output('arraybuffer');

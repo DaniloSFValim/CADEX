@@ -7,12 +7,14 @@ import { listarDaEmpresa, type Empresa, type Registro } from '../lib/empresas';
 import { TIPO_OBRA_LABEL, type LicencaComTrechos } from '../lib/licencas';
 import { gerarPdfLicenca, problemasParaLicenca, type DadosLicencaPdf, type PartePdf, type ResponsavelPdf } from '../lib/licencaPdf';
 import { nomeOrgao, type Orgao } from '../lib/orgaos';
+import { registrarArquivoLicenca, registrarEmissaoLicenca } from '../lib/conferenciaArquivo';
 import type { TipoIntervencao } from '../lib/tiposIntervencao';
 
 /**
  * Gera o PDF da licença de obra a partir do registro. O PDF vai para o SEI, onde a
  * Secretária assina digitalmente; por isso o fiscal emissor e a Secretária são
- * informados na emissão. Nada disso fica gravado: quem gera informa de novo.
+ * informados na emissão. Cada PDF oficial é uma emissão registrada (`licenca_emissoes`), com o
+ * fiscal, a Secretária informada e o hash do arquivo, conferível na página pública da licença.
  */
 export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = true }: {
   licenca: LicencaComTrechos; empresas: Empresa[]; orgaos: Orgao[]; tipos: TipoIntervencao[];
@@ -22,7 +24,7 @@ export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = tru
   const emitidaFora = licenca.emitida_em_sistema_anterior;
   // A prévia vale para qualquer licença; a versão oficial só sai depois do deferimento.
   const deferida = licenca.situacao === 'deferida';
-  const { servidor } = useAuth();
+  const { servidor, podeLicenciar } = useAuth();
   const [secretariaNome, setSecretariaNome] = useState('');
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
@@ -113,13 +115,19 @@ export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = tru
       if (problemas.length > 0) throw new Error(problemas.join(' '));
 
       const logo = await lerBrasao();
-      const bytes = await gerarPdfLicenca(dados, logo, undefined, previa);
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       if (previa) {
+        const bytes = await gerarPdfLicenca(dados, logo, undefined, true);
         fecharPrevia();
-        setPreviaUrl(url);
+        setPreviaUrl(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })));
         return;
       }
+      // A versão oficial é uma emissão registrada: a hora impressa é a gravada, e o hash do arquivo
+      // fica guardado para quem receber o PDF conferir na página do QR Code.
+      const emissao = await registrarEmissaoLicenca(licenca.id, dados.secretaria.nome);
+      const bytes = await gerarPdfLicenca({ ...dados, emitida_em: emissao.emitida_em }, logo);
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      await registrarArquivoLicenca(emissao.id, blob);
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `licenca-${(licenca.numero ?? 'sem-numero').replace(/\//g, '-')}.pdf`;
@@ -137,6 +145,7 @@ export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = tru
       <h2 className="font-display text-base font-bold text-tinta-900">Documento da licença</h2>
       <p className="mt-2 text-sm text-tinta-700">
         O PDF sai com os dados desta licença. Depois, vai para o SEI, onde a Secretária assina digitalmente.
+        Cada PDF oficial fica registrado no CADEX, e quem o receber confere o arquivo pelo QR Code.
       </p>
       <p className="mt-3 text-sm text-tinta-700">
         Fiscal emissor: <strong>{servidor?.nome ?? '—'}</strong>
@@ -158,12 +167,13 @@ export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = tru
           Visualizar prévia
         </Button>
         {salva && (
-          <Button type="button" disabled={busy || emitidaFora || !deferida || !licenca.numero} onClick={() => void gerar(false)}>
+          <Button type="button" disabled={busy || emitidaFora || !deferida || !licenca.numero || !podeLicenciar} onClick={() => void gerar(false)}>
             {busy ? 'Gerando…' : 'Gerar PDF da licença'}
           </Button>
         )}
         {!salva && <p className="text-sm text-tinta-600">Esta é a prévia com os dados digitados. Salve a licença para gerar o PDF oficial.</p>}
         {salva && !deferida && <p className="text-sm text-tinta-600">A versão oficial sai depois do deferimento.</p>}
+        {salva && deferida && !podeLicenciar && <p className="text-sm text-tinta-600">Só gestor ou licenciador emite a versão oficial.</p>}
         {aviso && <p className="text-sm text-tinta-600">{aviso}</p>}
       </div>
       {previaUrl && (

@@ -1,5 +1,6 @@
 import { dataExibicao, instanteExibicao } from './documentos';
 import { ESCALAS_FOLHA, ErroNaoCabe, Folha, cabecalhoOficial, emFolhaUnica, rodape, verificacao } from './pdfFolha';
+import { fonteDoDocumento, type OpcaoFonte } from './pdfFonte';
 
 /**
  * Licença para execução de obras e serviços em vias públicas. Gerada a partir do registro
@@ -107,21 +108,22 @@ export async function gerarPdfLicenca(
   logo?: string,
   origem: string = typeof window !== 'undefined' ? window.location.origin : '',
   previa = false,
+  fonte: OpcaoFonte = 'cadex',
 ): Promise<ArrayBuffer> {
   return emFolhaUnica(
     ESCALAS_FOLHA,
-    (k) => montarLicenca(dados, logo, origem, k, previa),
+    (k) => montarLicenca(dados, logo, origem, k, previa, fonte),
     'A licença não cabe em uma folha A4 mesmo na menor escala. Reduza o número de trechos ou avise o suporte.',
   );
 }
 
 async function montarLicenca(
-  dados: DadosLicencaPdf, logo: string | undefined, origem: string, k: number, previa: boolean,
+  dados: DadosLicencaPdf, logo: string | undefined, origem: string, k: number, previa: boolean, opcaoFonte: OpcaoFonte,
 ): Promise<ArrayBuffer> {
   const { jsPDF } = await import('jspdf');
   const QRCode = (await import('qrcode')).default;
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-  const f = new Folha(pdf, k);
+  const f = new Folha(pdf, k, await fonteDoDocumento(pdf, opcaoFonte));
 
   cabecalhoOficial(f, logo);
   f.faixa(TITULO_LICENCA.toUpperCase());
@@ -175,7 +177,7 @@ async function montarLicenca(
   const endereco = `${origem.replace(/^https?:\/\//, '')}/licenca/${dados.codigo_publico}`;
   const qr = await QRCode.toDataURL(`${origem}/licenca/${dados.codigo_publico}`, { margin: 0, errorCorrectionLevel: 'M', width: 240 });
   if (previa) {
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(f.fonte, 'bold');
     pdf.setFontSize(44);
     pdf.setTextColor(220, 224, 227);
     pdf.text('PRÉVIA · NÃO EMITIDA', 105, 175, { align: 'center', angle: 45 });
@@ -184,11 +186,13 @@ async function montarLicenca(
     tarja: `Licença válida até ${dataExibicao(dados.validade_ate)}. Confira a situação atual no QR Code.`,
     qr,
     endereco,
+    // A prévia não é registrada, então só a versão oficial pode ser conferida como arquivo.
+    chamada: previa ? undefined : 'Confira a situação atual e o arquivo recebido em:',
   });
   rodape(pdf, [
     `Fiscal responsável pela emissão: ${dados.fiscal.nome} · ${dados.fiscal.cargo} · Matrícula ${dados.fiscal.matricula}`,
     `Licença nº ${dados.numero} · Emitida em ${instanteExibicao(dados.emitida_em)} · Página 1 de 1`,
-  ]);
+  ], f.fonte);
 
   if (pdf.getNumberOfPages() !== 1) throw new ErroNaoCabe();
   return pdf.output('arraybuffer');

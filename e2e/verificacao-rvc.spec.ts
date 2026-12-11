@@ -24,7 +24,7 @@ test.describe('verificação pública do relatório fotográfico (RVC)', () => {
     await page.getByLabel('Escolher o PDF do relatório').setInputFiles({ name: 'RVC-123.pdf', mimeType: 'application/pdf', buffer: conteudo });
     await expect(page.getByRole('status')).toContainText('Arquivo idêntico ao emitido');
     await page.getByLabel('Escolher o PDF do relatório').setInputFiles({ name: 'alterado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.3 alterado') });
-    await expect(page.getByRole('status')).toContainText('não é o emitido com este código');
+    await expect(page.getByRole('status')).toContainText('não é um relatório emitido com este código');
     // A comparação é local: escolher o arquivo não faz nenhuma chamada ao servidor.
     expect(backend.chamadas.length).toBe(chamadasAntes);
   });

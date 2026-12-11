@@ -9,6 +9,7 @@ import {
   type TipoDocumento,
 } from '../lib/documentos';
 import { gerarPdfDocumento } from '../lib/documentosPdf';
+import { registrarArquivoDocumento } from '../lib/conferenciaArquivo';
 import { lerBrasao } from '../lib/brasao';
 import { LinkSei } from '../components/LinkSei';
 
@@ -205,7 +206,10 @@ function LinhaEmitido({ documento }: { documento: DocumentoOficial }) {
     try {
       const logo = await lerBrasao();
       const bytes = await gerarPdfDocumento(documento, logo);
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      // O hash do arquivo baixado fica registrado, para quem o receber conferir na página do código.
+      await registrarArquivoDocumento(documento.codigo_verificacao, blob);
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `${documento.tipo}-${String(documento.numero).padStart(3, '0')}.pdf`;

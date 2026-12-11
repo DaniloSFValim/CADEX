@@ -6,6 +6,7 @@ import {
 import {
   COR_TINTA, ESCALAS_FOLHA, ErroNaoCabe, Folha, MARGEM, cabecalhoOficial, emFolhaUnica, rodape, verificacao,
 } from './pdfFolha';
+import { fonteDoDocumento, type OpcaoFonte } from './pdfFonte';
 
 /**
  * PDF de um documento já emitido. Lê só o registro guardado: se o cadastro
@@ -85,6 +86,11 @@ function tarjaDoDocumento(doc: DocumentoOficial): string {
   return `${TITULO_DOCUMENTO[doc.tipo]} ${numeroDocumento(doc.numero, doc.tipo, doc.emitido_em)}. Confira a autenticidade no QR Code.`;
 }
 
+/** Identificador do arquivo PDF (32 dígitos hexadecimais) derivado do código de verificação. */
+function idArquivo(codigo: string): string {
+  return Array.from(codigo).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('').padEnd(32, '0').slice(0, 32).toUpperCase();
+}
+
 /**
  * Gera o PDF numa única folha A4. Tenta a escala normal; se não couber,
  * reduz as fontes e os espaços até caber. Se nem na menor escala couber, falha
@@ -94,19 +100,25 @@ export async function gerarPdfDocumento(
   doc: DocumentoOficial,
   logo?: string,
   origem: string = typeof window !== 'undefined' ? window.location.origin : '',
+  fonte: OpcaoFonte = 'cadex',
 ): Promise<ArrayBuffer> {
   return emFolhaUnica(
     ESCALAS_FOLHA,
-    (k) => montarPdf(doc, logo, origem, k),
+    (k) => montarPdf(doc, logo, origem, k, fonte),
     'O documento não cabe em uma folha A4 mesmo na menor escala. Avise o suporte.',
   );
 }
 
-async function montarPdf(doc: DocumentoOficial, logo: string | undefined, origem: string, k: number): Promise<ArrayBuffer> {
+async function montarPdf(
+  doc: DocumentoOficial, logo: string | undefined, origem: string, k: number, opcaoFonte: OpcaoFonte,
+): Promise<ArrayBuffer> {
   const { jsPDF } = await import('jspdf');
   const QRCode = (await import('qrcode')).default;
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-  const f = new Folha(pdf, k);
+  // Data e identificador fixos (os da emissão): baixar de novo o mesmo documento gera o mesmo arquivo.
+  pdf.setCreationDate(new Date(doc.emitido_em));
+  pdf.setFileId(idArquivo(doc.codigo_verificacao));
+  const f = new Folha(pdf, k, await fonteDoDocumento(pdf, opcaoFonte));
   const dados = doc.dados as Dados;
   const autuado = (dados.autuado ?? {}) as Dados;
   const data = (v: unknown) => (v ? dataExibicao(String(v)) : '—');
@@ -130,7 +142,7 @@ async function montarPdf(doc: DocumentoOficial, logo: string | undefined, origem
     f.secao('Responsabilidade pelas informações');
     f.bloco('Responsabilidade', TEXTO_TERMO_COMPROMISSO.responsabilidade.join('\n\n'));
     f.garantir(8 * k);
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(f.fonte, 'normal');
     pdf.setFontSize(f.tamanhoCampo);
     pdf.setTextColor(...COR_TINTA);
     pdf.text(`${texto(dados.local)}, ${data(dados.data)}.`, MARGEM, f.y + 4 * k);
@@ -228,8 +240,9 @@ async function montarPdf(doc: DocumentoOficial, logo: string | undefined, origem
     tarja: tarjaDoDocumento(doc),
     qr,
     endereco: `${origem.replace(/^https?:\/\//, '')}/documento/${codigoLegivel(doc.codigo_verificacao)}`,
+    chamada: 'Confira a autenticidade, o arquivo recebido e a situação atual em:',
   });
-  rodape(pdf, `Código de verificação: ${codigoLegivel(doc.codigo_verificacao)} · Emitido em ${instanteExibicao(doc.emitido_em)} · Página 1 de 1`);
+  rodape(pdf, `Código de verificação: ${codigoLegivel(doc.codigo_verificacao)} · Emitido em ${instanteExibicao(doc.emitido_em)} · Página 1 de 1`, f.fonte);
 
   if (pdf.getNumberOfPages() !== 1) throw new ErroNaoCabe();
   return pdf.output('arraybuffer');
