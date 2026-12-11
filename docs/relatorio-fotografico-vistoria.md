@@ -2,10 +2,13 @@
 
 Local único no sistema: menu **Vistorias** (`/vistorias`, só gestores da SECONSER). O antigo endereço `/obras/:id/vistoria` redireciona para lá; as páginas de empresas e de obras não emitem relatório.
 
-- O fiscal informa identificação (processo, demanda, demandante, empresa, responsável, prazos, GPS), os fatos verificados e até 6 fotos ordenadas e legendadas.
+- O fiscal informa identificação (processo, demanda, demandante, empresa, responsável, prazos, GPS), os fatos verificados, o parecer e as fotos (sem limite) ordenadas e legendadas.
 - Não há IA: nenhuma análise, rascunho ou chamada a modelo. As funções `vistoria-ia` e `despacho-ia` foram removidas do repositório.
-- PDF (`src/lib/vistoriaPdf.ts`): sem limite de fotos; **todas as folhas em A4 retrato**. As fotos aparecem sempre inteiras e são reagrupadas por formato (em pé e deitadas) para usar menos folhas, com quantas couberem em cada uma; cada foto mantém no PDF o número que tem no formulário. Cabeçalho idêntico ao modelo SECONSER em todas as folhas: Subsecretaria de Serviços Concedidos, Relatório nº, Data do relatório, Dia da semana, Processo, Demanda, Local, Demandante, Resp. Téc., Prazo decorrido, Prazo a vencer, Coordenadas e faixa "Fotos (NN de TT)" (fotos desta folha e total do relatório). A **última folha é sempre de Informações complementares** (fatos verificados, parecer do fiscal, empresa).
-- Pré-visualização (`PreviewRelatorio.tsx`): "Visualizar PDF" gera o PDF uma vez (`prepararVistoriaPdf`), mostra folhas, orientação e hash; "Baixar PDF" baixa o mesmo arquivo. Fotos recortadas para preencher cada célula. Sem página de despacho.
-- Rodapé de cada folha: hash de autenticação SHA-256 do conteúdo do relatório (identificação, fatos, fotos e legendas), número do RVC e paginação. Qualquer alteração no conteúdo muda o hash.
+- PDF (`src/lib/vistoriaPdf.ts`): estética do modelo em Word da SECONSER com as cores e a fonte do CADEX (Public Sans, `src/lib/pdfFonte.ts`; Helvetica se a fonte não carregar). **Todas as folhas em A4 retrato**, com brasão e órgão no topo.
+  - Primeira folha: tabela do RVC (Subsecretaria de Serviços Concedidos, Relatório nº, Data do relatório, Dia da semana, Processo, Demanda — ou o tipo da vistoria, se vazia —, Local, Demandante, Resp. Vist., Prazo decorrido, Prazo a vencer, Coordenadas) e faixa "Fotos (NN de TT)" (fotos desta folha e total do relatório). Nas folhas seguintes, só a faixa.
+  - Fotos sem limite, sempre inteiras, numa grade com bordas; as folhas seguem a ordem do formulário e só fotos em pé se juntam em pares para aproveitar o espaço. Cada foto mantém o número do formulário, com a legenda no pé do quadro.
+  - A **última folha** tem só o quadro de **Informações complementares** (fatos verificados e, abaixo, o parecer do fiscal) e a **assinatura de quem gerou o PDF**: nome, cargo e matrícula do cadastro, gravados na emissão, com data, hora e código de verificação.
+- Pré-visualização (`PreviewRelatorio.tsx`): "Visualizar PDF" gera o PDF uma vez (`prepararVistoriaPdf`), mostra a distribuição das folhas e o hash; "Baixar PDF" baixa o mesmo arquivo. Sem página de despacho.
+- Rodapé de cada folha: hash de autenticação SHA-256 do conteúdo do relatório (identificação, fatos, parecer, fotos e legendas), número do RVC e paginação. Qualquer alteração no conteúdo muda o hash.
 
 A tabela continua se chamando `vistorias_ia` por compatibilidade com as migrações já aplicadas; as colunas da antiga análise (`relatorio`, `modelo`, `status`) não são mais usadas pela tela.
