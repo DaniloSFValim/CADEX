@@ -35,6 +35,9 @@ const PUBLICAS: { nome: string; caminho: string; cenario?: Partial<Cenario> }[] 
   { nome: 'consulta de obras com avisos', caminho: '/consulta/obras', cenario: { licencas: [], avisos: AVISOS } },
   { nome: 'mapa de obras (tela cheia)', caminho: '/consulta/mapa', cenario: { licencas: [] } },
   { nome: 'consulta (empresas)', caminho: '/consulta' },
+  { nome: 'verificação de relatório de vistoria', caminho: '/documento/DAF9-E93E', cenario: { rvcs: { 'DAF9-E93E': {
+    numero: 123, data_relatorio: '2026-10-29', tipo: 'drenagem', emitido_em: '2026-10-29T18:40:12Z', emissor_nome: 'Leandro Faria',
+    emissor_cargo: 'Assistente A', hash: 'a'.repeat(64), hash_arquivo: 'b'.repeat(64) } } } },
   { nome: 'entrada na área restrita', caminho: '/entrar' },
 ];
 
@@ -67,6 +70,7 @@ test.describe('acessibilidade automatizada (axe, WCAG AA): públicas', () => {
       await instalarBackend(page, tela.cenario ?? {});
       await page.goto(tela.caminho);
       if (tela.cenario?.avisos?.length) await expect(page.getByRole('group', { name: '1 de 3' })).toBeVisible();
+      if (tela.cenario?.rvcs) await expect(page.getByText('Relatório emitido pelo CADEX')).toBeVisible();
       expect(await varrer(page)).toEqual([]);
     });
   }

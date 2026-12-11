@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { instalarBackend, SB } from './apoio/backend';
 import type { VistoriaIa } from '../src/lib/vistoriaIa';
@@ -12,6 +14,7 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   await context.setGeolocation({ latitude: -22.898, longitude: -43.12, accuracy: 5 });
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAU0lEQVR4nO3PQQ3AIADAQEA1IpCDwIngcVnSU9DOfc/4s6UDXjWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaB9IDcCGAuJbIkAAAAASUVORK5CYII=', 'base64');
   const vistorias: VistoriaIa[] = [];
+  const arquivosRegistrados: string[] = [];
   const json = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   await page.route(`${SB}/**`, async (route) => {
     const req = route.request(); const path = new URL(req.url()).pathname;
@@ -25,6 +28,13 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
     }
     if (path.includes('/functions/')) throw new Error('O relatório fotográfico não chama funções de IA.');
     // Registro da emissão do PDF (RPC): devolve a emissão, sem criar vistoria.
+    // Hash do arquivo gerado, gravado na emissão para a conferência pública.
+    if (path.endsWith('/rpc/registrar_arquivo_vistoria')) {
+      const { _hash_arquivo } = req.postDataJSON() as { _hash_arquivo: string };
+      expect(_hash_arquivo).toMatch(/^[0-9a-f]{64}$/);
+      arquivosRegistrados.push(_hash_arquivo);
+      return route.fulfill({ status: 204, headers: json });
+    }
     if (path.endsWith('/rpc/registrar_emissao_vistoria')) {
       // A listagem passa a contar a emissão (embed vistoria_emissoes(count)): a data do relatório trava.
       if (vistorias[0]) Object.assign(vistorias[0], { vistoria_emissoes: [{ count: 1 }] });
@@ -124,6 +134,9 @@ test('fiscal ordena e legenda fotos, registra relatório fotográfico sem IA, ed
   const arquivo = await download;
   expect(arquivo.suggestedFilename()).toBe('RVC-45-040_123_2026.pdf');
   await arquivo.saveAs('/tmp/cadex-align/qa/fluxo-rvc.pdf');
+  // O hash gravado na emissão é o do arquivo baixado: a conferência pública compara exatamente este PDF.
+  const baixado = readFileSync('/tmp/cadex-align/qa/fluxo-rvc.pdf');
+  expect(arquivosRegistrados).toEqual([createHash('sha256').update(baixado).digest('hex')]);
   await previa.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(previa).toHaveCount(0);
   // Depois da emissão do PDF, a data do relatório fica fixa.
