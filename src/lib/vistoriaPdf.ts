@@ -4,6 +4,7 @@ import { dataDoDia, diaSemanaDoDia } from './vistoriaCampos';
 import { COR_CINZA, COR_FIO, COR_MARCA, COR_TINTA, MARGEM } from './pdfFolha';
 import { lerBrasao } from './brasao';
 import { FONTE_RESERVA, registrarFontePdf } from './pdfFonte';
+import { enderecoConferencia, hashDoArquivo, registrarArquivoRvc } from './verificacaoRvc';
 import { supabase } from './supabase';
 
 // ---------------------------------------------------------------------
@@ -25,6 +26,9 @@ const M = MARGEM;
 const FUSO = 'America/Sao_Paulo';
 /** Fonte do documento: Public Sans quando registrada, Helvetica se não for possível. */
 let F = FONTE_RESERVA;
+/** Site onde o código do relatório é conferido (o mesmo de onde o PDF foi gerado). */
+const ORIGEM_PADRAO = 'https://cadex-niteroi.vercel.app';
+let ORIGEM = ORIGEM_PADRAO;
 /** Bordas das tabelas e da grade de fotos: mais firmes que o fio, como no modelo em Word. */
 const COR_GRADE: [number, number, number] = [128, 138, 146];
 
@@ -379,7 +383,9 @@ function rodape(pdf: jsPDF, v: VistoriaIa, hash: string, pagina: number, total: 
   pdf.setFontSize(6.5).setTextColor(...COR_CINZA);
   const [det] = pdf.splitTextToSize(detalhesEmissao(emissao, v.criado_em), W - 2 * M) as string[];
   pdf.text(det ?? '', M, y + 8);
-  pdf.text(`RVC nº ${v.numero ?? '—'} · Qualquer alteração no conteúdo muda o hash.`, M, y + 11.8);
+  pdf.text(emissao
+    ? `RVC nº ${v.numero ?? '—'} · Confira a autenticidade em ${enderecoConferencia(ORIGEM, emissao.codigo_verificacao)}`
+    : `RVC nº ${v.numero ?? '—'} · Qualquer alteração no conteúdo muda o hash.`, M, y + 11.8);
   pdf.text(`Página ${pagina} de ${total}`, W - M, y + 11.8, { align: 'right' });
   pdf.setTextColor(...COR_TINTA);
 }
@@ -398,18 +404,19 @@ export function assinaturaRvc(e: EmissaoRvc | undefined): { nome: string; funcao
   return {
     nome: e.emissor_nome,
     funcao: [cargo, matricula && `Matrícula ${matricula}`].filter(Boolean).join(' · '),
-    autenticacao: `Assinado eletronicamente no CADEX em ${dataHoraEmissao(e.emitido_em)} · Código ${e.codigo_verificacao}`,
+    // O RVC é assinado no SEI; aqui só se registra a emissão, sem prometer assinatura que o CADEX não faz.
+    autenticacao: `Emitido e registrado no CADEX em ${dataHoraEmissao(e.emitido_em)} · Código ${e.codigo_verificacao}`,
   };
 }
 
 /** Altura reservada ao bloco de assinatura (espaço para assinar, linha, nome, função e autenticação). */
-const ASSINATURA_H = 38;
+const ASSINATURA_H = 64;
 
 /**
  * Última folha: só o campo de informações complementares, num quadro com borda, e a assinatura de quem
  * gerou o relatório. A fonte encolhe para o texto caber sem empurrar a assinatura para fora da folha.
  */
-function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number, emissao: EmissaoRvc | undefined) {
+async function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number, emissao: EmissaoRvc | undefined) {
   const W = larg(pdf) - 2 * M; const fimY = alt(pdf) - RODAPE_H - 4; const pad = 4;
   const texto = textoComplementar(v);
   let tam = 10; let linhas: string[] = [];
@@ -431,6 +438,15 @@ function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number, emissao: Emiss
   let yl = ya + 4.6;
   if (a.funcao) { yl += 4.2; pdf.setFont(F, 'normal').setFontSize(8.5).text(a.funcao, cx, yl, { align: 'center' }); }
   pdf.setFont(F, 'normal').setFontSize(7).setTextColor(...COR_CINZA).text(a.autenticacao, cx, yl + 4.2, { align: 'center' });
+  if (emissao) {
+    // QR e endereço de conferência: abre a verificação pública e permite comparar o arquivo.
+    const endereco = enderecoConferencia(ORIGEM, emissao.codigo_verificacao);
+    const QRCode = (await import('qrcode')).default;
+    const qr = await QRCode.toDataURL(`${ORIGEM.replace(/\/$/, '')}/documento/${emissao.codigo_verificacao}`, { margin: 0, errorCorrectionLevel: 'M', width: 240 });
+    const lado = 18; const yq = yl + 8;
+    pdf.addImage(qr, 'PNG', cx - lado / 2, yq, lado, lado);
+    pdf.setFontSize(6.8).text(`Confira a autenticidade e o arquivo em ${endereco}`, cx, yq + lado + 3.6, { align: 'center' });
+  }
   pdf.setTextColor(...COR_TINTA);
 }
 
@@ -438,7 +454,8 @@ function folhaComplementar(pdf: jsPDF, v: VistoriaIa, y0: number, emissao: Emiss
 export type FontePdf = 'cadex' | 'reserva';
 
 /** Monta o RVC: folhas retrato com fotos inteiras reorganizadas e, sempre por último, a folha de informações complementares. */
-async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, emissao?: EmissaoRvc, fonte: FontePdf = 'cadex'): Promise<{ blob: Blob; folhas: FolhaFotos[] }> {
+async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, emissao?: EmissaoRvc, fonte: FontePdf = 'cadex', origem: string = ORIGEM_PADRAO): Promise<{ blob: Blob; folhas: FolhaFotos[] }> {
+  ORIGEM = origem || ORIGEM_PADRAO;
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   F = fonte === 'cadex' ? await registrarFontePdf(pdf) : FONTE_RESERVA;
@@ -466,15 +483,15 @@ async function montarVistoriaPdf(v: VistoriaIa, fotos: string[], logo?: string, 
   // Sem fotos, a folha complementar é a primeira e leva a tabela completa com a faixa da seção.
   if (folhas.length) pdf.addPage('a4', 'portrait');
   const yc = folhas.length ? topoContinuacao(pdf, logo, 'Informações complementares') : cabecalhoRvc(pdf, v, 'Informações complementares', logo);
-  folhaComplementar(pdf, v, yc, emissao);
+  await folhaComplementar(pdf, v, yc, emissao);
   const hash = await hashRelatorio(v);
   const total = pdf.getNumberOfPages();
   for (let n = 1; n <= total; n++) { pdf.setPage(n); rodape(pdf, v, hash, n, total, emissao); }
   return { blob: pdf.output('blob'), folhas };
 }
 
-export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string, emissao?: EmissaoRvc, fonte: FontePdf = 'cadex'): Promise<Blob> {
-  return (await montarVistoriaPdf(v, fotos, logo, emissao, fonte)).blob;
+export async function gerarVistoriaPdf(v: VistoriaIa, fotos: string[] = [], logo?: string, emissao?: EmissaoRvc, fonte: FontePdf = 'cadex', origem?: string): Promise<Blob> {
+  return (await montarVistoriaPdf(v, fotos, logo, emissao, fonte, origem)).blob;
 }
 
 async function lerComoDataUrl(blob: Blob): Promise<string> {
@@ -488,7 +505,7 @@ export function nomeArquivoRvc(v: VistoriaIa): string {
   return `RVC-${v.numero ?? v.id.slice(0, 8)}${proc ? `-${proc}` : ''}.pdf`;
 }
 
-export interface PdfPreparado { blob: Blob; hash: string; folhas: FolhaFotos[]; nome: string; emissao: EmissaoRvc }
+export interface PdfPreparado { blob: Blob; hash: string; hashArquivo: string; folhas: FolhaFotos[]; nome: string; emissao: EmissaoRvc }
 
 /** Registra a emissão no servidor (data/hora, IP, emissor) e devolve os dados para o rodapé. */
 async function registrarEmissao(v: VistoriaIa, hash: string): Promise<EmissaoRvc> {
@@ -510,8 +527,12 @@ export async function prepararVistoriaPdf(v: VistoriaIa): Promise<PdfPreparado> 
   }
   const hash = await hashRelatorio(v);
   const emissao = await registrarEmissao(v, hash);
-  const { blob, folhas } = await montarVistoriaPdf(v, fotos, await lerBrasao(), emissao);
-  return { blob, hash, folhas, nome: nomeArquivoRvc(v), emissao };
+  const origem = typeof window !== 'undefined' ? window.location.origin : ORIGEM_PADRAO;
+  const { blob, folhas } = await montarVistoriaPdf(v, fotos, await lerBrasao(), emissao, 'cadex', origem);
+  // O hash do próprio arquivo fica na emissão: quem receber o PDF confere se é idêntico ao emitido.
+  const hashArquivo = await hashDoArquivo(blob);
+  await registrarArquivoRvc(emissao.codigo_verificacao, hashArquivo);
+  return { blob, hash, hashArquivo, folhas, nome: nomeArquivoRvc(v), emissao };
 }
 
 export function baixarBlob(blob: Blob, nome: string): void {

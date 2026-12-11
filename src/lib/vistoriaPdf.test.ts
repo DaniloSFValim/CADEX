@@ -120,7 +120,7 @@ describe('Relatório fotográfico (RVC)', () => {
     const e = { emitido_em: '2026-12-10T19:37:00Z', ip: null, emissor_nome: 'Leandro Faria', codigo_verificacao: 'DAF9-E93E', emissor_cargo: 'Assistente A', emissor_matricula: '1245910-0' };
     expect(assinaturaRvc(e)).toEqual({
       nome: 'Leandro Faria', funcao: 'Assistente A · Matrícula 1245910-0',
-      autenticacao: 'Assinado eletronicamente no CADEX em 10/12/2026 16:37:00 (horário de Brasília) · Código DAF9-E93E',
+      autenticacao: 'Emitido e registrado no CADEX em 10/12/2026 16:37:00 (horário de Brasília) · Código DAF9-E93E',
     });
     expect(assinaturaRvc({ ...e, emissor_cargo: null, emissor_matricula: ' ' }).funcao).toBe('');
     expect(assinaturaRvc(undefined).autenticacao).toBe('Emissão não registrada');
@@ -141,6 +141,10 @@ describe('Relatório fotográfico (RVC)', () => {
     expect(texto.match(/PREFEITURA MUNICIPAL DE NITER/g)?.length).toBe(n);
     for (const t of ['(Leandro Faria)', 'Assistente A', 'Notificar.']) expect(texto).toContain(t);
     for (const t of ['TIPO DE VISTORIA', 'Empresa X', 'RESPONS']) expect(texto).not.toContain(t);
+    // O CADEX registra a emissão; a assinatura é no SEI. O rodapé aponta para a conferência pública.
+    expect(texto).not.toContain('Assinado eletronicamente');
+    expect(texto).toContain('Emitido e registrado no CADEX');
+    expect(texto).toContain('Confira a autenticidade em cadex-niteroi.vercel.app/documento/DAF9-E93E');
   });
   it('PDF usa a Public Sans do CADEX', async () => {
     const texto = await (await gerarVistoriaPdf(v)).text();

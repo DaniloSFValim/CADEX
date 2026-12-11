@@ -6,6 +6,8 @@ import { ErrorNote, Spinner } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { SITUACAO_LABEL, podeAtuar, type SituacaoEfetiva } from '../lib/empresas';
 import { TITULO_DOCUMENTO, numeroDocumento, verificarDocumento, type VerificacaoDocumento } from '../lib/documentos';
+import { VerificacaoRvc } from '../components/vistoria/VerificacaoRvc';
+import { ehCodigoRvc } from '../lib/verificacaoRvc';
 
 /**
  * Página aberta pelo QR Code de um documento oficial. Confere a autenticidade
@@ -13,6 +15,22 @@ import { TITULO_DOCUMENTO, numeroDocumento, verificarDocumento, type Verificacao
  */
 export default function VerificarDocumento() {
   const { codigo = '' } = useParams();
+  // Relatório fotográfico (código "DAF9-E93E") e documentos de empresa usam a mesma página e o mesmo QR.
+  const rvc = ehCodigoRvc(codigo);
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Cabecalho />
+      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
+        <h1 className="font-display text-2xl font-semibold text-tinta-900">{rvc ? 'Verificação de relatório de vistoria' : 'Verificação de documento'}</h1>
+        <p className="mt-2 text-sm text-tinta-600">Código: <span className="tabular font-semibold">{codigo}</span></p>
+        {rvc ? <VerificacaoRvc codigo={codigo} /> : <DocumentoEmpresa codigo={codigo} />}
+      </main>
+      <Rodape />
+    </div>
+  );
+}
+
+function DocumentoEmpresa({ codigo }: { codigo: string }) {
   const [resultado, setResultado] = useState<VerificacaoDocumento | null | undefined>(undefined);
   const [erro, setErro] = useState<unknown>(null);
 
@@ -28,12 +46,6 @@ export default function VerificarDocumento() {
   const atuando = resultado ? podeAtuar(resultado.situacao_atual as SituacaoEfetiva) : false;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Cabecalho />
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
-        <h1 className="font-display text-2xl font-semibold text-tinta-900">Verificação de documento</h1>
-        <p className="mt-2 text-sm text-tinta-600">Código: <span className="tabular font-semibold">{codigo}</span></p>
-
         <section className="mt-8" aria-live="polite">
           <ErrorNote error={erro} />
           {!resultado && resultado !== null && !erro && <Spinner />}
@@ -66,8 +78,5 @@ export default function VerificarDocumento() {
             </div>
           )}
         </section>
-      </main>
-      <Rodape />
-    </div>
   );
 }

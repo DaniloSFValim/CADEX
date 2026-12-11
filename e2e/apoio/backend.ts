@@ -47,6 +47,8 @@ export interface Cenario {
   pedidos?: Record<string, unknown>[];
   /** Avisos do banner da página inicial (tabela avisos_publicos). */
   avisos?: Record<string, unknown>[];
+  /** Emissões de RVC conferíveis pelo código (rpc verificar_rvc), indexadas pelo código. */
+  rvcs?: Record<string, Record<string, unknown>>;
 }
 
 export interface Chamada {
@@ -372,6 +374,11 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       const { p_pedido, p_resolucao } = corpo as { p_pedido: string; p_resolucao: string };
       estado.pedidos = (estado.pedidos ?? []).map((p) => (p.id === p_pedido ? { ...p, resolucao: p_resolucao, resolvido_em: new Date().toISOString() } : p));
       return vazio();
+    }
+    if (caminho === 'rpc/verificar_rvc') {
+      const codigo = String((corpo as { p_codigo?: string } | null)?.p_codigo ?? '').trim().toUpperCase();
+      const achado = estado.rvcs?.[codigo];
+      return responder(achado ? [achado] : []);
     }
     if (caminho === 'rpc/obras_publicas') return responder(obrasPublicas(estado));
     // Consulta pública de empresas: só dados da inscrição (sem contato), como consulta_publica() no banco.
