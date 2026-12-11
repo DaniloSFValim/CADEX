@@ -28,7 +28,7 @@ export const TIPO_VISTORIA_LABEL: Record<TipoVistoria, string> = {
   implantacao_antenas: 'Implantação de antenas',
   previa_licenciamento: 'Vistoria prévia para licenciamento de obras e serviços',
   pos_licenciamento: 'Vistoria pós-licenciamento de obras e serviços',
-  operacao_fiscalizacao: 'Relatório de operação de fiscalização',
+  operacao_fiscalizacao: 'Operação de Fiscalização',
   obra_licenciada: 'Obra licenciada',
   obra_sem_licenca: 'Obra sem licença',
   denuncia: 'Denúncia ou reclamação',
