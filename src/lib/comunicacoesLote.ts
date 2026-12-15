@@ -41,13 +41,13 @@ export type Compartilhado = Omit<NovaComunicacao, 'tipo_servico' | 'inicio_lat' 
  * Devolve as comunicações prontas, ou os erros de todas as linhas que falharam.
  */
 export function montarLote(
-  linhas: LinhaLote[], base: Compartilhado, hoje: string, agora: Date,
+  linhas: LinhaLote[], base: Compartilhado, hoje: string, agora: Date, semana?: string,
 ): { comunicacoes: NovaComunicacao[]; erros: ErroLote[] } {
   const comunicacoes: NovaComunicacao[] = [];
   const erros: ErroLote[] = [];
   for (const l of linhas) {
     const c: NovaComunicacao = { ...base, tipo_servico: l.tipo_servico, inicio_lat: l.lat, inicio_lng: l.lng, fim_lat: null, fim_lng: null };
-    const mensagem = validarComunicacao(c, hoje, agora);
+    const mensagem = validarComunicacao(c, hoje, agora, semana);
     if (mensagem) erros.push({ numero: l.numero, texto: `${l.lat}; ${l.lng}; ${l.tipo_servico}`, mensagem });
     else comunicacoes.push(c);
   }

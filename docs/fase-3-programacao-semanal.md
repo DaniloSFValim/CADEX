@@ -48,7 +48,12 @@ Este documento registra como as empresas de telecom informam a programação de 
 
 ## Entregas
 1. **Banco:** esta migração e o teste `74_programacao_semanal`.
-2. **Portal:** tela da programação da semana (montar, enviar, prazo e "fora do prazo") e lista de serviços a confirmar.
+2. **Portal** (`components/programacao`, só para empresas de telecom ativas):
+   - Seção "Programação semanal": escolher a semana (a atual e as próximas quatro), incluir serviços um a um ou em lote, remover do rascunho e enviar. A programação vazia vira "Declarar semana sem serviços".
+   - A programação só é criada no banco quando a empresa inclui o primeiro serviço ou envia. Apenas olhar a semana não registra nada.
+   - Seção "Confirmação dos serviços": lista os serviços previstos, com o prazo e destaque para os vencidos. "Executado" só aparece depois do início. Cancelar e adiar pedem motivo, e o adiamento pede nova data.
+   - "Comunicações ao CISP" não mostra o rascunho e indica para cada comunicação se é da programação, fora dela ou a nova data de um adiamento, com a situação da execução.
+   - O formulário de comunicação é um só (`FormComunicacao`), usado na comunicação avulsa e no item da programação.
 3. **Painel do servidor e do CISP:** quem enviou, quem atrasou, confirmações pendentes, indicadores e lista interna das comunicações. Hoje não há tela interna das comunicações.
 4. **Pedido de acesso:**
    - Formulário público com CNPJ, nome, cargo e e-mail, com resposta genérica para não revelar quais empresas existem e limite de tentativas.

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { Setor } from './empresas';
 
 /** Licença na visão simplificada da empresa (view empresa_licencas): só leitura, sem dados contratuais. */
 export interface LicencaEmpresa {
@@ -22,12 +23,13 @@ export interface CadastroEmpresa {
   cnpj: string;
   codigo_cadex: string;
   ativa: boolean;
+  setores: Setor[];
 }
 
 /** Cadastro da própria empresa, em colunas simplificadas. */
 export async function buscarMinhaEmpresa(): Promise<CadastroEmpresa | null> {
   const { data, error } = await supabase
-    .from('empresas').select('id, razao_social, cnpj, codigo_cadex, ativa').maybeSingle();
+    .from('empresas').select('id, razao_social, cnpj, codigo_cadex, ativa, setores').maybeSingle();
   if (error) throw error;
   return (data as CadastroEmpresa | null) ?? null;
 }

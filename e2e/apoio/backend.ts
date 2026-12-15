@@ -34,6 +34,8 @@ export interface Cenario {
   documentos: Record<string, unknown>[];
   /** Comunicações prévias de serviço programado (tabela comunicacoes_servico). */
   comunicacoes?: Record<string, unknown>[];
+  /** Programações semanais de serviços (tabela programacoes_semanais). */
+  programacoes?: Record<string, unknown>[];
   /** Acessos de empresa ao portal (tabela empresa_usuarios). */
   representantes?: Record<string, unknown>[];
   /** Quem entra é representante de empresa (sem cadastro de servidor): só vê a própria empresa. */
@@ -228,14 +230,65 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       if (req.method() === 'POST') {
         // Lote: um pedido com várias linhas entra inteiro; a tela recebe 201 sem corpo.
         const linhas = Array.isArray(corpo) ? corpo : [corpo];
+        // Como o gatilho do banco: programado nasce "previsto"; emergência, executada.
         const novas = linhas.map((l, i) => ({
-          id: uuid(9600 + (estado.comunicacoes?.length ?? 0) + i + 1), comunicado_em: new Date().toISOString(), ...(l as object),
+          id: uuid(9600 + (estado.comunicacoes?.length ?? 0) + i + 1), comunicado_em: new Date().toISOString(),
+          programacao_id: null, remarcada_de: null, execucao_em: null, execucao_motivo: null, ...(l as object),
+          execucao: (l as { tipo?: string }).tipo === 'emergencia' ? 'executada' : 'prevista',
         }));
         estado.comunicacoes = [...(estado.comunicacoes ?? []), ...novas];
         return vazio();
       }
       const emp = (url.searchParams.get('empresa_id') ?? '').replace('eq.', '');
       return lista((estado.comunicacoes ?? []).filter((x) => x.empresa_id === emp));
+    }
+    if (caminho === 'programacoes_semanais') {
+      return lista(estado.programacoes ?? []);
+    }
+    // Programação semanal: as funções do banco, na forma mínima que a tela usa (migração 20261217120000).
+    if (caminho === 'rpc/abrir_programacao') {
+      const emp = estado.acessoEmpresa?.empresa_id;
+      const semana = (corpo as { p_semana: string }).p_semana;
+      const achada = (estado.programacoes ?? []).find((p) => p.empresa_id === emp && p.semana_inicio === semana);
+      if (achada) return responder(achada.id);
+      const nova = { id: uuid(9700 + (estado.programacoes?.length ?? 0) + 1), empresa_id: emp, semana_inicio: semana,
+        aberta_em: new Date().toISOString(), enviada_em: null, fora_do_prazo: null };
+      estado.programacoes = [...(estado.programacoes ?? []), nova];
+      return responder(nova.id);
+    }
+    if (caminho === 'rpc/enviar_programacao') {
+      const id = (corpo as { p_id: string }).p_id;
+      const agora = new Date().toISOString();
+      estado.programacoes = (estado.programacoes ?? []).map((p) => {
+        if (p.id !== id) return p;
+        const quinta = new Date(`${String(p.semana_inicio)}T12:00:00`); quinta.setDate(quinta.getDate() - 4);
+        const d = new Date(); const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const q = `${quinta.getFullYear()}-${String(quinta.getMonth() + 1).padStart(2, '0')}-${String(quinta.getDate()).padStart(2, '0')}`;
+        return { ...p, enviada_em: agora, fora_do_prazo: hoje > q };
+      });
+      estado.comunicacoes = (estado.comunicacoes ?? []).map((c) => (c.programacao_id === id ? { ...c, comunicado_em: agora } : c));
+      return responder(agora);
+    }
+    if (caminho === 'rpc/remover_item_programacao') {
+      const id = (corpo as { p_id: string }).p_id;
+      estado.comunicacoes = (estado.comunicacoes ?? []).filter((c) => c.id !== id);
+      return vazio();
+    }
+    if (caminho === 'rpc/confirmar_execucao') {
+      const c = corpo as { p_id: string; p_execucao: string; p_motivo: string | null; p_novo_inicio: string | null; p_novo_fim: string | null };
+      const original = (estado.comunicacoes ?? []).find((x) => x.id === c.p_id);
+      let novaId: string | null = null;
+      if (original && c.p_execucao === 'adiada') {
+        novaId = uuid(9800 + (estado.comunicacoes?.length ?? 0) + 1);
+        estado.comunicacoes = [...(estado.comunicacoes ?? []), {
+          ...original, id: novaId, programacao_id: null, remarcada_de: original.id, execucao: 'prevista', execucao_em: null,
+          execucao_motivo: null, confirmar_ate: null, inicio_previsto: c.p_novo_inicio, fim_previsto: c.p_novo_fim,
+          comunicado_em: new Date().toISOString(),
+        }];
+      }
+      estado.comunicacoes = (estado.comunicacoes ?? []).map((x) => (x.id === c.p_id
+        ? { ...x, execucao: c.p_execucao, execucao_motivo: c.p_motivo, execucao_em: new Date().toISOString() } : x));
+      return responder(novaId);
     }
     if (caminho === 'empresa_usuarios') {
       if (req.method() === 'PATCH') {

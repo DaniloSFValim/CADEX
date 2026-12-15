@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { hojeISO } from './empresas';
+import { hojeISO, somaDias } from './empresas';
+import type { Execucao } from './programacao';
 
 /**
  * Comunicação ao CISP (153), em duas modalidades:
@@ -34,6 +35,16 @@ export interface ComunicacaoServico {
   inicio_lng: number | null;
   fim_lat: number | null;
   fim_lng: number | null;
+  /** Programação semanal de que o serviço faz parte; nulo = comunicação fora da programação. */
+  programacao_id: string | null;
+  /** Confirmação de execução: emergência já nasce executada. */
+  execucao: Execucao;
+  execucao_em: string | null;
+  execucao_motivo: string | null;
+  /** Serviço adiado de que esta comunicação é a nova data. */
+  remarcada_de: string | null;
+  /** Último dia para confirmar a execução (calculado pelo banco). */
+  confirmar_ate?: string | null;
 }
 
 export interface NovaComunicacao {
@@ -53,6 +64,8 @@ export interface NovaComunicacao {
   inicio_lng: number | null;
   fim_lat?: number | null;
   fim_lng?: number | null;
+  /** Item de programação semanal ainda não enviada. */
+  programacao_id?: string | null;
 }
 
 const PADRAO_PLACA = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/;
@@ -65,8 +78,11 @@ export function normalizarPlacas(texto: string): string[] {
     .filter((p) => p.length > 0);
 }
 
-/** Mensagem do primeiro problema encontrado, ou null se a comunicação pode ser enviada. */
-export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora = new Date()): string | null {
+/**
+ * Mensagem do primeiro problema encontrado, ou null se a comunicação pode ser enviada.
+ * `semana` (segunda-feira): item de programação semanal, que precisa começar naquela semana.
+ */
+export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora = new Date(), semana?: string): string | null {
   if (!c.tipo_servico.trim()) return 'Informe o tipo de serviço.';
   if (!c.responsavel.trim()) return 'Informe o responsável pelo serviço.';
   if (c.placas.length === 0) return 'Informe as placas dos veículos que serão usados.';
@@ -91,6 +107,9 @@ export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora =
   if (!c.inicio_previsto) return 'Informe a data de início prevista.';
   if (c.inicio_previsto < hoje) return 'Serviço programado precisa ser registrado antes do início. A data de início já passou.';
   if (!c.fim_previsto || c.fim_previsto < c.inicio_previsto) return 'A data de fim não pode ser anterior ao início.';
+  if (semana && (c.inicio_previsto < semana || c.inicio_previsto > somaDias(semana, 6))) {
+    return 'O início do serviço precisa estar na semana da programação.';
+  }
   return null;
 }
 
@@ -121,6 +140,7 @@ export function linhaComunicacao(c: NovaComunicacao) {
     inicio_lng: c.inicio_lng,
     fim_lat: c.fim_lat ?? null,
     fim_lng: c.fim_lng ?? null,
+    ...(c.programacao_id ? { programacao_id: c.programacao_id } : {}),
   };
 }
 
