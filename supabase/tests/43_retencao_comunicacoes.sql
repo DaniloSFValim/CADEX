@@ -1,8 +1,8 @@
 -- =====================================================================
 -- Retenção e janela pública das comunicações ao CISP.
 -- Programado aparece de hoje a 15 dias à frente; emergência, de 15 dias
--- atrás até hoje. Apaga o que venceu há mais de 30 dias (último dia do
--- serviço). Datas são relativas a hoje, em Niterói.
+-- atrás até hoje. Apaga o que venceu há mais de 5 anos (último dia do
+-- serviço; antes de 20261217120000 eram 30 dias). Datas são relativas a hoje, em Niterói.
 -- =====================================================================
 begin;
 
@@ -63,26 +63,28 @@ begin
   select count(*) into n from comunicacoes_publicas where id = '00000000-0000-4000-8000-000000004313';
   perform pg_temp.assert(n = 0, 'emergência de 20 dias atrás não deveria aparecer');
 
-  -- Retenção: venceu há 40 dias (sai); venceu há 30 dias (fica).
+  -- Retenção: venceu há 5 anos e 10 dias (sai); venceu há 30 dias e há
+  -- 5 anos menos 1 dia (ficam).
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
     inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
   values ('00000000-0000-4000-8000-000000004321', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua G', 'Manutenção',
     hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1),
     ('00000000-0000-4000-8000-000000004322', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua H', 'Manutenção',
     hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1);
-  update comunicacoes_servico set inicio_previsto = hoje - 40, fim_previsto = hoje - 40
+  update comunicacoes_servico set inicio_previsto = (hoje - interval '5 years')::date - 10,
+                                  fim_previsto = (hoje - interval '5 years')::date - 10
    where id = '00000000-0000-4000-8000-000000004321';
   update comunicacoes_servico set inicio_previsto = hoje - 30, fim_previsto = hoje - 30
    where id = '00000000-0000-4000-8000-000000004322';
 
   apagadas := apagar_comunicacoes_vencidas();
-  perform pg_temp.assert(apagadas >= 1, 'deveria apagar a comunicação vencida há 40 dias, apagou ' || apagadas);
-  select count(*) into n from comunicacoes_servico where fim_previsto < hoje - 30;
-  perform pg_temp.assert(n = 0, 'ainda há comunicação vencida há mais de 30 dias');
+  perform pg_temp.assert(apagadas >= 1, 'deveria apagar a comunicação vencida há mais de 5 anos, apagou ' || apagadas);
+  select count(*) into n from comunicacoes_servico where fim_previsto < (hoje - interval '5 years')::date;
+  perform pg_temp.assert(n = 0, 'ainda há comunicação vencida há mais de 5 anos');
   select count(*) into n from comunicacoes_servico where id = '00000000-0000-4000-8000-000000004321';
-  perform pg_temp.assert(n = 0, 'comunicação vencida há 40 dias continuou no sistema');
+  perform pg_temp.assert(n = 0, 'comunicação vencida há mais de 5 anos continuou no sistema');
   select count(*) into n from comunicacoes_servico where id = '00000000-0000-4000-8000-000000004322';
-  perform pg_temp.assert(n = 1, 'comunicação vencida há 30 dias foi apagada cedo demais');
+  perform pg_temp.assert(n = 1, 'comunicação vencida há 30 dias foi apagada: a retenção é de 5 anos');
   select count(*) into n from comunicacoes_servico where id = '00000000-0000-4000-8000-000000004301';
   perform pg_temp.assert(n = 1, 'comunicação de hoje foi apagada');
 

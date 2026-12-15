@@ -1,0 +1,60 @@
+# Fase 3 — Programação semanal de serviços
+
+Este documento registra como as empresas de telecom informam a programação de serviços da semana e depois confirmam o que foi feito.
+
+## Decisões do responsável pelo produto (15/12/2026)
+| Tema | Decisão |
+| --- | --- |
+| Modelo | Agenda periódica. A empresa envia a programação da semana e depois confirma a execução. |
+| Quem participa | Só empresas de telecom, como hoje. |
+| Período | Semanal, de segunda a domingo. O prazo é quinta-feira 23h59 (Brasília) da semana anterior. |
+| Envio atrasado | É aceito e fica marcado "fora do prazo". |
+| Item da programação | Cada item é a própria comunicação de serviço programado. Ela aparece no mapa público depois do envio. A comunicação avulsa continua possível e conta como "fora da programação". |
+| Confirmação | Prazo de até 2 dias úteis depois do fim previsto. O item fica executado, cancelado ou adiado (com nova data). Item sem resposta vira pendência para o gestor e o CISP. |
+| Histórico | Guardado por 5 anos depois do fim do serviço. Antes eram 30 dias. **A Procuradoria precisa confirmar esse prazo.** |
+| Acesso | A empresa pede o acesso. O CNPJ precisa estar inscrito e o e-mail precisa ser um dos e-mails do cadastro. O gestor aprova. Na aprovação, o gestor recebe uma senha provisória, exibida uma única vez, e a envia pelo e-mail institucional. A senha precisa ser trocada no primeiro acesso. |
+
+## Regras no banco (entrega 1: `20261217120000_programacao_semanal`)
+- **Programação (`programacoes_semanais`)**
+  - Há uma programação por empresa e semana, sempre começando na segunda-feira.
+  - A empresa grava só pelas funções. `abrir_programacao(semana)` aceita da semana atual até 4 semanas à frente e só para empresa de telecom. `enviar_programacao(id)` registra o envio.
+  - No envio, o `comunicado_em` dos itens passa a ser o momento do envio.
+  - Cada item ainda exige 24 horas de antecedência. Por isso o envio é recusado enquanto houver item que comece em menos de 24 horas.
+  - Uma programação vazia enviada declara que não haverá serviço na semana.
+- **Rascunho**
+  - Itens de programação não enviada não aparecem no mapa público.
+  - A empresa pode removê-los com `remover_item_programacao`. A remoção fica na auditoria.
+  - Depois do envio, a programação fica fechada. Um serviço novo da mesma semana vira comunicação avulsa.
+- **Confirmação (`confirmar_execucao`)**
+  - A situação só pode ser `executada`, `cancelada` ou `adiada`.
+  - `executada` só vale depois do início. Cancelamento e adiamento exigem motivo.
+  - O adiamento cria uma nova comunicação com a nova data, ligada à original por `remarcada_de`. A nova comunicação também exige 24 horas de antecedência.
+  - A confirmação é definitiva. Nem o gestor a altera depois.
+  - A empresa confirma os próprios serviços, e o gestor confirma os de qualquer empresa. O CISP só lê.
+  - Emergência já nasce `executada`.
+- **Prazo de confirmação**
+  - `confirmar_ate` é uma coluna calculada: `dia_util_mais(fim_previsto, 2)`.
+  - Uma pendência é um serviço programado `prevista` com `confirmar_ate < hoje`.
+  - **Limitação:** o cálculo conta de segunda a sexta, sem feriados, porque o CADEX não tem calendário oficial.
+- **Mapa público**
+  - Saem do mapa os rascunhos, os cancelados e os adiados. O adiado aparece pela nova comunicação.
+  - Colunas e janela não mudam.
+- **Painel (`painel_programacao(semana)`)**
+  - Só servidores, incluindo o CISP, podem usá-lo.
+  - Para cada empresa de telecom ativa, mostra se tem acesso ao portal, se enviou, quando enviou, se foi no prazo, quantos itens tem e quantas confirmações estão vencidas.
+- **Retenção (`apagar_comunicacoes_vencidas`, agendamento diário já existente)**
+  - Apaga comunicações cujo fim foi há mais de 5 anos.
+  - Apaga também programações dessa idade que ficaram sem itens.
+
+## Entregas
+1. **Banco:** esta migração e o teste `74_programacao_semanal`.
+2. **Portal:** tela da programação da semana (montar, enviar, prazo e "fora do prazo") e lista de serviços a confirmar.
+3. **Painel do servidor e do CISP:** quem enviou, quem atrasou, confirmações pendentes, indicadores e lista interna das comunicações. Hoje não há tela interna das comunicações.
+4. **Pedido de acesso:**
+   - Formulário público com CNPJ, nome, cargo e e-mail, com resposta genérica para não revelar quais empresas existem e limite de tentativas.
+   - Aprovação pelo gestor, com senha provisória.
+   - Troca obrigatória da senha no primeiro acesso, por um mecanismo que ainda precisa ser criado.
+
+## Pendências jurídicas
+- Prazo de guarda de 5 anos: confirmar com a Procuradoria.
+- A emergência continua com o prazo de 72 horas do CADEX, que diverge do art. 20 da Resolução (24 horas depois da conclusão e protocolo CISP obrigatório; ver `docs/legislacao/README.md`). Esta fase não muda isso.
