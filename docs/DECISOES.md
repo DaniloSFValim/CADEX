@@ -272,4 +272,14 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - Número de 2026 ou anterior continua aceito, digitado, porque licenças emitidas antes do CADEX ainda precisam ser
   registradas. Risco residual: em 2027 alguém pode digitar um número "de 2026" para uma licença nova; o banco não tem
   como distinguir. A marca "emitida no sistema anterior" é posta depois de gravar, então não serve de trava.
-- Migração `20261224120000`.
+- A sequência de 2027 começa em 001/2027: não há número de 2027 gravado, e o gestor confirmou em 16/12/2026.
+- Migração `20261224120000`, aplicada em produção em 16/12/2026, antes do merge.
+
+### Ficha interna da empresa em PDF no padrão (16/12/2026)
+- `/empresas/:id/ficha` deixa de usar a impressão do navegador: o arquivo é um PDF no padrão dos documentos do CADEX
+  (brasão, órgão, faixa, campos e tabelas com borda em Public Sans; continua em outras folhas com brasão e órgão no topo,
+  e "Página X de Y"). A tela mostra o mesmo conteúdo (`montarFicha`) e, se impressa, sai só um aviso apontando o PDF.
+- É uso interno, com dados pessoais (CPF de responsáveis técnicos, contatos): o rodapé diz "não divulgar" e "não é
+  certidão nem ato oficial". Sem registro de emissão nem conferência de arquivo; o rodapé traz quem gerou e quando.
+- O logo da empresa sai do documento: só o brasão oficial.
+- Situação dos documentos só para quem edita, como antes.
