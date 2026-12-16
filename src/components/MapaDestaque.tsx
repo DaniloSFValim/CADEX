@@ -33,7 +33,7 @@ export default function MapaDestaque() {
     <>
       <ErrorNote error={erro} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span className="text-ink-muted">{loading ? 'Carregando intervenções…' : `${obras.length} ${obras.length === 1 ? 'obra licenciada' : 'obras licenciadas'} nos últimos 12 meses${obrasSemLocalizacao(obras) ? ` · ${obrasSemLocalizacao(obras)} sem localização` : ''}`}</span>
+        <span className="text-ink-muted">{loading ? 'Carregando intervenções…' : resumo(obras, comunicacoes, intervencoes)}</span>
       </div>
       <div className="cadex-map-preview relative overflow-hidden rounded-lg border border-line bg-surface shadow-sm" aria-busy={loading}>
         <Link to="/consulta/mapa" className="absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:text-action"><PublicIcon name="expand" />Tela cheia</Link>
@@ -43,4 +43,19 @@ export default function MapaDestaque() {
       </div>
     </>
   );
+}
+
+const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** O que o mapa mostra, camada a camada: obras dos últimos 12 meses e, se houver, serviços e obras sem licença. */
+function resumo(obras: ObraPublica[], comunicacoes: ComunicacaoPublica[], intervencoes: IntervencaoPublica[]): string {
+  const semLocal = obrasSemLocalizacao(obras);
+  const programados = comunicacoes.filter((c) => c.tipo === 'programado').length;
+  const emergencias = comunicacoes.filter((c) => c.tipo === 'emergencia').length;
+  return [
+    `${contar(obras.length, 'obra licenciada', 'obras licenciadas')} nos últimos 12 meses${semLocal ? ` (${semLocal} sem localização)` : ''}`,
+    programados ? contar(programados, 'serviço programado', 'serviços programados') : '',
+    emergencias ? contar(emergencias, 'emergência', 'emergências') : '',
+    intervencoes.length ? contar(intervencoes.length, 'obra pública sem licença', 'obras públicas sem licença') : '',
+  ].filter(Boolean).join(' · ');
 }

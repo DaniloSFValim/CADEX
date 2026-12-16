@@ -13,6 +13,7 @@ import { type TipoIntervencao as TipoDeObra } from '../../lib/tiposIntervencao';
 import { areaParaGeoJson, lerAreaWkb, lerSegmentosWkb, problemaArea, problemaSegmentos, segmentosParaGeoJson, type Anel, type Segmento } from '../../lib/areaTrecho';
 import { carregarBairrosGeo, nomeOficialBairro } from '../../lib/bairros';
 import { PADRAO_NUMERO_CORRECAO } from '../../lib/correcaoLicencas';
+import { erroNumeroDigitado, numeracaoAutomatica, numeroDoCadex } from '../../lib/numeroLicenca';
 import { CoordField, SemCadastro } from './CamposLicenca';
 const DesenhoArea = lazy(() => import('../DesenhoArea'));
 
@@ -128,6 +129,8 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
   // Licença já registrada abre só para leitura; "Editar" libera o formulário. Cadastro novo já abre editável.
   const [editando, setEditando] = useState(!licenca || abrirEditando);
   const hoje = hojeISO();
+  const numeroAutomatico = numeracaoAutomatica(hoje);
+  const numeroFixo = numeroDoCadex(licenca?.numero);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setF((x) => ({ ...x, [k]: v })); setSalvo(false); };
   const porId = useMemo(() => new Map(empresas.map((e) => [e.id, e])), [empresas]);
@@ -304,6 +307,8 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
   function montar(): { licenca: LicencaInput; trechos: Trecho[] } | string {
     if (!f.processo_sei.trim()) return 'Informe o número do processo.';
     if (f.numero.trim() && !PADRAO_NUMERO_CORRECAO.test(f.numero.trim())) return 'Nº da licença no padrão 000/AAAA (por exemplo, 084/2026).';
+    const erroNumero = erroNumeroDigitado(f.numero, licenca?.numero);
+    if (erroNumero) return erroNumero;
     if (!f.tipo_intervencao) return 'Escolha o tipo de intervenção: obra ou serviço.';
     if (publica && !contratanteOrgaoId) return 'Obra ou serviço público: escolha o órgão ou a autarquia contratante.';
     if (executoraSemCadastro && !anterior) {
@@ -413,6 +418,8 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
     const agora = new Date().toISOString();
     setPrevia({
       ...(m.licenca as LicencaComTrechos),
+      // De 2027 em diante o número só sai ao gravar a deferida.
+      numero: m.licenca.numero ?? (numeroAutomatico ? 'a gerar' : null),
       id: 'previa',
       codigo_publico: 'PREVIA',
       empresas_no_deferimento: null,
@@ -568,8 +575,14 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
             </Field>
           )}
           {/* Sempre visível: a prévia usa número e datas. Obrigatórios só quando deferida. */}
-          <Field label="Nº da licença" required={deferindo} hint="Numeração própria da SECONSER, no padrão 000/AAAA.">
-            <input className={inputClass} required={deferindo} disabled={ro} value={f.numero} onChange={(e) => set('numero', e.target.value)} />
+          {/* De 2027 em diante o banco numera ao gravar a deferida sem número; o número gerado não muda. */}
+          <Field label="Nº da licença" required={deferindo && !numeroAutomatico}
+                 hint={numeroFixo ? 'Número gerado pelo CADEX. Não muda.'
+                   : numeroAutomatico ? 'O CADEX numera ao gravar a licença deferida. Preencha só para licença emitida até 2026.'
+                   : 'Numeração própria da SECONSER, no padrão 000/AAAA. De 2027 em diante, o CADEX numera.'}>
+            <input className={inputClass} required={deferindo && !numeroAutomatico} disabled={ro || numeroFixo} value={f.numero}
+                   placeholder={numeroAutomatico && !numeroFixo ? 'Gerado ao gravar' : undefined}
+                   onChange={(e) => set('numero', e.target.value)} />
           </Field>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">

@@ -263,3 +263,13 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   programado com execução confirmada pela empresa (rascunho nunca é confirmado); emergência registrada (já nasce executada).
 - Sem placas nem responsável, embora o servidor os veja: o relatório pode sair do órgão.
 - Fora desta entrega: obras e serviços sem licença (`intervencoes_sem_licenca`) executados pela empresa.
+
+### Numeração automática das licenças a partir de 01/01/2027 (16/12/2026)
+- De 01/01/2027 (Brasília) em diante o CADEX gera o número da licença, no padrão 000/AAAA, ao gravar a licença deferida
+  sem número (na criação ou na deferição). A sequência é de cada ano, começa depois do maior número já gravado no ano
+  (inclusive na lixeira) e nunca reaproveita número (`licencas_numeracao`, gatilho `licencas_a_numerar`).
+- Número com ano de 2027 em diante nunca é digitado (o banco recusa já em 2026), e o número gerado não muda nem some.
+- Número de 2026 ou anterior continua aceito, digitado, porque licenças emitidas antes do CADEX ainda precisam ser
+  registradas. Risco residual: em 2027 alguém pode digitar um número "de 2026" para uma licença nova; o banco não tem
+  como distinguir. A marca "emitida no sistema anterior" é posta depois de gravar, então não serve de trava.
+- Migração `20261224120000`.
