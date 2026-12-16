@@ -5,18 +5,12 @@ import { dataBR } from '../../Situacao';
 import { Badge, Empty, ErrorNote, Field, Spinner, inputClass, tabela } from '../../ui';
 import { hojeISO } from '../../../lib/empresas';
 import {
-  ORIGEM_LABEL, SITUACAO_ENVIO, carregarPainel, listarConfirmacoesVencidas, listarServicosDaSemana, origemServico, pendente,
+  ORIGEM_LABEL, SITUACAO_ENVIO, carregarPainel, diasVencida, listarConfirmacoesVencidas, listarServicosDaSemana, origemServico, pendente,
   resumoPainel, semanasDoPainel, situacaoEnvio, type LinhaPainel, type ServicoPainel, type SituacaoEnvio,
 } from '../../../lib/painelProgramacao';
 import { EXECUCAO_LABEL, TOM_EXECUCAO, confirmarAte, quintaDoPrazo, type Execucao } from '../../../lib/programacao';
 
 const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-
-/** Dias corridos entre duas datas AAAA-MM-DD, sem fuso. */
-function diasEntre(de: string, ate: string): number {
-  const utc = (d: string) => { const [a, m, dia] = d.split('-').map(Number); return Date.UTC(a, m - 1, dia); };
-  return Math.round((utc(ate) - utc(de)) / 86_400_000);
-}
 
 /** Primeiro o que pede ação: não enviada, fora do prazo, em montagem… e por fim quem não tem acesso. */
 const ORDEM: SituacaoEnvio[] = ['nao_enviada', 'fora_do_prazo', 'em_montagem', 'aguardando', 'enviada', 'sem_acesso'];
@@ -151,7 +145,7 @@ export function PainelProgramacao() {
                   </div>
                 </div>
                 <div className="text-right text-xs">
-                  <Badge tom="ruim">Vencida há {diasEntre(confirmarAte(c), hoje)} dia{diasEntre(confirmarAte(c), hoje) === 1 ? '' : 's'}</Badge>
+                  <Badge tom="ruim">Vencida há {diasVencida(c, hoje)} dia{diasVencida(c, hoje) === 1 ? '' : 's'}</Badge>
                   <div className="mt-1 text-tinta-500">prazo {dataBR(confirmarAte(c))}</div>
                 </div>
               </li>
