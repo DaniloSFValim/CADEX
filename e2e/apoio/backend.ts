@@ -262,8 +262,38 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
         estado.comunicacoes = [...(estado.comunicacoes ?? []), ...novas];
         return vazio();
       }
-      const emp = (url.searchParams.get('empresa_id') ?? '').replace('eq.', '');
-      return lista((estado.comunicacoes ?? []).filter((x) => x.empresa_id === emp));
+      // Empresa só vê as próprias (RLS); servidor vê todas, com a empresa e a programação embutidas.
+      if (estado.acessoEmpresa) {
+        const emp = (url.searchParams.get('empresa_id') ?? '').replace('eq.', '');
+        return lista((estado.comunicacoes ?? []).filter((x) => x.empresa_id === emp));
+      }
+      return lista((estado.comunicacoes ?? []).map((c) => {
+        const e = estado.empresas.find((y) => y.id === c.empresa_id);
+        const p = (estado.programacoes ?? []).find((y) => y.id === c.programacao_id);
+        return { ...c, empresas: e ? { razao_social: e.razao_social, codigo_cadex: e.codigo_cadex } : null,
+          programacoes_semanais: p ? { enviada_em: p.enviada_em } : null };
+      }));
+    }
+    // Painel da programação (servidores): uma linha por empresa de telecom ativa, como painel_programacao.
+    if (caminho === 'rpc/painel_programacao') {
+      const semana = (corpo as { p_semana: string }).p_semana;
+      const hoje = new Date().toISOString().slice(0, 10);
+      const quinta = new Date(`${semana}T12:00:00Z`); quinta.setUTCDate(quinta.getUTCDate() - 4);
+      const prazo = `${quinta.toISOString().slice(0, 10)}T23:59:59-03:00`;
+      return responder(estado.empresas
+        .filter((e) => e.ativa && (e.setores ?? []).includes('telecom'))
+        .map((e) => {
+          const p = (estado.programacoes ?? []).find((y) => y.empresa_id === e.id && y.semana_inicio === semana);
+          const itens = (estado.comunicacoes ?? []).filter((c) => p && c.programacao_id === p.id);
+          return {
+            empresa_id: e.id, razao_social: e.razao_social, codigo_cadex: e.codigo_cadex,
+            com_acesso: (estado.representantes ?? []).some((r) => r.empresa_id === e.id && r.ativo !== false),
+            programacao_id: p?.id ?? null, enviada_em: p?.enviada_em ?? null, fora_do_prazo: p?.fora_do_prazo ?? null, prazo,
+            itens: itens.length,
+            confirmacoes_vencidas: itens.filter((c) => c.execucao === 'prevista' && String(c.confirmar_ate ?? '9999') < hoje).length,
+          };
+        })
+        .sort((a, b) => a.razao_social.localeCompare(b.razao_social)));
     }
     if (caminho === 'programacoes_semanais') {
       return lista(estado.programacoes ?? []);
