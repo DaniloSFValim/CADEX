@@ -25,8 +25,8 @@ test('a lista mostra tipo e situação; a ficha da empresa mostra o que já exec
   // Ficha da terceirizada: a atuação aparece lá, com o link para as obras.
   await terceirizada.getByRole('link', { name: /Terceirizada Alfa/i }).click();
   await expect(page).toHaveURL(/\/consulta\/empresa\//);
-  await expect(page.getByText('Executou 1 obra')).toBeVisible();
-  await page.getByRole('link', { name: 'Ver obras' }).click();
+  await expect(page.getByText(/1 obra licenciada \(1 em andamento ou programada\): como executora/)).toBeVisible();
+  await page.getByRole('link', { name: 'Ver obras', exact: true }).click();
   await expect(page).toHaveURL(/\/consulta\/obras\/executora\/terceirizada/);
 });
 
@@ -34,9 +34,28 @@ test('a ficha da contratante mostra as obras que contratou', async ({ page }) =>
   await instalarBackend(page, { licencas: [licenca({ contratante_id: 'op1' })] });
   await page.goto('/consulta');
   await page.locator('tr', { hasText: 'Operadora Um S.A.' }).getByRole('link', { name: /Operadora Um/i }).click();
-  await expect(page.getByText('Contratou 1 obra')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ver obras contratadas' }))
+  await expect(page.getByText(/1 obra licenciada .*: como contratante/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver obras', exact: true }))
     .toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
+});
+
+test('a ficha conta uma vez a obra que a empresa contratou e executou', async ({ page }) => {
+  // Uma obra própria (contratou e executou) e uma executada pela terceirizada: são 2 obras, não 3.
+  await instalarBackend(page, { licencas: [licenca({ executora_id: 'op1', contratante_id: 'op1' }), licenca({ contratante_id: 'op1' })] });
+  await page.goto('/consulta');
+  await page.locator('tr', { hasText: 'Operadora Um S.A.' }).getByRole('link', { name: /Operadora Um/i }).click();
+  await expect(page.getByText(/2 obras licenciadas .*: contratou 2 e executou 1 delas/)).toBeVisible();
+  await expect(page.getByText(/Executou|Contratou/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ver as executadas' })).toHaveAttribute('href', '/consulta/obras/executora/opum');
+  await expect(page.getByRole('link', { name: 'Ver as contratadas' })).toHaveAttribute('href', '/consulta/obras/concessionaria/opum');
+});
+
+test('a ficha da concessionária que executa as próprias obras mostra uma linha só', async ({ page }) => {
+  await instalarBackend(page, { licencas: [licenca({ executora_id: 'op1', contratante_id: 'op1' })] });
+  await page.goto('/consulta');
+  await page.locator('tr', { hasText: 'Operadora Um S.A.' }).getByRole('link', { name: /Operadora Um/i }).click();
+  await expect(page.getByText(/1 obra licenciada .*: contratou e executou a obra/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver obras', exact: true })).toHaveAttribute('href', '/consulta/obras/executora/opum');
 });
 
 test('empresa apta com cadastro desativado aparece impedida no selo, no filtro e na ficha', async ({ page }) => {

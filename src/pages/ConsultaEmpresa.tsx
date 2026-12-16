@@ -12,7 +12,7 @@ import { caixaNome } from '../lib/caixaNome';
 import { formatCnpj } from '../lib/cnpj';
 import { lerBrasao } from '../lib/brasao';
 import { gerarPdfEmpresaPublica } from '../lib/empresaPublicaPdf';
-import { SITUACAO_PUBLICA_LABEL, atuacaoPorExecutora, buscarObrasPublicas, chaveNome, contratacaoPorContratante, nomeNoMapa, type AtuacaoExecutora, type ObraPublica } from '../lib/obras';
+import { SITUACAO_PUBLICA_LABEL, buscarObrasPublicas, chaveNome, nomeNoMapa, papelNasObras, participacaoEmObras, type ObraPublica, type ParticipacaoEmObras } from '../lib/obras';
 import {
   SETOR_LABEL, TIPO_LABEL,
   buscarFichaPublicaEmpresa, consultaPublica, declaracaoSituacaoPublica, habilitadaParaAtuar, listaComE,
@@ -38,8 +38,6 @@ export default function ConsultaEmpresa() {
   const [pdfPronto, setPdfPronto] = useState<Blob | null>(null);
   const [obrasCarregadas, setObrasCarregadas] = useState(false);
   const [erroObras, setErroObras] = useState<unknown>(null);
-  const [atuacao, setAtuacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
-  const [contratacao, setContratacao] = useState<Map<string, AtuacaoExecutora>>(new Map());
   const [obras, setObras] = useState<ObraPublica[]>([]);
 
   useEffect(() => { consultaPublica().then(setLinhas).catch(setError); }, []);
@@ -56,8 +54,8 @@ export default function ConsultaEmpresa() {
   }, [codigo]);
   useEffect(() => {
     buscarObrasPublicas()
-      .then((o) => { setObrasCarregadas(true); setObras(o); setAtuacao(atuacaoPorExecutora(o)); setContratacao(contratacaoPorContratante(o)); })
-      .catch((erro) => { setErroObras(erro); setAtuacao(new Map()); setContratacao(new Map()); });
+      .then((o) => { setObrasCarregadas(true); setObras(o); })
+      .catch((erro) => { setErroObras(erro); setObras([]); });
   }, []);
 
   const l = useMemo(
@@ -65,8 +63,7 @@ export default function ConsultaEmpresa() {
     [linhas, codigo],
   );
   const chave = l ? chaveNome(nomeNoMapa(l)) : '';
-  const atua = atuacao.get(chave);
-  const contrata = contratacao.get(chave);
+  const participacao = useMemo(() => participacaoEmObras(obras, chave), [obras, chave]);
   const impedida = l ? !habilitadaParaAtuar(l) : false;
   // Obras mais recentes em que a empresa executou ou contratou, as em andamento primeiro.
   const recentes = useMemo(() => {
@@ -263,17 +260,20 @@ export default function ConsultaEmpresa() {
                   )}
                 </div>
 
-                {(atua?.total || contrata?.total) ? (
+                {participacao.total > 0 ? (
                   <div className="border-t border-tinta-100 p-5 text-sm text-tinta-800">
                     <p className="font-semibold text-tinta-900">Obras</p>
-                    <ul className="mt-2 space-y-1">
-                      {atua && atua.total > 0 && (
-                        <li>Executou {atua.total} {atua.total === 1 ? 'obra' : 'obras'}{detalheObras(atua)} · <Link to={`/consulta/obras/executora/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras</Link></li>
+                    <p className="mt-2">
+                      {participacao.total} {participacao.total === 1 ? 'obra licenciada' : 'obras licenciadas'}{detalheObras(participacao)}: {papelNasObras(participacao)}
+                      {participacao.executou > 0 && (participacao.contratou === 0 || participacao.ambas === participacao.total) ? (
+                        <> · <Link to={`/consulta/obras/executora/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras</Link></>
+                      ) : participacao.executou === 0 ? (
+                        <> · <Link to={`/consulta/obras/concessionaria/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras</Link></>
+                      ) : (
+                        <> · <Link to={`/consulta/obras/executora/${encodeURIComponent(chave)}`} className={linkTexto}>Ver as executadas</Link>
+                          {' · '}<Link to={`/consulta/obras/concessionaria/${encodeURIComponent(chave)}`} className={linkTexto}>Ver as contratadas</Link></>
                       )}
-                      {contrata && contrata.total > 0 && (
-                        <li>Contratou {contrata.total} {contrata.total === 1 ? 'obra' : 'obras'}{detalheObras(contrata)} · <Link to={`/consulta/obras/concessionaria/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras contratadas</Link></li>
-                      )}
-                    </ul>
+                    </p>
                     {recentes.length > 0 && (
                       <ul className="mt-4 divide-y divide-tinta-100 border-t border-tinta-100">
                         {recentes.map((o) => (
@@ -308,7 +308,7 @@ export default function ConsultaEmpresa() {
 }
 
 /** "(2 em andamento ou programadas, 5 encerradas)": só as partes que existem. */
-function detalheObras(a: AtuacaoExecutora): string {
+function detalheObras(a: ParticipacaoEmObras): string {
   const encerradas = a.total - a.vigentes;
   const partes = [
     a.vigentes > 0 ? `${a.vigentes} em andamento ou ${a.vigentes === 1 ? 'programada' : 'programadas'}` : '',

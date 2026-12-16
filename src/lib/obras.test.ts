@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anosDasObras, atuacaoPorExecutora, contratacaoPorContratante, chaveNome, nomeNoMapa, barraNoAno, filtrarObras, filtrarPainel, fracaoDoAno, obraNoAno, obraNoMes, obrasNoMes, obrasParaGeoJSON, obrasParaMapa, obrasSemLocalizacao, pontosDeCalor, temLocalizacao, type ObraPublica } from './obras';
+import { anosDasObras, chaveNome, papelNasObras, participacaoEmObras, nomeNoMapa, barraNoAno, filtrarObras, filtrarPainel, fracaoDoAno, obraNoAno, obraNoMes, obrasNoMes, obrasParaGeoJSON, obrasParaMapa, obrasSemLocalizacao, pontosDeCalor, temLocalizacao, type ObraPublica } from './obras';
 
 const obra = (o: Partial<ObraPublica>): ObraPublica => ({
   codigo: 'c1', setor: 'telecom', numero: '001/2026', tipos_obra: ['vala'], tipo_intervencao: 'obra', origem: 'concessionaria', escopo: 'Rede', inicio_previsto: '2026-10-01',
@@ -234,16 +234,16 @@ describe('linha do tempo: obra ativa no mês', () => {
   });
 });
 
-describe('atuacaoPorExecutora', () => {
-  it('soma obras e vigentes pela chave do nome e ordena os tipos pelo mais frequente', () => {
+describe('participacaoEmObras', () => {
+  it('conta cada obra uma vez, mesmo quando a empresa executa e contrata a mesma', () => {
     const lista = [
-      obra({ codigo: 'x1', executora: 'Braços', situacao: 'vigente', tipos_obra: ['rede', 'ramal'] as ObraPublica['tipos_obra'] }),
-      obra({ codigo: 'x2', executora: 'BRACOS ', situacao: 'encerrada', tipos_obra: ['rede'] as ObraPublica['tipos_obra'] }),
-      obra({ codigo: 'x3', executora: 'Outra', situacao: 'aguardando_inicio', tipos_obra: [] }),
+      obra({ codigo: 'a1', executora: 'Águas', contratante: 'AGUAS ', situacao: 'encerrada' }),
+      obra({ codigo: 'a2', executora: 'aguas', contratante: 'Águas', situacao: 'vigente' }),
+      obra({ codigo: 'a3', executora: 'Outra', contratante: 'Águas', situacao: 'encerrada' }),
+      obra({ codigo: 'a4', executora: 'Outra', contratante: 'Terceira', situacao: 'encerrada' }),
     ];
-    const m = atuacaoPorExecutora(lista);
-    expect(m.get(chaveNome('Braços'))).toEqual({ total: 2, vigentes: 1, tipos: [{ codigo: 'rede', n: 2 }, { codigo: 'ramal', n: 1 }] });
-    expect(m.get(chaveNome('Outra'))).toEqual({ total: 1, vigentes: 1, tipos: [] });
+    expect(participacaoEmObras(lista, chaveNome('Águas'))).toEqual({ total: 3, vigentes: 1, executou: 2, contratou: 3, ambas: 2 });
+    expect(participacaoEmObras(lista, '')).toMatchObject({ total: 0 });
   });
 
   it('usa o nome fantasia e, sem ele, a razão social, como no mapa', () => {
@@ -252,16 +252,18 @@ describe('atuacaoPorExecutora', () => {
   });
 });
 
-describe('contratacaoPorContratante', () => {
-  it('conta as obras pela contratante e ignora obra sem contratante', () => {
-    const lista = [
-      obra({ codigo: 'y1', contratante: 'OpUm', situacao: 'vigente' }),
-      obra({ codigo: 'y2', contratante: 'opum', situacao: 'encerrada' }),
-      obra({ codigo: 'y3', contratante: null }),
-    ];
-    const m = contratacaoPorContratante(lista);
-    expect(m.get(chaveNome('OpUm'))).toMatchObject({ total: 2, vigentes: 1 });
-    expect(m.size).toBe(1);
+describe('papelNasObras', () => {
+  const p = (total: number, executou: number, contratou: number, ambas: number) => ({ total, vigentes: 0, executou, contratou, ambas });
+  it('descreve o papel sem somar as funções', () => {
+    expect(papelNasObras(p(75, 75, 75, 75))).toBe('contratou e executou todas');
+    expect(papelNasObras(p(1, 1, 1, 1))).toBe('contratou e executou a obra');
+    expect(papelNasObras(p(8, 4, 8, 4))).toBe('contratou 8 e executou 4 delas');
+    expect(papelNasObras(p(6, 6, 2, 2))).toBe('executou 6 e contratou 2 delas');
+    expect(papelNasObras(p(7, 5, 3, 1))).toBe('contratou 3 e executou 5 (1 nas duas funções)');
+    expect(papelNasObras(p(7, 5, 2, 0))).toBe('contratou 2 e executou 5');
+    expect(papelNasObras(p(12, 12, 0, 0))).toBe('como executora');
+    expect(papelNasObras(p(3, 0, 3, 0))).toBe('como contratante');
+    expect(papelNasObras(p(0, 0, 0, 0))).toBe('');
   });
 });
 
