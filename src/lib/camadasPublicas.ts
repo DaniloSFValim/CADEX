@@ -4,14 +4,15 @@ import { COR_SITUACAO } from './obras';
  * Camadas da consulta pública "Obras e serviços": o que é cada coisa no mapa e na lista.
  * A legenda é o filtro: cada camada tem caixa de marcar, contagem e uma definição prática.
  * As definições seguem a Resolução Conjunta SECONSER/SEOP nº 001/2026 (licença por trecho,
- * art. 11; placa no canteiro, art. 14; emergência comunicada ao CISP, arts. 19 e 20) e as
+ * art. 11; placa no canteiro, art. 14; manutenção rotineira por autodeclaração prévia no CADEX, art. 17;
+ * emergência comunicada ao CISP e registrada depois, arts. 19 e 20) e as
  * decisões registradas em docs/DECISOES.md. Não descrevem o que a norma não diz.
  */
 export type Camada = 'obras_ativas' | 'obras_encerradas' | 'programado' | 'emergencia' | 'publica';
 
 export interface DefinicaoCamada {
   valor: Camada;
-  /** Grupo da legenda: obras (licença da SECONSER) ou serviços (comunicação ao CISP). */
+  /** Grupo da legenda: obras (licença da SECONSER) ou serviços (sem licença: autodeclaração ou emergência). */
   grupo: 'obras' | 'servicos';
   rotulo: string;
   definicao: string;
@@ -40,12 +41,12 @@ export const CAMADAS: DefinicaoCamada[] = [
   },
   {
     valor: 'programado', grupo: 'servicos', rotulo: 'Serviço programado', cor: '#eab308', marca: 'quadrado',
-    definicao: 'Manutenção que a empresa avisou à Prefeitura (CISP) antes de começar. É um aviso da empresa, não uma licença. Aparece 15 dias antes e até 7 dias depois.',
+    definicao: 'Manutenção que a empresa registrou no CADEX antes de começar. É uma declaração da empresa, não uma licença. Aparece 15 dias antes e até 7 dias depois.',
     vazio: 'nenhum comunicado agora',
   },
   {
     valor: 'emergencia', grupo: 'servicos', rotulo: 'Emergência', cor: '#b91c1c', marca: 'triangulo',
-    definicao: 'Reparo urgente: a empresa liga para o CISP (153) antes de agir e registra depois. Aparece por 15 dias.',
+    definicao: 'Reparo urgente: a empresa liga para o CISP (153) ao sair para o atendimento e registra no CADEX depois. Aparece por 15 dias.',
     vazio: 'nenhuma nos últimos 15 dias',
   },
 ];

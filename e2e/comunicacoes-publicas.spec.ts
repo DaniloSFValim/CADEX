@@ -9,7 +9,7 @@ function diaDeslocado(dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-test.describe('comunicações ao CISP na consulta pública', () => {
+test.describe('serviços programados e emergências na consulta pública', () => {
   test('mostra emergências e serviços programados da janela pública, contados na legenda', async ({ page }) => {
     const backend = await instalarBackend(page, {
       comunicacoes: [

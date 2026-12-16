@@ -61,7 +61,7 @@ test.describe('obras e serviços', () => {
     // Sem nenhuma comunicação, as camadas de serviço continuam na legenda, dizendo que não há nada.
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleName(/nenhum comunicado agora/);
     await expect(camada(page, /Emergência/)).toHaveAccessibleName(/nenhuma nos últimos 15 dias/);
-    await expect(camada(page, /Serviço programado/)).toHaveAccessibleDescription(/avisou à Prefeitura \(CISP\) antes de começar/);
+    await expect(camada(page, /Serviço programado/)).toHaveAccessibleDescription(/registrou no CADEX antes de começar/);
     await expect(page.getByText('3 registros no mapa')).toBeVisible();
 
     // Desmarcar tira a camada do mapa.

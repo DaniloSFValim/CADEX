@@ -9,7 +9,7 @@ const base: NovaComunicacao = {
 const HOJE = '2026-12-01';
 const AGORA = new Date('2026-12-01T12:00:00Z');
 const emergencia = (ocorrido: string): NovaComunicacao => ({
-  ...base, tipo: 'emergencia', inicio_previsto: '', fim_previsto: '2026-12-02', ocorrido_em: ocorrido, protocolo_cisp: null,
+  ...base, tipo: 'emergencia', inicio_previsto: '', fim_previsto: '2026-12-02', ocorrido_em: ocorrido, protocolo_cisp: 'PROTO-153-1',
 });
 
 describe('normalizarPlacas', () => {
@@ -63,6 +63,10 @@ describe('validarComunicacao: emergência', () => {
   });
   it('exige a data e a hora do fato', () => {
     expect(validarComunicacao({ ...emergencia('2026-11-29T12:00:00Z'), ocorrido_em: null }, HOJE, AGORA)).toMatch(/data e a hora/);
+  });
+  it('exige o protocolo do CISP: a emergência é comunicada primeiro ao 153', () => {
+    expect(validarComunicacao({ ...emergencia('2026-11-29T12:00:00Z'), protocolo_cisp: null }, HOJE, AGORA)).toMatch(/protocolo do CISP/);
+    expect(validarComunicacao({ ...emergencia('2026-11-29T12:00:00Z'), protocolo_cisp: '  ' }, HOJE, AGORA)).toMatch(/protocolo do CISP/);
   });
   it('não exige data de início prevista para emergência', () => {
     expect(validarComunicacao({ ...emergencia('2026-11-29T12:00:00Z'), inicio_previsto: '' }, HOJE, AGORA)).toBeNull();

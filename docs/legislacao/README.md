@@ -37,9 +37,10 @@ A regra interna do CADEX fixa validade de 30 dias a partir do início para todas
 ## Emergência × art. 20 da Resolução (verificado no código)
 
 - **Prazo:** o art. 20 manda registrar em até **24 horas após a conclusão** do atendimento. O CADEX cobra **72 horas a partir do início** (`PRAZO_EMERGENCIA_HORAS`, `src/lib/comunicacoes.ts`, e a função do banco na migração `20261128120000`). São regras diferentes, e a do CADEX não é a da Resolução.
-- **Protocolo do CISP:** o art. 20 exige o número do protocolo no registro. No CADEX o campo é opcional e nenhuma validação o exige.
+- **Protocolo do CISP:** o art. 20 exige o número do protocolo no registro. Desde 16/12/2026 o formulário da emergência exige o protocolo (validação na tela); o banco ainda aceita emergência sem protocolo, como as já registradas.
 - **Imagens e escopo executado:** o art. 20 exige imagens e escopo do serviço executado após a conclusão. O CADEX não tem campo de conclusão nem de imagens para a emergência.
-- **Ligação ao CISP antes de agir (art. 19):** a tela já orienta isso ("ligar para o 153 antes de agir"). Está de acordo.
+- **Ligação ao CISP ao sair para o atendimento (art. 19):** a tela orienta isso e lista o que informar (art. 19, § 1º). Está de acordo.
+- **Serviço programado (arts. 9º, II, e 17):** é autodeclaração prévia no CADEX, antes do deslocamento das equipes, e não passa pelo CISP. A tela e a consulta pública diziam "comunicação ao CISP" para tudo; corrigido em 16/12/2026.
 
 ## Obra conjunta: prefeitura e concessionárias (em aberto)
 

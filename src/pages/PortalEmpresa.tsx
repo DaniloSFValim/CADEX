@@ -22,7 +22,7 @@ type Icone = ComponentProps<typeof PublicIcon>['name'];
 const MENU: { id: string; rotulo: string; icone: Icone; telecom?: boolean }[] = [
   { id: 'visao-geral', rotulo: 'Visão geral', icone: 'home' },
   { id: 'programacao', rotulo: 'Programação semanal', icone: 'calendar', telecom: true },
-  { id: 'comunicacoes', rotulo: 'Comunicações ao CISP', icone: 'megaphone' },
+  { id: 'comunicacoes', rotulo: 'Serviços e emergências', icone: 'megaphone' },
   { id: 'licencas', rotulo: 'Licenças', icone: 'file' },
   { id: 'cadastro', rotulo: 'Cadastro', icone: 'company' },
   { id: 'conta', rotulo: 'Minha conta', icone: 'user' },
@@ -35,8 +35,8 @@ const TOM_LICENCA: Record<string, string> = {
 
 
 /**
- * Portal das empresas: casca com menu lateral, visão geral com indicadores, comunicação de serviço
- * ao CISP (153), licenças em que a empresa executa ou contrata e o cadastro (só leitura).
+ * Portal das empresas: casca com menu lateral, visão geral com indicadores, programação semanal
+ * (telecom), serviços programados e emergências (estas, comunicadas antes ao CISP pelo 153), licenças em que a empresa executa ou contrata e o cadastro (só leitura).
  */
 export default function PortalEmpresa() {
   const { empresa, session, signOut } = useAuth();

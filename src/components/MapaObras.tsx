@@ -225,7 +225,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
           'foco-obra': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
           // Obra sem licença aberta no cartão: trecho destacado e ponto que pulsa.
           'intervencao-foco': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-          // Comunicações ao CISP: emergência (triângulo, vermelho) e serviço programado (quadrado, amarelo).
+          // Serviços sem licença: emergência (triângulo, vermelho) e serviço programado (quadrado, amarelo).
           comunicacoes: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
           // Obras sem licença: de empresa cadastrada (amarelas) e do próprio órgão público (violeta).
           intervencoes: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -618,7 +618,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
     return () => window.clearTimeout(t);
   }, [obras, pronto]);
 
-  // Comunicações ao CISP e obras sem licença: as marcas entram uma vez; os dados atualizam quando mudam.
+  // Serviços programados, emergências e obras sem licença: as marcas entram uma vez; os dados atualizam quando mudam.
   useEffect(() => {
     if (!pronto || !mapa.current) return;
     const m = mapa.current;

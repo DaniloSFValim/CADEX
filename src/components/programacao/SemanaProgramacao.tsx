@@ -30,7 +30,7 @@ function SeloPrazo({ foraDoPrazo }: { foraDoPrazo: boolean }) {
 
 /**
  * Programação da semana pela empresa de telecom: escolhe a semana, inclui os serviços (um a um ou
- * em lote), remove do rascunho e envia. Só depois do envio os serviços são comunicados ao CISP e
+ * em lote), remove do rascunho e envia. Só depois do envio os serviços são comunicados à Prefeitura (SECONSER) e
  * aparecem no mapa público; enviada, a programação fica fechada.
  */
 export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: {
@@ -130,8 +130,8 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
                  titulo={<>Enviada em {dataHora(prog.enviada_em)} <SeloPrazo foraDoPrazo={!!prog.fora_do_prazo} /></>}>
             {itens.length === 0
               ? 'A empresa declarou que não fará serviços programados nesta semana.'
-              : 'Os serviços foram comunicados ao CISP e aparecem no mapa público.'}{' '}
-            A programação está fechada: serviço novo nesta semana vai em "Comunicações ao CISP", fora da programação.
+              : 'Os serviços foram comunicados à Prefeitura (SECONSER) e aparecem no mapa público.'}{' '}
+            A programação está fechada: serviço novo nesta semana vai em "Serviços e emergências", fora da programação.
           </Aviso>
         ) : atrasada ? (
           <Aviso tom="atencao" titulo={`O prazo terminou na quinta-feira, ${dataBR(quintaDoPrazo(semana))}, às 23h59`}>
@@ -139,7 +139,7 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
           </Aviso>
         ) : (
           <Aviso titulo={`Envie até quinta-feira, ${dataBR(quintaDoPrazo(semana))}, às 23h59`}>
-            Os serviços só são comunicados ao CISP e aparecem no mapa depois do envio. Sem serviços na semana? Envie a programação vazia.
+            Os serviços só são comunicados à Prefeitura (SECONSER) e aparecem no mapa depois do envio. Sem serviços na semana? Envie a programação vazia.
           </Aviso>
         )}
 
@@ -214,9 +214,9 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
             <p>
               {itens.length === 0
                 ? `Nenhum serviço foi incluído. Ao enviar, a empresa declara que não fará serviços programados de ${periodo(semana)}.`
-                : `${itens.length === 1 ? 'O serviço será comunicado' : `Os ${itens.length} serviços serão comunicados`} ao CISP e ${itens.length === 1 ? 'aparecerá' : 'aparecerão'} no mapa público.`}
+                : `${itens.length === 1 ? 'O serviço será comunicado' : `Os ${itens.length} serviços serão comunicados`} à Prefeitura (SECONSER) e ${itens.length === 1 ? 'aparecerá' : 'aparecerão'} no mapa público.`}
             </p>
-            <p>Depois do envio, a programação fica fechada. Serviço novo nesta semana vai como comunicação fora da programação.</p>
+            <p>Depois do envio, a programação fica fechada. Serviço novo nesta semana vai em "Serviços e emergências", fora da programação.</p>
             {atrasada && <Aviso tom="atencao">O prazo já terminou: o envio ficará marcado como fora do prazo.</Aviso>}
           </div>
           <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-tinta-200 pt-4">
