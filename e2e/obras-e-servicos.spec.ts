@@ -1,0 +1,135 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { instalarBackend } from './apoio/backend';
+import { dia, licenca } from './apoio/dados';
+
+// "Obras e serviços": um mapa e uma lista com obras licenciadas, obras públicas sem licença,
+// serviços programados e emergências. A legenda é o filtro e diz o que é cada coisa.
+
+const agora = new Date().toISOString();
+const base = { empresa_id: 'ter1', comunicado_em: agora, protocolo_cisp: null, responsavel: 'Fulano', fim_lat: null, fim_lng: null };
+const COMUNICACOES = [
+  { ...base, id: '00000000-0000-4000-8000-000000009801', tipo: 'emergencia', tipo_servico: 'Rompimento de cabo', placas: ['ABC1D23'],
+    local_servico: 'Rua Moreira César, Icaraí', descricao: 'Reparo de cabo rompido', inicio_previsto: dia(0), fim_previsto: dia(0),
+    ocorrido_em: agora, inicio_lat: -22.9, inicio_lng: -43.11 },
+  { ...base, id: '00000000-0000-4000-8000-000000009802', tipo: 'programado', tipo_servico: 'Troca de poste', placas: ['DEF4G56'],
+    local_servico: 'Avenida Amaral Peixoto, Centro', descricao: 'Troca de poste', inicio_previsto: dia(5), fim_previsto: dia(7),
+    ocorrido_em: null, inicio_lat: -22.89, inicio_lng: -43.12 },
+];
+const PUBLICA = {
+  id: '00000000-0000-4000-8000-000000009803', categoria: 'publica', situacao: 'em_execucao', setor: 'viario', tipo_intervencao: 'obra',
+  escopo: 'Recapeamento', tipos_obra: null, logradouro: 'Rua São João', bairro: 'Centro', referencia: null, executora: 'Secretaria de Obras',
+  inicio_lat: -22.895, inicio_lng: -43.115, fim_lat: null, fim_lng: null, inicio_previsto: dia(-3), fim_previsto: dia(20),
+  processo_sei: null, processo_administrativo: null, contrato_numero: null, ordem_servico_numero: null, foto_url: null, licenca_codigo: null,
+};
+const LICENCAS = [
+  licenca({ escopo: 'Rede óptica em execução', inicio_previsto: dia(-5), fim_previsto: dia(10) }),
+  licenca({ escopo: 'Rede óptica encerrada', inicio_previsto: dia(-60), fim_previsto: dia(-30) }),
+];
+
+/** Sem sessão: o visitante vê a navegação pública. */
+async function visitante(page: Page, cenario: Parameters<typeof instalarBackend>[1] = {}) {
+  await instalarBackend(page, { licencas: LICENCAS, comunicacoes: COMUNICACOES, intervencoesPublicas: [PUBLICA], ...cenario });
+  await page.addInitScript(() => localStorage.removeItem('sb-localhost-auth-token'));
+}
+const legenda = (page: Page) => page.getByRole('group', { name: 'Legenda' });
+const camada = (page: Page, nome: RegExp) => legenda(page).getByRole('checkbox', { name: nome });
+
+test.describe('obras e serviços', () => {
+  test('o cabeçalho tem duas abas e o endereço antigo dos serviços abre a lista', async ({ page }) => {
+    await visitante(page);
+    await page.goto('/consulta/obras');
+    const nav = page.getByRole('navigation', { name: 'Navegação pública' });
+    await expect(nav.getByRole('link')).toHaveText(['Obras e serviços', 'Empresas executoras']);
+    await page.goto('/consulta/mapa');
+    await expect(nav.getByRole('link', { name: 'Obras e serviços' })).toHaveAttribute('aria-current', 'page');
+    await page.goto('/consulta/servicos');
+    await expect(page).toHaveURL(/\/consulta\/mapa\?vista=lista$/);
+    await expect(page.getByRole('button', { name: 'Lista', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a legenda é o filtro: conta, define cada camada e diz quando não há nada', async ({ page }) => {
+    await visitante(page, { comunicacoes: [] });
+    await page.goto('/consulta/mapa');
+    await expect(page.getByRole('heading', { level: 1, name: 'Obras e serviços' })).toBeVisible();
+    await expect(page.getByText(/Obras precisam de licença da Prefeitura \(SECONSER\)/)).toBeVisible();
+
+    await expect(camada(page, /Obra licenciada em execução ou programada/)).toBeChecked();
+    await expect(camada(page, /Obra licenciada em execução ou programada/)).toHaveAccessibleName(/1$/);
+    await expect(camada(page, /Obra licenciada encerrada/)).toHaveAccessibleName(/1$/);
+    await expect(camada(page, /Obra pública sem licença/)).toHaveAccessibleName(/1$/);
+    // Sem nenhuma comunicação, as camadas de serviço continuam na legenda, dizendo que não há nada.
+    await expect(camada(page, /Serviço programado/)).toHaveAccessibleName(/nenhum comunicado agora/);
+    await expect(camada(page, /Emergência/)).toHaveAccessibleName(/nenhuma nos últimos 15 dias/);
+    await expect(camada(page, /Serviço programado/)).toHaveAccessibleDescription(/avisou à Prefeitura \(CISP\) antes de começar/);
+    await expect(page.getByText('3 registros no mapa')).toBeVisible();
+
+    // Desmarcar tira a camada do mapa.
+    await camada(page, /Obra licenciada encerrada/).uncheck();
+    await expect(page.getByText('2 registros no mapa')).toBeVisible();
+    await expect(page.locator('[data-trechos]')).toHaveAttribute('data-trechos', '1');
+  });
+
+  test('a lista mostra os mesmos registros por momento, sem placas', async ({ page }) => {
+    await visitante(page);
+    await page.goto('/consulta/mapa');
+    await expect(page.getByText('5 registros no mapa')).toBeVisible();
+    await page.getByRole('button', { name: 'Lista', exact: true }).click();
+    await expect(page).toHaveURL(/vista=lista/);
+    await expect(page.getByText('5 registros na lista')).toBeVisible();
+
+    const agoraGrupo = page.getByRole('region', { name: /Acontecendo agora/ });
+    const proximos = page.getByRole('region', { name: /^Próximos/ });
+    const encerrados = page.getByRole('region', { name: /^Encerrados/ });
+    await expect(agoraGrupo.getByRole('listitem')).toHaveCount(3);
+    await expect(agoraGrupo).toContainText('Emergência · Rompimento de cabo');
+    await expect(agoraGrupo).toContainText('Obra pública sem licença');
+    await expect(agoraGrupo).toContainText('Obra licenciada · em execução');
+    await expect(proximos.getByRole('listitem')).toHaveCount(1);
+    await expect(proximos).toContainText('Serviço programado · Troca de poste');
+    await expect(proximos.getByRole('link', { name: 'Ver no mapa' })).toHaveAttribute('href', '/consulta/mapa?categoria=programado');
+    await expect(encerrados.getByRole('listitem')).toHaveCount(1);
+    await expect(encerrados).toContainText('Obra licenciada · encerrada');
+    for (const placa of ['ABC1D23', 'DEF4G56']) await expect(page.getByText(placa)).toHaveCount(0);
+
+    // A lista segue a legenda.
+    await camada(page, /Emergência/).uncheck();
+    await expect(agoraGrupo.getByRole('listitem')).toHaveCount(2);
+
+    // "Ver no mapa" de um serviço volta ao mapa só com a camada dele.
+    await proximos.getByRole('link', { name: 'Ver no mapa' }).click();
+    await expect(page.getByRole('button', { name: 'Mapa', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(camada(page, /Serviço programado/)).toBeChecked();
+    await expect(camada(page, /Obra licenciada em execução/)).not.toBeChecked();
+    await expect(page.getByText('1 registro no mapa')).toBeVisible();
+  });
+
+  test('o link antigo de manutenção abre a camada de serviços programados', async ({ page }) => {
+    await visitante(page);
+    await page.goto('/consulta/mapa?categoria=manutencao');
+    await expect(camada(page, /Serviço programado/)).toBeChecked();
+    await expect(camada(page, /Emergência/)).not.toBeChecked();
+  });
+
+  test('a entrada lista os serviços programados de hoje em "Agora na cidade"', async ({ page }) => {
+    await visitante(page, { comunicacoes: [{ ...COMUNICACOES[1], inicio_previsto: dia(-1), fim_previsto: dia(1) }] });
+    await page.goto('/consulta/obras');
+    const agoraNaCidade = page.getByRole('region', { name: 'Agora na cidade' });
+    await expect(agoraNaCidade).toContainText('Serviço programado · Troca de poste');
+    await expect(agoraNaCidade).toContainText('1 serviço programado');
+  });
+
+  for (const [largura, vista] of [[390, 'lista'], [1280, 'lista'], [390, 'mapa']] as const) {
+    test(`passa no axe e não rola na horizontal: ${vista} em ${largura}px`, async ({ page }) => {
+      await visitante(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto(vista === 'lista' ? '/consulta/mapa?vista=lista' : '/consulta/mapa');
+      await expect(legenda(page)).toBeVisible();
+      await expect(page.locator('.maplibregl-ctrl-geolocate:not([aria-label])')).toHaveCount(0);
+      const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+      const excesso = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(excesso).toBeLessThanOrEqual(0);
+    });
+  }
+});

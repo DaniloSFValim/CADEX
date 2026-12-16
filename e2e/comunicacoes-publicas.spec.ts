@@ -10,7 +10,7 @@ function diaDeslocado(dias: number): string {
 }
 
 test.describe('comunicações ao CISP na consulta pública', () => {
-  test('por padrão mostra só o que acontece hoje; o filtro amplia a janela', async ({ page }) => {
+  test('mostra emergências e serviços programados da janela pública, contados na legenda', async ({ page }) => {
     const backend = await instalarBackend(page, {
       comunicacoes: [
         {
@@ -29,20 +29,19 @@ test.describe('comunicações ao CISP na consulta pública', () => {
     });
     await page.goto('/consulta/mapa');
 
-    const legenda = page.getByRole('list', { name: 'Legenda das comunicações ao CISP' });
-    await expect(legenda).toContainText('Emergência (ligação ao CISP antes de agir)');
-    await expect(legenda).toContainText('Serviço programado (comunicado antes)');
-    await expect(page.getByText('1 de 2', { exact: true })).toBeVisible();
-
-    await page.getByRole('checkbox', { name: /Mostrar os próximos 15 dias/ }).check();
-    await expect(page.getByText('2 de 2', { exact: true })).toBeVisible();
+    // Os serviços aparecem na janela pública de cada tipo (sem caixa à parte): hoje e os próximos 15 dias.
+    const legenda = page.getByRole('group', { name: 'Legenda' });
+    await expect(legenda.getByRole('checkbox', { name: /Emergência/ })).toHaveAccessibleName(/1$/);
+    await expect(legenda.getByRole('checkbox', { name: /Serviço programado/ })).toHaveAccessibleName(/1$/);
+    await expect(page.getByText('2 registros no mapa')).toBeVisible();
     await expect.poll(() => backend.de('comunicacoes_publicas').length).toBeGreaterThan(0);
   });
 
-  test('sem comunicações, a legenda continua visível e o filtro não aparece', async ({ page }) => {
+  test('sem comunicações, a legenda continua visível e diz que não há serviço', async ({ page }) => {
     await instalarBackend(page, { comunicacoes: [] });
     await page.goto('/consulta/mapa');
-    await expect(page.getByRole('list', { name: 'Legenda das comunicações ao CISP' })).toContainText('Obra pública sem licença');
-    await expect(page.locator('section[aria-label="Filtro das comunicações ao CISP"]')).toHaveCount(0);
+    const legenda = page.getByRole('group', { name: 'Legenda' });
+    await expect(legenda).toContainText('Obra pública sem licença');
+    await expect(legenda.getByRole('checkbox', { name: /Serviço programado/ })).toHaveAccessibleName(/nenhum comunicado agora/);
   });
 });

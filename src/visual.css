@@ -68,7 +68,7 @@
   }
   /* Celular: só brasão e nome na marca, entrada da área restrita como cadeado (o rótulo
      continua para leitor de tela) e abas de largura total coladas à borda do cabeçalho.
-     O número de colunas vem do menu (--cadex-menu-colunas): 3 no público e até 3 no restrito. */
+     O número de colunas vem do menu (--cadex-menu-colunas): 2 no público, até 3 no restrito. */
   @media (max-width: 39rem) {
     .cadex-brand-name { font-size: 1.125rem; }
     .cadex-brand-subtitle { display: none; }
