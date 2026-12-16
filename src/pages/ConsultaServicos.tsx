@@ -13,7 +13,8 @@ import { GRUPOS_SERVICO, agruparServicos } from '../lib/servicosPublicos';
  * Serviços comunicados à Prefeitura (CISP) pelas empresas: o que acontece hoje, os próximos 15 dias e
  * os encerrados há pouco, em lista (o mapa sozinho não é lido por leitor de tela). A comunicação é
  * declaração da empresa, não licença: a página não tem endereço próprio por serviço nem histórico.
- * Mesmo desenho da consulta de empresas (aba vizinha): ícone no título, filtros num cartão.
+ * Mesmo desenho das consultas existentes: título com ícone e filtros num cartão como em "Empresas
+ * executoras"; cartões iguais aos do "Agora na cidade". Nenhum ícone além desses padrões.
  */
 export default function ConsultaServicos() {
   const [lista, setLista] = useState<ComunicacaoPublica[] | null>(null);
@@ -72,7 +73,7 @@ export default function ConsultaServicos() {
             </div>
           )}
           {lista && GRUPOS_SERVICO.map((g) => (
-            <GrupoServicos key={g.valor} id={`servicos-${g.valor}`} icone={g.icone} titulo={g.titulo}
+            <GrupoServicos key={g.valor} id={`servicos-${g.valor}`} titulo={g.titulo}
                            vazio={filtrando ? 'Nenhum serviço com esses filtros.' : g.vazio} itens={grupos[g.valor]} />
           ))}
           {lista && (

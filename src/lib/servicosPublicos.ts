@@ -2,10 +2,10 @@ import { acontecendoEm, naJanela, type ComunicacaoPublica } from './comunicacoes
 
 /** Grupos da lista pública dos serviços comunicados, na ordem em que aparecem. */
 export type GrupoServico = 'hoje' | 'proximos' | 'recentes';
-export const GRUPOS_SERVICO: { valor: GrupoServico; titulo: string; vazio: string; icone: 'clock' | 'calendar' | 'check' }[] = [
-  { valor: 'hoje', titulo: 'Acontecendo hoje', vazio: 'Nenhum serviço comunicado para hoje.', icone: 'clock' },
-  { valor: 'proximos', titulo: 'Próximos 15 dias', vazio: 'Nenhum serviço programado para os próximos 15 dias.', icone: 'calendar' },
-  { valor: 'recentes', titulo: 'Encerrados nos últimos dias', vazio: 'Nenhum serviço encerrado nos últimos dias.', icone: 'check' },
+export const GRUPOS_SERVICO: { valor: GrupoServico; titulo: string; vazio: string }[] = [
+  { valor: 'hoje', titulo: 'Acontecendo hoje', vazio: 'Nenhum serviço comunicado para hoje.' },
+  { valor: 'proximos', titulo: 'Próximos 15 dias', vazio: 'Nenhum serviço programado para os próximos 15 dias.' },
+  { valor: 'recentes', titulo: 'Encerrados nos últimos dias', vazio: 'Nenhum serviço encerrado nos últimos dias.' },
 ];
 
 /** Em qual grupo o serviço entra no dia informado (fora da janela pública: nenhum). */
