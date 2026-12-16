@@ -5,7 +5,8 @@ import { DocumentoLicenca } from '../DocumentoLicenca';
 import { SituacaoBadge } from '../Situacao';
 import { formatCnpj, formatCpf, isValidCnpj, isValidCpf, onlyDigits } from '../../lib/cnpj';
 import { buscarCep, cepValido, formatCep } from '../../lib/cep';
-import { SETORES, SETOR_LABEL, atuaNoSetor, ehContratante, hojeISO, listarDaEmpresa, nomeEmpresa, nomeLimpoParaGravar, podeAtuar, situacaoEfetiva, type Empresa, type Registro, type Setor, type Vinculo } from '../../lib/empresas';
+import { Aviso } from '../Aviso';
+import { SETORES, SETOR_LABEL, SITUACAO_LABEL, atuaNoSetor, ehContratante, hojeISO, listarDaEmpresa, nomeEmpresa, nomeLimpoParaGravar, podeAtuar, situacaoEfetiva, type Empresa, type Registro, type Setor, type Vinculo } from '../../lib/empresas';
 import { ORIGENS, ORIGEM_LABEL, TIPOS_INTERVENCAO, TIPO_INTERVENCAO_LABEL, origemPublica, anteriorResolucao, coordenadaTexto, segueResolucao, lerCoordenada, linkMapa, salvarLicenca, erroPeriodoObra, mesmaEmpresaNosPapeis, situacoesRegistraveis, prazoDeAcaoAte, type LicencaComTrechos, type LicencaInput, type OrigemIntervencao, type SituacaoLicenca, type TipoIntervencao, type TipoObra, type Trecho } from '../../lib/licencas';
 import { nomeOrgao, orgaoServeOrigem, type Orgao } from '../../lib/orgaos';
 import { type TipoIntervencao as TipoDeObra } from '../../lib/tiposIntervencao';
@@ -137,8 +138,13 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
   // Tipos de obra do setor escolhido: os ativos, mais os já marcados nesta licença.
   const tiposDoSetor = tipos.filter((t) => t.setor === f.setor && (t.ativo || f.tipos_obra.includes(t.codigo as TipoObra)));
 
-  // Executora: empresa HABILITADA (deferida/apta) que atua no setor da licença.
-  const executoras = empresas.filter((e) => ativaOuJaUsada(e) && atuaNoSetor(e, f.setor) && podeAtuar(situacaoEfetiva(e, hoje)));
+  // Executora: empresa ativa que atua no setor da licença, APTA ou não. Emitir a licença para
+  // empresa sem inscrição APTA é decisão da SECONSER, motivada no SEI; o CADEX registra e avisa.
+  const executoras = empresas.filter((e) => ativaOuJaUsada(e) && atuaNoSetor(e, f.setor));
+  const comSituacao = (e: Empresa) => {
+    const s = situacaoEfetiva(e, hoje);
+    return podeAtuar(s) ? nomeEmpresa(e) : `${nomeEmpresa(e)} — ${SITUACAO_LABEL[s]}`;
+  };
   const publica = origemPublica(f.origem_intervencao);
   // Contratante: titular (operadora, concessionária ou construtora) do setor. Inclui a
   // própria executora: a titular que executa a própria obra é contratante e executora.
@@ -185,7 +191,7 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
     && !f.contratante_id.startsWith(ORGAO_PREFIXO) ? f.contratante_id : '';
   // Mesma pessoa jurídica nos dois papéis: um único cadastro, derivado dos dois campos.
   const mesmaEmpresa = mesmaEmpresaNosPapeis({ contratante_id: contratanteEmpresaId || null, executora_id: f.executora_id || null });
-  // Só quem pode executar (habilitada e atuante no setor) pode ser contratante e executora.
+  // Só quem pode executar (ativa e atuante no setor) pode ser contratante e executora.
   const contratanteEmpresa = contratanteEmpresaId ? porId.get(contratanteEmpresaId) : undefined;
   const podeExecutar = Boolean(contratanteEmpresa) && executoras.some((e) => e.id === contratanteEmpresaId);
   // Além de poder executar, o cadastro da empresa precisa dizer que ela executa obra ou serviço própria.
@@ -633,7 +639,7 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
                   <span className="mt-0.5 block text-xs text-tinta-500">
                     {!contratanteEmpresaId
                       ? 'Escolha a contratante entre as empresas cadastradas.'
-                      : !podeExecutar ? 'Esta empresa não está habilitada a executar neste setor.'
+                      : !podeExecutar ? 'Esta empresa não atua neste setor.'
                       : 'O cadastro desta empresa não marca que ela executa obras ou serviços por conta própria.'}
                     {contratanteEmpresaId && podeExecutar && !cadastroHabilita && (
                       <> <Link className="underline" to={`/empresas/${contratanteEmpresaId}`}>Abrir o cadastro</Link></>
@@ -653,10 +659,19 @@ export function LicencaForm({ licenca, empresas, vinculos, orgaos, tipos, soment
             <select className={inputClass} required disabled={ro || mesmaEmpresa} value={f.executora_id}
                     onChange={(e) => { set('executora_id', e.target.value); limparPartesDaExecutora(); }}>
               <option value="">Selecione</option>
-              {executorasLista.map((e) => <option key={e.id} value={e.id}>{nomeEmpresa(e)}</option>)}
+              {executorasLista.map((e) => <option key={e.id} value={e.id}>{comSituacao(e)}</option>)}
               {(anterior || executoraSemCadastro) && <option value={SEM_CADASTRO}>Empresa sem cadastro no CADEX</option>}
             </select>
           </Field>
+          {executora && resolucao && !podeAtuar(situacaoEfetiva(executora, hoje)) && (
+            <div className="sm:col-span-2">
+              <Aviso tom="atencao" role="note" titulo={`A executora não está APTA no CADEX (${SITUACAO_LABEL[situacaoEfetiva(executora, hoje)]}).`}>
+                A Resolução Conjunta nº 001/2026 (art. 8º, § 2º) impede a empresa inapta de requerer licença: emitir mesmo assim é
+                decisão da SECONSER, que deve constar motivada no processo SEI. A licença fica registrada e aparece nas pendências
+                enquanto a obra estiver aberta.
+              </Aviso>
+            </div>
+          )}
           {executoraSemCadastro && (
             <SemCadastro quem="executora" ro={ro} razao={f.executora_razao_social} cnpj={f.executora_cnpj}
                          onRazao={(v) => set('executora_razao_social', v)} onCnpj={(v) => set('executora_cnpj', v)} />

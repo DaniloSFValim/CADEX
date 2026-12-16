@@ -198,12 +198,20 @@ test.describe('registro de licença', () => {
     await expect(lista(page, 'Contratante').locator('option')).toHaveText(['Selecione', 'SEMOB — Secretaria de Mobilidade']);
   });
 
-  test('empresa que não está habilitada não pode ser contratante e executora ao mesmo tempo', async ({ page }) => {
-    await instalarBackend(page);
+  test('empresa sem inscrição APTA pode ser a executora: a lista mostra a situação, o formulário avisa e a licença é registrada', async ({ page }) => {
+    const backend = await instalarBackend(page);
     await page.goto('/obras/nova');
-    await lista(page, 'Contratante').selectOption('inap');
-    await expect(caixa(page)).toBeDisabled();
-    await expect(page.getByText('Esta empresa não está habilitada a executar neste setor.')).toBeVisible();
+    await expect(lista(page, 'Executora').locator('option', { hasText: 'Operadora Inapta S.A.' }))
+      .toHaveText('Operadora Inapta S.A. — PENDENTE DE DOCUMENTOS');
+    await expect(page.getByText('A executora não está APTA no CADEX')).toHaveCount(0);
+    await lista(page, 'Executora').selectOption('inap');
+    await expect(page.getByRole('note')).toContainText('A executora não está APTA no CADEX (PENDENTE DE DOCUMENTOS).');
+    await expect(page.getByRole('note')).toContainText('motivada no processo SEI');
+    await preencherBasico(page);
+    await page.getByRole('button', { name: 'Criar licença' }).click();
+    await expect.poll(() => backend.de('rpc/salvar_licenca').length).toBe(1);
+    const { p_licenca } = backend.de('rpc/salvar_licenca')[0].corpo as { p_licenca: Record<string, unknown> };
+    expect(p_licenca.executora_id).toBe('inap');
   });
 
   test('empresa cujo cadastro não marca execução própria não pode ser a própria executora', async ({ page }) => {
