@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Aviso } from '../components/Aviso';
-import { Captcha } from '../components/acesso/Captcha';
+import { SituacaoVerificacao, useVerificacaoRobo } from '../components/acesso/VerificacaoRobo';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { Button, ErrorNote, Field, inputClass } from '../components/ui';
@@ -18,11 +18,10 @@ export default function PedidoAcesso() {
   const [cargo, setCargo] = useState('');
   const [email, setEmail] = useState('');
   const [erro, setErro] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const [fase, setFase] = useState<'livre' | 'verificando' | 'enviando'>('livre');
   const [enviado, setEnviado] = useState(false);
-  // O token do captcha vale uma vez: depois de cada envio, um captcha novo (troca a key).
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [tentativa, setTentativa] = useState(0);
+  const verificacao = useVerificacaoRobo();
+  const busy = fase !== 'livre';
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,15 +29,17 @@ export default function PedidoAcesso() {
     const pedido = { cnpj, nome, cargo, email };
     const problema = validarPedido(pedido);
     if (problema) { setErro(problema); return; }
-    if (!captcha) { setErro('Faça a verificação contra robôs antes de enviar.'); return; }
-    setBusy(true);
+    setFase('verificando');
     try {
+      const captcha = await verificacao.usar();
+      setFase('enviando');
       await solicitarAcesso(pedido, captcha);
       setEnviado(true);
     } catch (err) {
       setErro(err);
-      setTentativa((t) => t + 1);
-    } finally { setBusy(false); }
+      // A solução usada não vale de novo: já começa a próxima para o reenvio.
+      verificacao.iniciar().catch(() => { /* refeita no próximo envio */ });
+    } finally { setFase('livre'); }
   };
 
   return (
@@ -71,7 +72,8 @@ export default function PedidoAcesso() {
               </p>
             </div>
           ) : (
-            <form className="cartao mt-6 grid gap-4 p-6" onSubmit={(e) => void enviar(e)} noValidate>
+            <form className="cartao mt-6 grid gap-4 p-6" onSubmit={(e) => void enviar(e)} noValidate
+                  onFocus={() => { verificacao.iniciar().catch(() => { /* refeita no envio */ }); }}>
               <Field label="CNPJ da empresa" required>
                 <input className={`${inputClass} tabular`} inputMode="numeric" autoComplete="off" required
                        value={cnpj} onChange={(e) => setCnpj(formatCnpj(e.target.value))} placeholder="00.000.000/0000-00" />
@@ -88,10 +90,10 @@ export default function PedidoAcesso() {
                 <input className={inputClass} type="email" autoComplete="email" required maxLength={254}
                        value={email} onChange={(e) => setEmail(e.target.value)} />
               </Field>
-              <Captcha key={tentativa} onToken={setCaptcha} />
+              <SituacaoVerificacao estado={verificacao.estado} />
               <ErrorNote error={erro} />
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Enviar pedido'}</Button>
+                <Button type="submit" disabled={busy}>{fase === 'verificando' ? 'Verificando…' : fase === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</Button>
                 <Link to="/empresa/entrar" className="text-sm font-medium text-marca-700 hover:underline">Já tenho acesso</Link>
               </div>
             </form>

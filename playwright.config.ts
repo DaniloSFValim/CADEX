@@ -33,6 +33,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     // Um endereço de Supabase que ninguém atende: tudo passa pelo simulado.
-    env: { VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'e2e', VITE_TURNSTILE_SITE_KEY: 'e2e-turnstile' },
+    env: { VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'e2e' },
   },
 });

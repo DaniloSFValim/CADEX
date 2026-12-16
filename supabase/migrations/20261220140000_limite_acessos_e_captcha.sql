@@ -12,7 +12,9 @@
 -- 3. Captcha: o pedido deixa de ser chamado direto pelo navegador. Só a
 --    Edge Function pedido-acesso (chave de serviço), depois de conferir o
 --    captcha, chama solicitar_acesso_empresa. Sem isso, o captcha seria
---    contornado chamando a função do banco direto.
+--    contornado chamando a função do banco direto. O captcha é próprio
+--    (prova de trabalho, sem serviço de terceiros); captcha_desafios_usados
+--    guarda cada desafio resolvido até ele expirar, para valer uma vez só.
 
 create or replace function public.empresa_usuarios_limite()
 returns trigger language plpgsql security definer
@@ -70,3 +72,29 @@ end $$;
 -- Só a Edge Function (chave de serviço) chama o pedido, depois do captcha.
 revoke execute on function public.solicitar_acesso_empresa(text, text, text, text) from public, anon, authenticated;
 grant execute on function public.solicitar_acesso_empresa(text, text, text, text) to service_role;
+
+-- Desafios do captcha já usados (uso único). Sem política: só a função lê e grava.
+create table public.captcha_desafios_usados (
+  assinatura text primary key check (assinatura ~ '^[0-9a-f]{64}$'),
+  expira_em  timestamptz not null
+);
+alter table public.captcha_desafios_usados enable row level security;
+revoke all on table public.captcha_desafios_usados from public, anon, authenticated;
+comment on table public.captcha_desafios_usados is
+  'Captcha do pedido de acesso: assinatura de cada desafio já usado, até expirar. Só consumir_desafio_captcha (chave de serviço) acessa.';
+
+-- Devolve true na primeira vez que o desafio é usado e false depois (ou se já expirou).
+create or replace function public.consumir_desafio_captcha(p_assinatura text, p_expira timestamptz)
+returns boolean language plpgsql volatile security definer
+set search_path = public as $$
+begin
+  if p_assinatura is null or p_expira is null or p_expira <= now() then return false; end if;
+  delete from public.captcha_desafios_usados where expira_em <= now();
+  insert into public.captcha_desafios_usados (assinatura, expira_em)
+  values (p_assinatura, p_expira)
+  on conflict (assinatura) do nothing;
+  return found;
+end $$;
+
+revoke execute on function public.consumir_desafio_captcha(text, timestamptz) from public, anon, authenticated;
+grant execute on function public.consumir_desafio_captcha(text, timestamptz) to service_role;

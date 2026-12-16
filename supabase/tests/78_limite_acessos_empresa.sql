@@ -113,4 +113,31 @@ begin
     'a função do gatilho não deveria ser executável pela API');
 end $$;
 
+-- Captcha: cada desafio vale uma vez; desafio vencido não vale; a API não chega à tabela nem à função.
+do $$
+declare
+  a text := repeat('ab', 32);
+  b text := repeat('cd', 32);
+begin
+  set local role service_role;
+  perform pg_temp.assert(public.consumir_desafio_captcha(a, now() + interval '10 minutes'), 'primeiro uso do desafio deveria valer');
+  perform pg_temp.assert(not public.consumir_desafio_captcha(a, now() + interval '10 minutes'), 'segundo uso do mesmo desafio não deveria valer');
+  perform pg_temp.assert(not public.consumir_desafio_captcha(b, now() - interval '1 second'), 'desafio vencido não deveria valer');
+  perform pg_temp.assert(public.consumir_desafio_captcha(b, now() + interval '5 minutes'), 'outro desafio deveria valer');
+  reset role;
+  -- Os vencidos saem na próxima chamada.
+  update public.captcha_desafios_usados set expira_em = now() - interval '1 minute' where assinatura = a;
+  set local role service_role;
+  perform public.consumir_desafio_captcha(repeat('ef', 32), now() + interval '10 minutes');
+  reset role;
+  perform pg_temp.assert(not exists (select 1 from public.captcha_desafios_usados where assinatura = a), 'desafio vencido deveria ser apagado');
+  perform pg_temp.assert(not has_function_privilege('anon', 'public.consumir_desafio_captcha(text, timestamptz)', 'execute'),
+    'anon não deveria consumir desafio');
+  perform pg_temp.assert(not has_function_privilege('authenticated', 'public.consumir_desafio_captcha(text, timestamptz)', 'execute'),
+    'authenticated não deveria consumir desafio');
+  perform pg_temp.assert(not has_table_privilege('anon', 'public.captcha_desafios_usados', 'select'), 'anon não deveria ler os desafios');
+  perform pg_temp.assert(not has_table_privilege('authenticated', 'public.captcha_desafios_usados', 'insert'),
+    'authenticated não deveria gravar desafios');
+end $$;
+
 rollback;
