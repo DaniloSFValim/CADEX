@@ -299,7 +299,7 @@ begin
   perform pg_temp.assert((select confirmar_ate < hoje_niteroi() and execucao = 'prevista' from comunicacoes_servico where id = passado),
     'serviço terminado há 9 dias sem confirmação deveria estar vencido');
 
-  -- O CISP lê, mas não confirma; o gestor confirma qualquer empresa.
+  -- O CISP e o gestor leem, mas não confirmam (20261219120000): só a empresa confirma.
   set local role cadex_test_app;
   perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007404', true);
   perform set_config('cadex.test_aal', 'aal2', true);
@@ -307,11 +307,13 @@ begin
   perform pg_temp.assert(n = 1, 'CISP deveria ler a comunicação');
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'executada')$q$, passado), 'não encontrada');
   perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007401', true);
+  perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'executada')$q$, passado), 'não encontrada');
+  perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007402', true);
   perform confirmar_execucao(passado, 'executada');
   reset role;
 
-  perform pg_temp.assert((select execucao = 'executada' and execucao_por = '00000000-0000-4000-8000-000000007401'
-                            from comunicacoes_servico where id = passado), 'gestor não confirmou a execução');
+  perform pg_temp.assert((select execucao = 'executada' and execucao_por = '00000000-0000-4000-8000-000000007402'
+                            from comunicacoes_servico where id = passado), 'empresa não confirmou a execução');
 
   -- Nem o dono da tabela muda confirmação, programação ou remarcação depois do registro.
   perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao = 'cancelada', execucao_motivo = 'x' where id = %L$q$, passado),
