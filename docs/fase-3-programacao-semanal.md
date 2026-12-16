@@ -46,6 +46,7 @@ Este documento registra como as empresas de telecom informam a programação de 
 - **Retenção (`apagar_comunicacoes_vencidas`, agendamento diário já existente)**
   - Apaga comunicações cujo fim foi há mais de 5 anos.
   - Apaga também programações dessa idade que ficaram sem itens.
+  - Apaga as cópias delas na auditoria, inclusive a que o próprio apagamento grava (`20261221120000_expurgo_auditoria_comunicacoes`, teste `79`, decisão do gestor de 16/12/2026). Vale também para comunicação apagada antes por servidor: as cópias saem quando o fim registrado por último passa de 5 anos.
 
 ## Entregas
 1. **Banco:** esta migração e o teste `74_programacao_semanal`.

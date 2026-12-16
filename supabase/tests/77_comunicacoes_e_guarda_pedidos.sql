@@ -116,15 +116,15 @@ begin
   perform pg_temp.assert(n = 0, 'a auditoria dos pedidos apagados ficou (inclusive a do próprio expurgo)');
   select count(*) into n from auditoria where tabela = 'solicitacoes_acesso' and registro_id = recente;
   perform pg_temp.assert(n = 1, 'a auditoria do pedido guardado sumiu');
-  perform pg_temp.assert(current_setting('cadex.expurgo_pedidos_acesso', true) = 'off', 'a marca do expurgo ficou ligada');
+  perform pg_temp.assert(coalesce(current_setting('cadex.expurgo_auditoria', true), '') = '', 'a marca do expurgo ficou ligada');
 
   -- A auditoria segue imutável fora do expurgo: nem com a marca ligada à mão.
   perform pg_temp.recusa(format('delete from auditoria where id = %s', outra), 'não pode ser alterado');
-  perform set_config('cadex.expurgo_pedidos_acesso', 'on', true);
+  perform set_config('cadex.expurgo_auditoria', 'solicitacoes_acesso', true);
   perform pg_temp.recusa(format('delete from auditoria where id = %s', outra), 'não pode ser alterado');
   perform pg_temp.recusa(format($q$delete from auditoria where tabela = 'solicitacoes_acesso' and registro_id = %L$q$, recente),
     'não pode ser alterado');
-  perform set_config('cadex.expurgo_pedidos_acesso', 'off', true);
+  perform set_config('cadex.expurgo_auditoria', '', true);
   perform pg_temp.recusa('truncate auditoria', 'não pode ser alterado');
 
   perform pg_temp.assert(not has_function_privilege('authenticated', 'public.apagar_pedidos_acesso_vencidos()', 'execute'),
