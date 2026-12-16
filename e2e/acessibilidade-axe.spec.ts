@@ -12,6 +12,9 @@ const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 async function varrer(page: Page) {
   // Espera a tela montar: a região principal aparece depois do carregamento.
   await expect(page.locator('main#conteudo')).toBeVisible();
+  // O MapLibre cria o botão de localização sem nome e só o nomeia depois de confirmar, de forma
+  // assíncrona, que o navegador tem geolocalização: espera o controle terminar de montar.
+  await expect(page.locator('.maplibregl-ctrl-geolocate:not([aria-label])')).toHaveCount(0);
   const resultado = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   return resultado.violations.map((v) => ({
     id: v.id,

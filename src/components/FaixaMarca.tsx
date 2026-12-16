@@ -11,6 +11,7 @@ export function FaixaMarca({ itens, direita }: { itens: ItemMenu[]; direita?: Re
   useAbaAtivaVisivel(menu);
   const publicos: ItemMenu[] = [
     { rotulo: 'Obras na cidade', para: '/consulta/obras' },
+    { rotulo: 'Serviços nas vias', para: '/consulta/servicos' },
     { rotulo: 'Empresas executoras', para: '/consulta', fim: true },
   ];
   const navegacao = itens.length > 0 ? itens : publicos;
@@ -28,7 +29,7 @@ export function FaixaMarca({ itens, direita }: { itens: ItemMenu[]; direita?: Re
           </Link>
           {direita && <div className="flex shrink-0 items-center gap-3 text-sm">{direita}</div>}
           <nav ref={menu} className="cadex-menu" aria-label={itens.length > 0 ? 'Menu principal' : 'Navegação pública'}>
-            <ul style={{ '--cadex-menu-colunas': Math.min(navegacao.length, 3) } as CSSProperties}>{navegacao.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}>{itens.length === 0 && <PublicIcon name={i.para === '/consulta' ? 'company' : 'map'} />}{i.rotulo}</NavLink></li>)}</ul>
+            <ul style={{ '--cadex-menu-colunas': Math.min(navegacao.length, 3) } as CSSProperties}>{navegacao.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}>{itens.length === 0 && <PublicIcon name={i.para === '/consulta' ? 'company' : i.para === '/consulta/servicos' ? 'calendar' : 'map'} />}{i.rotulo}</NavLink></li>)}</ul>
           </nav>
         </div>
       </header>

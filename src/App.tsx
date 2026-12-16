@@ -11,6 +11,7 @@ import { lerMotivo } from './lib/sessao';
 const Consulta = lazy(() => import('./pages/Consulta'));
 const ConsultaObras = lazy(() => import('./pages/ConsultaObras'));
 const ConsultaEmpresa = lazy(() => import('./pages/ConsultaEmpresa'));
+const ConsultaServicos = lazy(() => import('./pages/ConsultaServicos'));
 const ObrasDe = lazy(() => import('./pages/ObrasDe'));
 const Login = lazy(() => import('./pages/Login'));
 const PortalEmpresa = lazy(() => import('./pages/PortalEmpresa'));
@@ -60,6 +61,7 @@ export function App() {
       <Route path="consulta/obras" element={<ConsultaObras />} />
       <Route path="consulta/mapa" element={<ConsultaObras tela="tela-cheia" />} />
       <Route path="consulta/empresa/:codigo" element={<ConsultaEmpresa />} />
+      <Route path="consulta/servicos" element={<ConsultaServicos />} />
       <Route path="consulta/obras/concessionaria/:nome" element={<ObrasDe tipo="concessionaria" />} />
       <Route path="consulta/obras/executora/:nome" element={<ObrasDe tipo="executora" />} />
       {/* Página da placa do canteiro (art. 14): aberta pelo QR Code, sem login. */}

@@ -268,7 +268,9 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       return lista(linhas.filter((x) => x.licenca_id === lid));
     }
     if (caminho === 'comunicacoes_publicas') {
-      return lista((estado.comunicacoes ?? []).map((c) => ({ ...c, razao_social: 'Empresa de teste', codigo_cadex: 'CADEX-TST-0001' })));
+      // Como a view: sem responsável, protocolo, placas nem dados internos.
+      return lista((estado.comunicacoes ?? []).map(({ responsavel: _r, protocolo_cisp: _p, placas: _pl, empresa_id: _e, ...c }) =>
+        ({ ...c, razao_social: 'Empresa de teste', codigo_cadex: 'CADEX-TST-0001' })));
     }
     if (caminho === 'comunicacoes_servico') {
       if (req.method() === 'POST') {

@@ -5,7 +5,7 @@ type Base = Omit<ComunicacaoPublica, 'tipo' | 'inicio_previsto' | 'fim_previsto'
 
 const base: Base = {
   id: 'x', razao_social: 'Empresa', codigo_cadex: 'CADEX-OPE-2026-0001', tipo_servico: null, descricao: '', local_servico: 'Rua',
-  placas: [], inicio_lat: -22.9, inicio_lng: -43.1, fim_lat: null, fim_lng: null, ocorrido_em: null, comunicado_em: '2026-11-01T10:00:00Z',
+  inicio_lat: -22.9, inicio_lng: -43.1, fim_lat: null, fim_lng: null, ocorrido_em: null, comunicado_em: '2026-11-01T10:00:00Z',
 };
 
 function programado(inicio: string, fim: string): ComunicacaoPublica {
