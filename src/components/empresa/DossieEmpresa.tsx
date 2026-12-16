@@ -60,7 +60,7 @@ export function DossieEmpresa({ empresa }: { empresa: Empresa }) {
           <div className="ml-auto">
             <Link to={`/empresas/${empresa.id}/ficha`}
                   className="inline-flex items-center rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20">
-              Imprimir ficha
+              Ficha em PDF
             </Link>
             {podeEditar && (
               <Link to={`/empresas/${empresa.id}/documentos`}

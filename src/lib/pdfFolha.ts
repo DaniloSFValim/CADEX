@@ -127,12 +127,21 @@ export class Folha {
     const larguras = proporcoes.map((p) => (p / proporcoes.reduce((a, b) => a + b, 0)) * LARG_UTIL);
     const passoGrade = 3.6 * k;
     const xs = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((a, b) => a + b, 0));
-    const desenhar = (celulas: string[], rotulo: boolean) => {
+    const medir = (celulas: string[], rotulo: boolean) => {
       pdf.setFont(this.fonte, rotulo ? 'bold' : 'normal');
       pdf.setFontSize(rotulo ? 6.8 * k : this.tamanhoCampo - 0.5 * k);
       const partes = celulas.map((t, i) => this.quebrar(t || '—', larguras[i] - 3));
-      const h = Math.max(...partes.map((p) => p.length)) * passoGrade + 2.6 * k;
+      return { partes, h: Math.max(...partes.map((p) => p.length)) * passoGrade + 2.6 * k };
+    };
+    const desenhar = (celulas: string[], rotulo: boolean) => {
+      const { partes, h } = medir(celulas, rotulo);
+      const pagina = pdf.getNumberOfPages();
       this.garantir(h);
+      // Numa folha que continua, a grade retoma com o cabeçalho das colunas.
+      if (!rotulo && pdf.getNumberOfPages() !== pagina) {
+        desenhar(cabecalho, true);
+        medir(celulas, false);
+      }
       celulas.forEach((_, i) => {
         this.caixa(xs[i], this.y, larguras[i], h);
         pdf.setTextColor(...COR_TINTA);
@@ -140,6 +149,8 @@ export class Folha {
       });
       this.y += h;
     };
+    // O cabeçalho nunca fica sozinho no pé da folha: precisa caber com a primeira linha.
+    if (linhas.length) this.garantir(medir(cabecalho, true).h + medir(linhas[0], false).h);
     desenhar(cabecalho, true);
     linhas.forEach((linha) => desenhar(linha, false));
     this.y += 2 * k;
@@ -218,6 +229,60 @@ export class Folha {
     });
     this.y += altura + 4 * k;
   }
+}
+
+/**
+ * Folha que continua em outras: quando o bloco não cabe, abre outra A4 com brasão, órgão e o
+ * título em continuação, em vez de falhar. Para relatórios de várias folhas (ficha da empresa).
+ */
+export class FolhaContinua extends Folha {
+  constructor(pdf: jsPDF, k: number, fonte: string, private readonly logo: string | undefined, private readonly titulo: string) {
+    super(pdf, k, fonte);
+  }
+
+  override garantir(altura: number) {
+    if (this.y + altura <= LIMITE_CORPO) return;
+    // Quem chamou já escolheu fonte, tamanho e cor (e mediu o texto com eles): a troca de folha os devolve.
+    const { fontName, fontStyle } = this.pdf.getFont();
+    const tamanho = this.pdf.getFontSize();
+    const cor = this.pdf.getTextColor();
+    this.pdf.addPage();
+    this.y = MARGEM;
+    topoCompacto(this, this.logo);
+    this.pdf.setFont(this.fonte, 'bold');
+    this.pdf.setFontSize(8 * this.k);
+    this.pdf.setTextColor(...COR_MARCA);
+    this.pdf.text(`${this.titulo} (continuação)`, MARGEM, this.y + 3);
+    this.y += 6;
+    this.pdf.setFont(fontName, fontStyle);
+    this.pdf.setFontSize(tamanho);
+    this.pdf.setTextColor(cor);
+  }
+}
+
+/** Brasão pequeno e órgão no topo das folhas seguintes, como nos relatórios em tabela. */
+export function topoCompacto(f: Folha, logo?: string) {
+  const { pdf } = f;
+  const h = 12;
+  if (logo) {
+    try {
+      const { width, height } = pdf.getImageProperties(logo);
+      pdf.addImage(logo, 'PNG', (LARGURA - h * (width / height)) / 2, f.y - 7, h * (width / height), h);
+    } catch { /* sem brasão legível, segue sem ele */ }
+  }
+  f.y += h - 6;
+  const orgao: [string, number, Cor, 'normal' | 'bold'][] = [
+    ['PREFEITURA MUNICIPAL DE NITERÓI', 8.5, COR_TINTA, 'bold'],
+    ['SECRETARIA DE CONSERVAÇÃO E SERVIÇOS PÚBLICOS', 6.8, COR_CINZA, 'normal'],
+  ];
+  for (const [t, tamanho, cor, estilo] of orgao) {
+    pdf.setFont(f.fonte, estilo).setFontSize(tamanho).setTextColor(...cor);
+    pdf.text(t, LARGURA / 2, f.y + 2.8, { align: 'center' });
+    f.y += 3.4;
+  }
+  pdf.setDrawColor(...COR_GRADE).setLineWidth(0.25).line(MARGEM, f.y + 1.5, LARGURA - MARGEM, f.y + 1.5);
+  f.y += 4;
+  pdf.setTextColor(...COR_TINTA);
 }
 
 /** Cabeçalho oficial: brasão centralizado e o órgão em caixa-alta. */
