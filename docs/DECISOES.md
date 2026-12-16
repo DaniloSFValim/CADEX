@@ -95,8 +95,14 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   (o sistema não gera a sequência).
 - Documentos (planta, cronograma, ART, As Built) ficam **só no SEI**; o CADEX
   guarda o nº do processo e, no As Built, o nº do documento SEI.
-- Deferir exige executora e subcontratada **APTAS** no CADEX (arts. 4º e 8º,
-  § 2º): o banco bloqueia.
+- ~~Deferir exige executora e subcontratada **APTAS** no CADEX (arts. 4º e 8º,
+  § 2º): o banco bloqueia.~~ Flexibilizado em 07/10/2026 (o banco deixou de
+  exigir) e, em 16/12/2026, também no formulário: a licença pode ser registrada
+  com executora sem inscrição APTA, por decisão discricionária da Administração.
+  O formulário mostra a situação da empresa na lista e, sob a Resolução, avisa
+  que o art. 8º, § 2º impede a inapta de requerer licença e que a decisão deve
+  constar motivada no SEI; a obra aberta com executora não APTA segue nas
+  pendências. Empresa com cadastro **desativado** continua fora (o banco recusa).
 - Serviços de manutenção rotineira (art. 15) ficam para depois, quando houver
   acesso das empresas ao sistema.
 - Ainda não há contas de empresa: só servidores usam o sistema nesta etapa.
