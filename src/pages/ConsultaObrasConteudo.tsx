@@ -17,7 +17,7 @@ import { ORIGEM_LABEL, TIPO_INTERVENCAO_LABEL, origemPublica } from '../lib/lice
 import { ATRIBUICAO_REDES, REDES_SIGEO, ZOOM_MINIMO_REDES } from '../lib/redesSigeo';
 import { listarTipos, mapaRotulosTipos, rotuloDoTipo } from '../lib/tiposIntervencao';
 import {
-  COR_SITUACAO, SITUACAO_PUBLICA_LABEL, SITUACOES_NO_MAPA, baixarObrasGeojson, chaveNome, nomeNoMapa, buscarEstatisticasPublicas, buscarObrasPublicas, nomeLimpo, temLocalizacao,
+  COR_SITUACAO, PERIODOS_MAPA, SITUACAO_PUBLICA_LABEL, SITUACOES_NO_MAPA, baixarObrasGeojson, obraNoPeriodo, periodoDaUrl, chaveNome, nomeNoMapa, buscarEstatisticasPublicas, buscarObrasPublicas, nomeLimpo, temLocalizacao,
   type EstatisticasPublicas,
   type ObraPublica,
 } from '../lib/obras';
@@ -46,7 +46,7 @@ const SITUACOES_FILTRO: { valor: SituacaoFiltro; rotulo: string; cor?: string }[
 /** Texto do estado vazio: diz o que significa e o que fazer, sem repetir o rótulo. */
 const MENSAGEM_VAZIO: Record<Categoria, string> = {
   todas: 'Nenhum registro no mapa agora.',
-  licenciadas: 'Nenhuma obra licenciada nesta situação. Escolha outra situação ou veja todas as obras.',
+  licenciadas: 'Nenhuma obra licenciada nesta situação e neste período. Escolha outra situação, um período maior ou veja todas as obras.',
   sem_licenca: 'Nenhuma obra pública sem licença registrada agora.',
   emergencia: 'Nenhuma emergência registrada agora. Veja todas as obras para o restante do mapa.',
   manutencao: 'Nenhum serviço de manutenção de rotina registrado agora. Veja todas as obras para o restante do mapa.',
@@ -82,6 +82,9 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     if (CATEGORIAS.some((c) => c.valor === valor)) { setCategoria(valor as Categoria); setSituacaoFiltro('todas'); }
   }, [paramsUrl]);
   const [situacaoFiltro, setSituacaoFiltro] = useState<SituacaoFiltro>('todas');
+  // Período das obras licenciadas: últimos 12 meses por padrão; ?periodo=24|36|60 abre noutro.
+  const [periodo, setPeriodo] = useState(() => periodoDaUrl(paramsUrl.get('periodo')));
+  useEffect(() => { if (paramsUrl.has('periodo')) setPeriodo(periodoDaUrl(paramsUrl.get('periodo'))); }, [paramsUrl]);
   // Por padrão, a consulta mostra todas as obras licenciadas, inclusive as encerradas.
   // Bairro escolhido: destaca o contorno e enquadra no mapa, sem esconder as outras obras.
   const [bairro, setBairro] = useState<string | null>(null);
@@ -148,7 +151,13 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   const [erroLocal, setErroLocal] = useState('');
   const navegar = useNavigate();
   const todas = useMemo(() => obras ?? [], [obras]);
-  const listadas = useMemo(() => todas.filter((o) => SITUACOES_NO_MAPA.includes(o.situacao)), [todas]);
+  // As que podem ir ao mapa, de qualquer época (a busca por rua acha também as antigas).
+  const noMapa = useMemo(() => todas.filter((o) => SITUACOES_NO_MAPA.includes(o.situacao)), [todas]);
+  // As do período escolhido. A obra aberta por link (?obra=, da licença ou da busca) aparece mesmo fora dele.
+  const listadas = useMemo(() => {
+    const hoje = hojeNiteroi();
+    return noMapa.filter((o) => obraNoPeriodo(o, periodo, hoje) || o.codigo === obraDaUrl);
+  }, [noMapa, periodo, obraDaUrl]);
   const selecionada = useMemo(() => (obras ?? []).find((o) => o.codigo === foco) ?? null, [obras, foco]);
 
   // Faixa de contadores e filtros: contam o que o mapa mostra com os filtros atuais de janela.
@@ -229,6 +238,15 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
           {CATEGORIAS.map((c) => <option key={c.valor} value={c.valor}>{c.rotulo}</option>)}
         </select>
       </label>
+      {(categoria === 'todas' || categoria === 'licenciadas') && (
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-tinta-600">
+          Período
+          <select aria-label="Período das obras licenciadas" value={periodo} className={`${inputClass} py-2! min-w-[10rem]`}
+                  onChange={(e) => setPeriodo(Number(e.target.value))}>
+            {PERIODOS_MAPA.map((p) => <option key={p.meses} value={p.meses}>{p.rotulo}</option>)}
+          </select>
+        </label>
+      )}
       {categoria === 'licenciadas' && (
         <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-tinta-600">
           Situação
@@ -317,7 +335,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     const bairroExato = nomesBairros.find((n) => chaveBairro(n) === chave);
     if (bairroExato) { setBuscaMensagem(''); navegar(`/consulta/mapa?bairro=${chaveBairro(bairroExato)}`); return; }
     const termoBaixo = termo.toLowerCase();
-    const obra = listadas.find((o) => (o.trechos[0]?.logradouro ?? '').toLowerCase().includes(termoBaixo));
+    const obra = listadas.find((o) => (o.trechos[0]?.logradouro ?? '').toLowerCase().includes(termoBaixo))
+      ?? noMapa.find((o) => (o.trechos[0]?.logradouro ?? '').toLowerCase().includes(termoBaixo));
     if (obra) { setBuscaMensagem(''); navegar(`/consulta/mapa?obra=${encodeURIComponent(obra.codigo)}`); return; }
     setBuscaMensagem('Não encontramos esse bairro ou rua. Tente o nome do bairro ou parte do nome da rua.');
   }
