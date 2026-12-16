@@ -78,7 +78,7 @@ test.describe('registro de licença', () => {
     await page.goto(`/obras/${l.id}`);
     // A ficha é só leitura: mostra a situação gravada, sem lista de situações nem formulário.
     await expect(page.getByRole('heading', { name: new RegExp(`^Licença ${l.numero}`) })).toBeVisible();
-    await expect(page.locator('#ficha-impressa').getByText('Indeferida', { exact: true })).toBeVisible();
+    await expect(page.locator('#ficha-licenca').getByText('Indeferida', { exact: true })).toBeVisible();
     await expect(lista(page, 'Situação')).toHaveCount(0);
   });
 
