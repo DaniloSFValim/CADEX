@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Cabecalho } from '../components/Cabecalho';
+import { FormTrocarSenha } from '../components/FormTrocarSenha';
 import { Rodape } from '../components/Rodape';
 import { Button, ErrorNote, Field, inputClass } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -171,6 +172,25 @@ export function ConfirmarMfa() {
         Perdeu ou trocou de celular? Peça a um administrador de contas para zerar a sua verificação em duas etapas.
         No próximo acesso você cadastra o aplicativo de novo.
       </p>
+    </Moldura>
+  );
+}
+
+/**
+ * Primeiro acesso de empresa (ou senha redefinida pela SECONSER): trocar a senha provisória. O banco
+ * não entrega nenhum dado da empresa enquanto a senha for a provisória; trocada, o perfil é relido.
+ */
+export function TrocarSenhaProvisoria() {
+  const { recarregar } = useAuth();
+  return (
+    <Moldura titulo="Troque a senha provisória">
+      <p className="mt-2 text-sm text-tinta-600">
+        A senha que você recebeu da SECONSER é provisória e só serve para este primeiro passo. Crie uma senha só sua;
+        a SECONSER não a conhece e não pode recuperá-la, só redefinir.
+      </p>
+      <div className="mt-6">
+        <FormTrocarSenha rotuloBotao="Trocar e entrar no portal" onTrocada={recarregar} />
+      </div>
     </Moldura>
   );
 }

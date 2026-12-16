@@ -53,7 +53,7 @@ export default function Login({ paraEmpresa = false }: { paraEmpresa?: boolean }
             </h1>
             <p className="mt-1.5 text-sm text-tinta-500">
               {paraEmpresa
-                ? 'Acesso para representantes de empresas cadastrados pela SECONSER.'
+                ? 'Acesso para representantes de empresas, liberado pela SECONSER.'
                 : 'Acesso para servidores da SECONSER e do CISP.'}
             </p>
             {motivo && (
@@ -85,6 +85,13 @@ export default function Login({ paraEmpresa = false }: { paraEmpresa?: boolean }
                 {busy ? 'Entrando…' : 'Entrar'}
               </Button>
             </form>
+
+            {paraEmpresa && (
+              <p className="mt-5 text-center text-sm text-tinta-600">
+                Ainda não tem acesso?{' '}
+                <Link to="/empresa/acesso" className="font-medium text-marca-700 hover:underline">Peça o acesso da sua empresa</Link>
+              </p>
+            )}
 
             <p className="mt-6 border-t border-tinta-100 pt-5 text-center text-sm">
               <Link to="/consulta" className="font-medium text-marca-700 hover:underline">

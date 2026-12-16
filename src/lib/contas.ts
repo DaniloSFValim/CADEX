@@ -134,6 +134,15 @@ export function criarRepresentante(p: { empresa_id: string; nome: string; email:
   return chamarAdmin({ acao: 'criar_representante', ...p });
 }
 
+/**
+ * Aprova um pedido de acesso de empresa (só o gestor). A Edge Function cria a conta, grava o vínculo
+ * com o token do gestor e devolve a senha provisória, que só aparece nesta resposta.
+ */
+export async function aprovarSolicitacao(solicitacaoId: string, papel: Representante['papel']) {
+  const r = await chamarAdmin({ acao: 'aprovar_solicitacao', solicitacao_id: solicitacaoId, papel });
+  return r as { ok: boolean; user_id: string; email: string; senha: string };
+}
+
 /** Desativa ou reativa um acesso de empresa. A regra do banco só deixa o gestor fazer isso. */
 export async function definirRepresentanteAtivo(userId: string, ativo: boolean): Promise<void> {
   const { error } = await supabase.from('empresa_usuarios')

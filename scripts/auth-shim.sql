@@ -19,6 +19,8 @@ create table if not exists auth.users (
   created_at      timestamptz default now(),
   last_sign_in_at timestamptz
 );
+-- Hash da senha (em produção, bcrypt do Supabase Auth): a senha provisória é conferida por ele.
+alter table auth.users add column if not exists encrypted_password text;
 
 -- Fatores da verificação em duas etapas (em produção, do Supabase Auth).
 create table if not exists auth.mfa_factors (

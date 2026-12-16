@@ -50,6 +50,13 @@ interface AuthState {
   servidor: Servidor | null;
   /** Acesso de empresa ativo, ou null. Servidor e empresa não coexistem (o banco impede). */
   empresa: AcessoEmpresa | null;
+  /**
+   * Conta de empresa ainda com a senha provisória que o gestor entregou: o banco não mostra nenhum
+   * dado da empresa até a troca, e a tela pede a nova senha antes do portal.
+   */
+  senhaProvisoria: boolean;
+  /** Lê de novo o perfil (depois de trocar a senha provisória). */
+  recarregar: () => void;
   /** Só o gestor (SECONSER) cadastra e altera empresas/inscrições; o CISP consulta. */
   podeEditar: boolean;
   /** Gestor ou licenciador: registra e atualiza licenças de obra. */
@@ -70,6 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [servidor, setServidor] = useState<Servidor | null>(null);
   const [empresa, setEmpresa] = useState<AcessoEmpresa | null>(null);
   const [mfa, setMfa] = useState<EstadoMfa | null>(null);
+  const [senhaProvisoria, setSenhaProvisoria] = useState(false);
+  const carregarPerfil = useRef<((s: Session | null) => Promise<void>) | null>(null);
   const [loading, setLoading] = useState(true);
   const [erroPerfil, setErroPerfil] = useState(false);
 
@@ -80,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let sv: Servidor | null = null;
       let ea: AcessoEmpresa | null = null;
       let falhou = false;
+      let provisoria = false;
       if (s) {
         // Quem é servidor, e com que perfil, vem do banco sob RLS — nunca do
         // navegador. O banco aplica as mesmas regras em cada gravação.
@@ -96,6 +106,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           falhou = Boolean(erroVinculo);
           const v = vinculo as { empresa_id: string; papel: AcessoEmpresa['papel']; ativo: boolean } | null;
           ea = v?.ativo === true ? { empresaId: v.empresa_id, papel: v.papel } : null;
+          if (ea && !falhou) {
+            const { data: p, error: erroSenha } = await supabase.rpc('minha_senha_provisoria');
+            falhou = Boolean(erroSenha);
+            provisoria = p === true;
+          }
         }
       }
       let m: EstadoMfa | null = null;
@@ -114,8 +129,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           fatorId: fator?.id ?? null,
         };
       }
-      if (!cancelled) { setServidor(sv); setEmpresa(ea); setMfa(m); setErroPerfil(falhou); setLoading(false); }
+      if (!cancelled) {
+        setServidor(sv); setEmpresa(ea); setMfa(m); setSenhaProvisoria(provisoria); setErroPerfil(falhou); setLoading(false);
+      }
     };
+
+    carregarPerfil.current = load;
 
     supabase.auth.getSession().then(({ data }) => {
       ultimoUsuario.current = data.session?.user.id ?? null;
@@ -128,9 +147,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Voltar para a aba renova o token e emite SIGNED_IN ou TOKEN_REFRESHED
       // com o mesmo usuário. Recarregar nesse momento põe a área em "carregando"
       // e desmonta as telas: o que estava sendo digitado se perde. Só troca de
-      // usuário e a confirmação do MFA (MFA_CHALLENGE_VERIFIED) recarregam o perfil.
+      // usuário e a confirmação do MFA (MFA_CHALLENGE_VERIFIED) recarregam o perfil. Trocar a senha
+      // (USER_UPDATED) também não: a tela mostra "Senha trocada" e chama `recarregar` se precisar.
       const mesmoUsuario = s?.user.id === ultimoUsuario.current;
-      if (mesmoUsuario && (evento === 'SIGNED_IN' || evento === 'TOKEN_REFRESHED' || evento === 'INITIAL_SESSION')) return;
+      if (mesmoUsuario && (evento === 'SIGNED_IN' || evento === 'TOKEN_REFRESHED' || evento === 'INITIAL_SESSION'
+        || evento === 'USER_UPDATED')) return;
       ultimoUsuario.current = s?.user.id ?? null;
       setLoading(true);
       void load(s);
@@ -153,7 +174,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signOut({ scope: 'global' });
       if (error) throw error;
     },
-  }), [session, erroPerfil, servidor, empresa, mfa, loading]);
+    senhaProvisoria,
+    recarregar: () => {
+      void supabase.auth.getSession().then(({ data }) => {
+        setLoading(true);
+        return carregarPerfil.current?.(data.session);
+      });
+    },
+  }), [session, erroPerfil, servidor, empresa, mfa, loading, senhaProvisoria]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

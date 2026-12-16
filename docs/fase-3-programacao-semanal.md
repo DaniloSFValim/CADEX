@@ -13,6 +13,7 @@ Este documento registra como as empresas de telecom informam a programação de 
 | Confirmação | Prazo de até 2 dias úteis depois do fim previsto. O item fica executado, cancelado ou adiado (com nova data). Item sem resposta vira pendência para o gestor e o CISP. |
 | Histórico | Guardado por 5 anos depois do fim do serviço. Antes eram 30 dias. **A Procuradoria precisa confirmar esse prazo.** |
 | Acesso | A empresa pede o acesso. O CNPJ precisa estar inscrito e o e-mail precisa ser um dos e-mails do cadastro. O gestor aprova. Na aprovação, o gestor recebe uma senha provisória, exibida uma única vez, e a envia pelo e-mail institucional. A senha precisa ser trocada no primeiro acesso. |
+| Acesso (revisto em 16/12/2026) | Cada empresa tem um só e-mail no cadastro, e o login não aceita e-mail repetido: a regra do e-mail exato daria uma conta por empresa, com senha compartilhada. Por isso vale o **mesmo domínio** do e-mail do cadastro, com várias contas por empresa, uma por pessoa; quando o cadastro usa webmail (Gmail, Hotmail e semelhantes), só o mesmo e-mail. A resposta do formulário é sempre a mesma. Só o gestor aprova. A senha provisória é imposta pelo banco, só para contas de empresa. |
 
 ## Regras no banco (entrega 1: `20261217120000_programacao_semanal`)
 - **Programação (`programacoes_semanais`)**
@@ -55,11 +56,13 @@ Este documento registra como as empresas de telecom informam a programação de 
    - "Comunicações ao CISP" não mostra o rascunho e indica para cada comunicação se é da programação, fora dela ou a nova data de um adiamento, com a situação da execução.
    - O formulário de comunicação é um só (`FormComunicacao`), usado na comunicação avulsa e no item da programação.
 3. **Painel do servidor e do CISP:** quem enviou, quem atrasou, confirmações pendentes, indicadores e lista interna das comunicações. Hoje não há tela interna das comunicações.
-4. **Pedido de acesso:**
-   - Formulário público com CNPJ, nome, cargo e e-mail, com resposta genérica para não revelar quais empresas existem e limite de tentativas.
-   - Aprovação pelo gestor, com senha provisória.
-   - Troca obrigatória da senha no primeiro acesso, por um mecanismo que ainda precisa ser criado.
+4. **Pedido de acesso** (`20261218120000_solicitacoes_acesso`, teste `75_solicitacoes_acesso`):
+   - Página pública `/empresa/acesso` (link na entrada do portal): CNPJ, nome, cargo e e-mail corporativo. `solicitar_acesso_empresa` (anon) só grava quando o CNPJ é de empresa ativa e o e-mail confere (`email_confere_cadastro`); qualquer outro caso é descartado em silêncio e a resposta é a mesma. Também descarta e-mail que já tem conta e repetição de pedido pendente; cada empresa tem no máximo 10 pedidos pendentes. Não há limite por IP.
+   - Tela `/acessos` (menu "Acessos", só gestor): pedidos pendentes, com a conferência do e-mail, e histórico das decisões. Aprovar chama a Edge Function `admin-contas` (`aprovar_solicitacao`, exige `is_gestor`), que gera a senha provisória no servidor, cria a conta e grava vínculo e decisão com o token do gestor (`aprovar_solicitacao_acesso`). A senha aparece uma vez, com a mensagem pronta para o e-mail institucional. Recusar exige motivo.
+   - Senha provisória: `senhas_provisorias` guarda um resumo do hash da senha em `auth.users`. Enquanto a senha for a mesma, `empresa_do_usuario()` devolve nulo e o banco não entrega dados da empresa; a tela pede a troca depois da verificação em duas etapas. Trocar a senha muda o hash e libera o acesso sem gatilho no schema `auth`. Acesso criado à mão pelo administrador e senha redefinida também ficam provisórios; contas de servidor nunca.
+   - O portal ganhou "Minha conta", com a troca de senha.
 
 ## Pendências jurídicas
+- Pedidos de acesso guardam nome, cargo e e-mail de pessoas sem prazo de descarte definido; definir a guarda (LGPD) com a Procuradoria.
 - Prazo de guarda de 5 anos: confirmar com a Procuradoria.
 - A emergência continua com o prazo de 72 horas do CADEX, que diverge do art. 20 da Resolução (24 horas depois da conclusão e protocolo CISP obrigatório; ver `docs/legislacao/README.md`). Esta fase não muda isso.
