@@ -444,8 +444,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
       <div id={embutido ? undefined : 'conteudo'} role={embutido ? undefined : 'main'} tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-6">
         {!embutido && <Titulo
           trilha="Consulta pública"
-          titulo="Obras nas vias de Niterói"
-          descricao="Quem executa obras nas vias da cidade, onde e até quando."
+          titulo="Obras e serviços em Niterói"
+          descricao="Quem executa obras e serviços nas vias da cidade, onde e até quando."
         />}
 
         <ErrorNote error={error} />

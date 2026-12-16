@@ -2,7 +2,7 @@
   "id": "/",
   "name": "CADEX · Prefeitura de Niterói",
   "short_name": "CADEX",
-  "description": "Cadastro de Executores e consulta de obras nas vias de Niterói.",
+  "description": "Cadastro de Executores e consulta de obras e serviços nas vias de Niterói.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

@@ -1,3 +1,4 @@
+import { MENSAGEM_NUMERO_DO_CADEX, numeroDoCadex } from './numeroLicenca';
 import { supabase } from './supabase';
 
 /** Uma correção: o id da licença e os campos novos. Campo vazio fica como está. */
@@ -13,6 +14,7 @@ export function erroCorrecao(c: { numero?: string; processo_sei?: string }): str
   const s = c.processo_sei?.trim() ?? '';
   if (!n && !s) return 'Informe o número ou o processo SEI.';
   if (n && !PADRAO_NUMERO_CORRECAO.test(n)) return 'Número no padrão 000/AAAA.';
+  if (n && numeroDoCadex(n)) return MENSAGEM_NUMERO_DO_CADEX;
   if (s && !PADRAO_SEI_CORRECAO.test(s)) return 'Processo SEI no padrão 000000000/AAAA.';
   return null;
 }

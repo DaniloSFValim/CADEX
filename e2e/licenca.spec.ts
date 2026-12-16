@@ -214,6 +214,45 @@ test.describe('registro de licença', () => {
     expect(p_licenca.executora_id).toBe('inap');
   });
 
+  test('de 2027 em diante o número fica em branco e o CADEX numera; número de 2027 digitado é recusado', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-05T12:00:00-03:00'));
+    const backend = await instalarBackend(page);
+    await page.goto('/obras/nova');
+    const numero = campo(page, 'Nº da licença');
+    await expect(numero).toHaveAttribute('placeholder', 'Gerado ao gravar');
+    await expect(numero).not.toHaveAttribute('required', '');
+    await expect(page.getByText('O CADEX numera ao gravar a licença deferida.')).toBeVisible();
+    await lista(page, 'Contratante').selectOption('op1');
+    await lista(page, 'Executora').selectOption('ter1');
+    await preencherBasico(page);
+    await campo(page, 'Início da obra ou serviço').fill('2027-01-06');
+    await campo(page, 'Fim da obra ou serviço').fill('2027-02-06');
+
+    await numero.fill('001/2027');
+    await page.getByRole('button', { name: 'Criar licença' }).click();
+    await expect(page.getByRole('alert')).toContainText('De 2027 em diante o número da licença é gerado pelo CADEX');
+    expect(backend.de('rpc/salvar_licenca')).toHaveLength(0);
+
+    await numero.fill('');
+    await page.getByRole('button', { name: 'Criar licença' }).click();
+    await expect.poll(() => backend.de('rpc/salvar_licenca').length).toBe(1);
+    const { p_licenca } = backend.de('rpc/salvar_licenca')[0].corpo as { p_licenca: Record<string, unknown> };
+    expect(p_licenca.numero).toBeNull();
+  });
+
+  test('ainda em 2026 o número é digitado, mas o de 2027 já é recusado', async ({ page }) => {
+    const backend = await instalarBackend(page);
+    await page.goto('/obras/nova');
+    await expect(campo(page, 'Nº da licença')).toHaveAttribute('required', '');
+    await lista(page, 'Contratante').selectOption('op1');
+    await lista(page, 'Executora').selectOption('ter1');
+    await preencherBasico(page);
+    await campo(page, 'Nº da licença').fill('001/2027');
+    await page.getByRole('button', { name: 'Criar licença' }).click();
+    await expect(page.getByRole('alert')).toContainText('De 2027 em diante o número da licença é gerado pelo CADEX');
+    expect(backend.de('rpc/salvar_licenca')).toHaveLength(0);
+  });
+
   test('empresa cujo cadastro não marca execução própria não pode ser a própria executora', async ({ page }) => {
     await instalarBackend(page);
     await page.goto('/obras/nova');
