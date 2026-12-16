@@ -13,6 +13,10 @@ no próprio banco, migração `20261211120000_higiene_seguranca.sql`).
 | `rls_enabled_no_policy` | INFO | `configuracao_mapa`, `documentos_numeracao`, `documentos_numeracao_tipo`, `senhas_provisorias`, `sequencias_cadex` | **Aceito.** RLS sem política = ninguém lê pela API; só funções `security definer` usam essas tabelas. |
 | `auth_leaked_password_protection` | WARN | Auth | **Pendente (painel).** Ligar em Authentication → configurações de senha no painel do Supabase. A disponibilidade pode depender do plano. |
 
+## Correções posteriores
+- **2026-12-16, `comunicacoes_servico`:** `authenticated` tinha DELETE e TRUNCATE (privilégio padrão do Supabase) e a política `csp_gravar` (FOR ALL) deixava gestor e licenciador apagar e alterar comunicações das empresas. Saiu a política e ficaram só SELECT e INSERT (`20261220120000`). As outras tabelas com DELETE para `authenticated` têm política de exclusão explícita e intencional (licenças, trechos, vínculos, cadastro da empresa, documentos e acessos geridos pelo gestor).
+- **2026-12-16, auditoria:** continua imutável, com uma única exceção: `apagar_pedidos_acesso_vencidos` (sem EXECUTE para a API) apaga as linhas de `solicitacoes_acesso` cujo pedido já foi expurgado pela guarda de 5 anos (`20261220130000`). A exceção exige a marca local `cadex.expurgo_pedidos_acesso` e que o pedido não exista mais.
+
 ## Como revisar de novo
 1. Rodar o linter de segurança do Supabase (painel ou conector).
 2. Para cada função `security definer` nova executável por `authenticated`, confirmar no

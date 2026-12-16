@@ -255,8 +255,9 @@ begin
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'concluida', 'x')$q$, item), 'inválida');
   nova := confirmar_execucao(item, 'adiada', 'Chuva forte', proxima + 9, proxima + 10);
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'cancelada', 'Desistência')$q$, item), 'já foi confirmada');
-  -- Sem política de alteração para a empresa: o UPDATE direto não alcança a linha.
-  update comunicacoes_servico set execucao_motivo = 'outro' where id = item;
+  -- Sem permissão de UPDATE para ninguém da API (20261220120000): só pelas funções.
+  perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao_motivo = 'outro' where id = %L$q$, item),
+    'permission denied');
 
   -- Emergência já nasce executada.
   insert into comunicacoes_servico (empresa_id, tipo, responsavel, placas, local_servico, descricao, tipo_servico,
