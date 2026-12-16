@@ -64,6 +64,7 @@ test.describe('pedido de acesso das empresas', () => {
     await expect(pendentes).toContainText('Fulano de Tal');
     await expect(pendentes).toContainText('mesmo domínio do cadastro (@y.z)');
     await expect(page.getByRole('region', { name: /Pedidos decididos/ })).toContainText('Não trabalha na empresa.');
+    await expect(page.getByRole('region', { name: /Pedidos decididos/ })).toContainText('14/12/2026');
     await axe(page);
 
     await pendentes.getByRole('button', { name: 'Aprovar o pedido de Fulano de Tal' }).click();

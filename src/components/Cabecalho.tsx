@@ -21,6 +21,7 @@ export function itensRestritos(servidor: Servidor | null | undefined): ItemMenu[
     ...(isGestor ? [{ rotulo: 'Anatel', para: '/anatel' }] : []),
     { rotulo: 'Empresas', para: '/empresas', fim: true },
     { rotulo: 'Obras', para: '/obras' },
+    { rotulo: 'Programação', para: '/programacao' },
     ...(isGestor ? [{ rotulo: 'Vistorias', para: '/vistorias' }, { rotulo: 'Avisos', para: '/avisos' }, { rotulo: 'Acessos', para: '/acessos' }] : []),
     ...(servidor?.administrador ? [{ rotulo: 'Administração', para: '/admin' }] : []),
   ];

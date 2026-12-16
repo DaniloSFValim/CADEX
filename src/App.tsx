@@ -46,6 +46,7 @@ const ConfirmarMfa = lazy(() => import('./pages/Mfa').then((m) => ({ default: m.
 const TrocarSenhaProvisoria = lazy(() => import('./pages/Mfa').then((m) => ({ default: m.TrocarSenhaProvisoria })));
 const PedidoAcesso = lazy(() => import('./pages/PedidoAcesso'));
 const AcessosEmpresas = lazy(() => import('./pages/AcessosEmpresas'));
+const ProgramacaoPainel = lazy(() => import('./pages/ProgramacaoPainel'));
 
 
 export function App() {
@@ -177,6 +178,7 @@ function AreaRestrita() {
         <Route path="vistorias" element={<VistoriasPage />} />
         <Route path="avisos" element={<AvisosPage />} />
         <Route path="acessos" element={<AcessosEmpresas />} />
+        <Route path="programacao" element={<ProgramacaoPainel />} />
         <Route path="obras/:id" element={<LicencaFicha />} />
         <Route path="admin" element={<Administracao />}>
           <Route index element={<Contas />} />

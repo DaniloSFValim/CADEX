@@ -3,7 +3,6 @@ import { Aviso } from '../Aviso';
 import { AvisoFlutuante } from '../AvisoFlutuante';
 import { Dialogo } from '../Dialogo';
 import { SecaoFormulario } from '../SecaoFormulario';
-import { dataBR } from '../Situacao';
 import { Badge, Button, Empty, ErrorNote, Field, Spinner, inputClass, tabela } from '../ui';
 import { aprovarSolicitacao, type Representante } from '../../lib/contas';
 import {
@@ -93,7 +92,7 @@ export function SolicitacoesAcesso() {
                     <td className={tabela.td}>{s.empresas?.razao_social ?? '—'}</td>
                     <td className={tabela.td}>
                       {s.situacao === 'aprovada' ? <Badge tom="bom">Aprovado</Badge> : <Badge tom="ruim">Recusado</Badge>}
-                      <div className="mt-1 text-xs text-tinta-500">{dataBR(s.decidida_em)}</div>
+                      <div className="mt-1 text-xs text-tinta-500">{dataHora(s.decidida_em)}</div>
                     </td>
                     <td className={`${tabela.td} text-tinta-700`}>{s.motivo ?? '—'}</td>
                   </tr>
