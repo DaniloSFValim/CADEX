@@ -10,7 +10,7 @@ Este documento registra como as empresas de telecom informam a programação de 
 | Período | Semanal, de segunda a domingo. O prazo é quinta-feira 23h59 (Brasília) da semana anterior. |
 | Envio atrasado | É aceito e fica marcado "fora do prazo". |
 | Item da programação | Cada item é a própria comunicação de serviço programado. Ela aparece no mapa público depois do envio. A comunicação avulsa continua possível e conta como "fora da programação". |
-| Confirmação | Prazo de até 2 dias úteis depois do fim previsto. O item fica executado, cancelado ou adiado (com nova data). Item sem resposta vira pendência para o gestor e o CISP. |
+| Confirmação | Prazo de até 2 dias úteis depois do fim previsto. O item fica executado, cancelado ou adiado (com nova data). Item sem resposta vira pendência para a SECONSER (o perfil CISP também lê o painel). |
 | Histórico | Guardado por 5 anos depois do fim do serviço. Antes eram 30 dias. **A Procuradoria precisa confirmar esse prazo.** |
 | Acesso | A empresa pede o acesso. O CNPJ precisa estar inscrito e o e-mail precisa ser um dos e-mails do cadastro. O gestor aprova. Na aprovação, o gestor recebe uma senha provisória, exibida uma única vez, e a envia pelo e-mail institucional. A senha precisa ser trocada no primeiro acesso. |
 | Acesso (revisto em 16/12/2026) | Cada empresa tem um só e-mail no cadastro, e o login não aceita e-mail repetido: a regra do e-mail exato daria uma conta por empresa, com senha compartilhada. Por isso vale o **mesmo domínio** do e-mail do cadastro, com várias contas por empresa, uma por pessoa; quando o cadastro usa webmail (Gmail, Hotmail e semelhantes), só o mesmo e-mail. A resposta do formulário é sempre a mesma. Só o gestor aprova. A senha provisória é imposta pelo banco, só para contas de empresa. |
@@ -59,7 +59,7 @@ Este documento registra como as empresas de telecom informam a programação de 
    - Seção "Programação semanal": escolher a semana (a atual e as próximas quatro), incluir serviços um a um ou em lote, remover do rascunho e enviar. A programação vazia vira "Declarar semana sem serviços".
    - A programação só é criada no banco quando a empresa inclui o primeiro serviço ou envia. Apenas olhar a semana não registra nada.
    - Seção "Confirmação dos serviços": lista os serviços previstos, com o prazo e destaque para os vencidos. "Executado" só aparece depois do início. Cancelar e adiar pedem motivo, e o adiamento pede nova data.
-   - "Comunicações ao CISP" não mostra o rascunho e indica para cada comunicação se é da programação, fora dela ou a nova data de um adiamento, com a situação da execução.
+   - "Serviços e emergências" (antes "Comunicações ao CISP") não mostra o rascunho e indica para cada comunicação se é da programação, fora dela ou a nova data de um adiamento, com a situação da execução.
    - O formulário de comunicação é um só (`FormComunicacao`), usado na comunicação avulsa e no item da programação.
 3. **Painel da SECONSER e do CISP** (`/programacao`, menu "Programação" para gestor e CISP; o licenciador não tem a rota). Sem migração: usa `painel_programacao` e a leitura de `comunicacoes_servico` que a política `csp_ler` já dá a servidores.
    - Semana escolhida entre a próxima, a atual (padrão) e as quatro anteriores; o prazo da semana aparece ao lado.

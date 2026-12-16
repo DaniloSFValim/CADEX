@@ -58,13 +58,13 @@ test.describe('programação semanal de serviços', () => {
     expect(corpo).toMatchObject({ empresa_id: 'ter1', tipo: 'programado', programacao_id: uuid(9701), inicio_previsto: quarta });
     const itens = secao.getByRole('list', { name: 'Serviços da semana' });
     await expect(itens).toContainText('Troca de poste · Rua B, 20');
-    // Rascunho ainda não é comunicação ao CISP.
-    const comunicacoes = page.getByRole('region', { name: 'Comunicação de serviços ao CISP' });
-    await expect(comunicacoes).toContainText('Nenhuma comunicação registrada.');
+    // Rascunho ainda não foi comunicado à Prefeitura.
+    const comunicacoes = page.getByRole('region', { name: 'Serviços e emergências' });
+    await expect(comunicacoes).toContainText('Nenhum serviço ou emergência registrado.');
 
     await secao.getByRole('button', { name: 'Enviar programação' }).click();
     const janela = page.getByRole('dialog', { name: 'Enviar programação' });
-    await expect(janela).toContainText('O serviço será comunicado ao CISP');
+    await expect(janela).toContainText('O serviço será comunicado à Prefeitura (SECONSER)');
     await janela.getByRole('button', { name: 'Confirmar envio' }).click();
     await expect.poll(() => backend.de('rpc/enviar_programacao').length).toBe(1);
     expect(backend.de('rpc/enviar_programacao')[0].corpo).toEqual({ p_id: uuid(9701) });
@@ -146,7 +146,7 @@ test.describe('programação semanal de serviços', () => {
     // A nova data é uma nova comunicação, que também espera confirmação.
     await expect(secao.getByRole('button', { name: 'Adiado: Vistoria de rede em Rua Futura' })).toHaveCount(1);
     await expect(secao).toContainText(`${br(dia(9))} a ${br(dia(10))}`);
-    const comunicacoes = page.getByRole('region', { name: 'Comunicação de serviços ao CISP' });
+    const comunicacoes = page.getByRole('region', { name: 'Serviços e emergências' });
     await expect(comunicacoes).toContainText('Nova data de serviço adiado');
     await expect(comunicacoes).toContainText('motivo: Chuva forte');
   });
@@ -157,7 +157,7 @@ test.describe('programação semanal de serviços', () => {
     await abrirPortal(page);
     await expect(page.getByRole('region', { name: 'Programação semanal' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Programação semanal' })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Comunicação de serviços ao CISP' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Serviços e emergências' })).toBeVisible();
   });
 
   test('acessibilidade (WCAG AA): programação enviada fora do prazo, rascunho e confirmação vencida', async ({ page }) => {

@@ -73,7 +73,7 @@ export function ConfirmacaoServicos({ lista, programacoes, onAlterado }: {
       <div className="space-y-4">
         {vencidas > 0 && (
           <Aviso tom="erro" titulo={`${vencidas} ${vencidas === 1 ? 'serviço com a confirmação vencida' : 'serviços com a confirmação vencida'}`}>
-            Confirme o quanto antes: a pendência aparece para a Prefeitura e o CISP.
+            Confirme o quanto antes: a pendência aparece para a Prefeitura (SECONSER).
           </Aviso>
         )}
         {pendentes.length === 0 ? <Empty>Nenhum serviço à espera de confirmação.</Empty> : (

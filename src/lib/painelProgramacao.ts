@@ -94,7 +94,7 @@ export function origemServico(c: Pick<ComunicacaoServico, 'tipo' | 'programacao_
   return c.remarcada_de ? 'remarcado' : 'avulso';
 }
 
-/** Item de programação ainda não enviada: é rascunho da empresa, não comunicação ao CISP. */
+/** Item de programação ainda não enviada: é rascunho da empresa, ainda não comunicado à Prefeitura. */
 export const ehRascunho = (c: Pick<ServicoPainel, 'programacao_id' | 'programacoes_semanais'>) =>
   !!c.programacao_id && !c.programacoes_semanais?.enviada_em;
 

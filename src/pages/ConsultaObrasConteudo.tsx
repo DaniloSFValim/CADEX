@@ -92,7 +92,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
       .catch(() => setCodigoPorNome(new Map()));
   }, []);
   useEffect(() => { void buscarEstatisticasPublicas().then(setEstat); }, []);
-  // Comunicações ao CISP no mapa. Se falhar, o mapa de obras continua sem elas.
+  // Serviços programados e emergências no mapa. Se falhar, o mapa de obras continua sem elas.
   const [comunicacoes, setComunicacoes] = useState<ComunicacaoPublica[]>([]);
   useEffect(() => { buscarComunicacoesPublicas().then(setComunicacoes).catch(() => setComunicacoes([])); }, []);
 
@@ -399,7 +399,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
             <div className="min-w-0 max-w-3xl">
               <h1 className="font-display text-xl font-bold text-tinta-900">Obras e serviços</h1>
               <p className="text-xs text-tinta-600">
-                Obras precisam de licença da Prefeitura (SECONSER). Serviços de manutenção e emergências não têm licença: as empresas os comunicam ao CISP.
+                Obras precisam de licença da Prefeitura (SECONSER). Serviços de manutenção e emergências não têm licença: a manutenção é registrada no CADEX antes de começar, e a emergência é comunicada ao CISP (153) e registrada depois.
               </p>
               <p className="text-xs text-tinta-500">
                 {totalNoMapa} {totalNoMapa === 1 ? 'registro' : 'registros'} {lista ? 'na lista' : 'no mapa'}{lista ? '' : ' · clique num ponto para ver os detalhes'}

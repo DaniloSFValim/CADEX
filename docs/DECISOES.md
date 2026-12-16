@@ -290,3 +290,17 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   para qualquer conta e marca a senha como provisória; faltava só o botão.
 - A senha provisória é gerada pelo CADEX e fica na tela até o administrador fechar o aviso (antes, na criação do acesso,
   sumia com o aviso flutuante em 8 segundos). A empresa troca a senha no próximo acesso, antes de ver o portal.
+
+### Serviço programado não é comunicação ao CISP (16/12/2026)
+- O gestor apontou que o portal chamava tudo de "Comunicações ao CISP". Pela Resolução Conjunta nº 001/2026, art. 9º:
+  a manutenção rotineira é **autodeclaração prévia** no CADEX, antes de a equipe sair (art. 17), e não passa pelo CISP;
+  a emergência segue o **acionamento do CISP** pelo 153 ao sair para o atendimento (art. 19), e o registro no CADEX vem
+  depois, com o protocolo do CISP (art. 20): é pró-forma e não substitui a ligação.
+- O serviço programado pode ser registrado em lote ou um por um (programação semanal, para telecom, e fora dela).
+  A emergência é registrada uma a uma: o lote não oferece mais emergência.
+- O portal passa a ter a seção "Serviços e emergências", com um botão para cada coisa; a programação, a confirmação e a
+  consulta pública deixam de dizer que o serviço programado é comunicado ao CISP.
+- O protocolo do CISP passa a ser obrigatório no formulário da emergência (só na tela; o banco ainda aceita sem, como
+  as emergências já registradas). Levar a regra ao banco exige migração: fica para decisão.
+- Sem mudança: o prazo de 72 horas do CADEX para registrar a emergência, que diverge das 24 horas após a conclusão do
+  art. 20 (`docs/legislacao/README.md`), e a leitura do perfil CISP no painel da programação.

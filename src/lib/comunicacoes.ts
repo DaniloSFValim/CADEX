@@ -3,10 +3,12 @@ import { hojeISO, somaDias } from './empresas';
 import type { Execucao } from './programacao';
 
 /**
- * Comunicação ao CISP (153), em duas modalidades:
- * - programado: serviço de manutenção de telecomunicações; registro no CADEX antes do início.
- * - emergencia: atendimento de emergência de concessionária de telecomunicações; ligação ao 153
- *   antes de agir, registro no CADEX depois do fato, em até 72 horas.
+ * Registro de serviços no CADEX (Resolução Conjunta SECONSER/SEOP nº 001/2026, art. 9º), em duas modalidades:
+ * - programado: manutenção rotineira, autodeclaração prévia no CADEX, antes de a equipe sair (art. 17);
+ *   não se comunica ao CISP.
+ * - emergencia: a empresa liga para o 153 (CISP) ao sair para o atendimento (art. 19) e registra no
+ *   CADEX depois do fato, com o protocolo do CISP, em até 72 horas (o art. 20 fala em 24 horas após a
+ *   conclusão: divergência registrada em docs/legislacao/README.md).
  */
 export type TipoComunicacao = 'programado' | 'emergencia';
 
@@ -99,6 +101,9 @@ export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora =
     const horas = (agora.getTime() - fato.getTime()) / 3_600_000;
     if (horas > PRAZO_EMERGENCIA_HORAS) {
       return `Emergência precisa ser registrada em até ${PRAZO_EMERGENCIA_HORAS} horas do fato.`;
+    }
+    if (!c.protocolo_cisp?.trim()) {
+      return 'Informe o protocolo do CISP. A emergência é comunicada primeiro ao 153; o CADEX só registra depois.';
     }
     if (!c.fim_previsto) return 'Informe a previsão de término.';
     return null;
