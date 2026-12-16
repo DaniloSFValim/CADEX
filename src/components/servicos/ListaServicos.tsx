@@ -1,0 +1,54 @@
+import { Link } from 'react-router-dom';
+import { dataBR } from '../Situacao';
+import { linkTexto } from '../ui';
+import { caixaNome } from '../../lib/caixaNome';
+import { ROTULO_COMUNICACAO, type ComunicacaoPublica } from '../../lib/comunicacoesPublicas';
+
+/** Mesmas cores do mapa e da legenda. */
+const COR: Record<ComunicacaoPublica['tipo'], string> = { emergencia: '#b3372c', programado: '#eab308' };
+
+function quando(c: ComunicacaoPublica): string {
+  if (c.tipo === 'emergencia' && c.ocorrido_em) return `Ocorrida em ${dataBR(c.ocorrido_em.slice(0, 10))}`;
+  const ini = dataBR(c.inicio_previsto.slice(0, 10));
+  const fim = dataBR(c.fim_previsto.slice(0, 10));
+  return ini === fim ? `Em ${ini}` : `De ${ini} a ${fim}`;
+}
+
+/** Um grupo da lista (hoje, próximos, encerrados): cartões com o serviço, sem placas nem responsável. */
+export function GrupoServicos({ id, titulo, vazio, itens }: { id: string; titulo: string; vazio: string; itens: ComunicacaoPublica[] }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="font-display text-xl font-bold text-tinta-900">
+        {titulo} <span className="tabular text-base font-semibold text-tinta-500">({itens.length})</span>
+      </h2>
+      {itens.length === 0 ? (
+        <p className="text-sm text-tinta-600">{vazio}</p>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {itens.map((c) => (
+            <li key={c.id} className="flex flex-col rounded-superficie border border-tinta-200 bg-white p-5">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-tinta-700">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COR[c.tipo] }} />
+                {ROTULO_COMUNICACAO[c.tipo]}{c.tipo_servico ? ` · ${c.tipo_servico}` : ''}
+              </span>
+              <h3 className="mt-2 font-semibold leading-snug text-tinta-900">{c.local_servico}</h3>
+              <p className="mt-1 text-sm text-tinta-700">{c.descricao}</p>
+              <p className="mt-2 text-sm text-tinta-700">
+                <span className="text-tinta-500">Empresa: </span>
+                <Link to={`/consulta/empresa/${encodeURIComponent(c.codigo_cadex)}`} className={linkTexto}>{caixaNome(c.razao_social)}</Link>
+              </p>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-sm">
+                <span className="text-xs text-tinta-500">{quando(c)}</span>
+                {c.inicio_lat != null && (
+                  <Link to={`/consulta/mapa?categoria=${c.tipo === 'emergencia' ? 'emergencia' : 'manutencao'}&ampliar=1`} className={linkTexto}>
+                    Ver no mapa
+                  </Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

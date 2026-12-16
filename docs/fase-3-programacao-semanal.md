@@ -40,6 +40,11 @@ Este documento registra como as empresas de telecom informam a programação de 
 - **Mapa público**
   - Saem do mapa os rascunhos, os cancelados e os adiados. O adiado aparece pela nova comunicação.
   - Colunas e janela não mudam.
+- **Lista pública (`/consulta/servicos`, "Serviços nas vias")**
+  - Lê a mesma `comunicacoes_publicas` e a mesma janela do mapa: hoje, próximos 15 dias e encerrados há poucos dias.
+  - Busca por rua, bairro, empresa ou serviço (sem acento) e filtro por tipo.
+  - Não mostra placas. "Ver no mapa" abre `/consulta/mapa` na categoria e com a janela de 15 dias (`?ampliar=1`).
+  - Não tem página própria por serviço: a comunicação é declaração da empresa, não licença.
 - **Painel (`painel_programacao(semana)`)**
   - Só servidores, incluindo o CISP, podem usá-lo.
   - Para cada empresa de telecom ativa, mostra se tem acesso ao portal, se enviou, quando enviou, se foi no prazo, quantos itens tem e quantas confirmações estão vencidas.

@@ -113,7 +113,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   const [intervencoes, setIntervencoes] = useState<IntervencaoPublica[]>([]);
   useEffect(() => { buscarIntervencoesPublicas().then(setIntervencoes).catch(() => setIntervencoes([])); }, []);
   // Por padrão, o mapa mostra só o que acontece hoje. O filtro amplia para a janela de 15 dias.
-  const [ampliarComunicacoes, setAmpliarComunicacoes] = useState(false);
+  // ?ampliar=1 (vindo da lista de serviços) abre já com a janela de 15 dias.
+  const [ampliarComunicacoes, setAmpliarComunicacoes] = useState(() => paramsUrl.get('ampliar') === '1');
   const comunicacoesVisiveis = useMemo(
     () => filtrarComunicacoes(comunicacoes, ampliarComunicacoes, hojeNiteroi()),
     [comunicacoes, ampliarComunicacoes],
