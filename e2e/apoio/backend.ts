@@ -38,6 +38,10 @@ export interface Cenario {
   programacoes?: Record<string, unknown>[];
   /** Acessos de empresa ao portal (tabela empresa_usuarios). */
   representantes?: Record<string, unknown>[];
+  /** Pedidos de acesso das empresas ao portal (tabela solicitacoes_acesso). */
+  solicitacoes?: Record<string, unknown>[];
+  /** A conta de empresa ainda está com a senha provisória (rpc minha_senha_provisoria). */
+  senhaProvisoria?: boolean;
   /** Quem entra é representante de empresa (sem cadastro de servidor): só vê a própria empresa. */
   acessoEmpresa?: { empresa_id: string; papel: 'representante' | 'operador'; nome: string; email: string; ativo?: boolean };
   /** Obras e serviços sem licença (tabela intervencoes_sem_licenca). */
@@ -174,7 +178,26 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
 
     if (req.method() === 'GET' && falhas.has(caminho)) return falha();
 
-    if (caminho === 'user') return responder(user);
+    if (caminho === 'user') {
+      // Trocar a senha (PUT /auth/v1/user) troca o hash: a senha deixa de ser a provisória.
+      if (req.method() === 'PUT') estado.senhaProvisoria = false;
+      return responder(user);
+    }
+    // Pedido de acesso das empresas e senha provisória (migração 20261218120000).
+    if (caminho === 'rpc/minha_senha_provisoria') return responder(estado.senhaProvisoria === true);
+    if (caminho === 'rpc/solicitar_acesso_empresa') return responder(null);
+    if (caminho === 'solicitacoes_acesso') {
+      return lista((estado.solicitacoes ?? []).map((x) => {
+        const e = estado.empresas.find((y) => y.id === x.empresa_id);
+        return { ...x, empresas: e ? { razao_social: e.razao_social, codigo_cadex: e.codigo_cadex, email: e.email } : null };
+      }));
+    }
+    if (caminho === 'rpc/recusar_solicitacao_acesso') {
+      const { p_id, p_motivo } = corpo as { p_id: string; p_motivo: string };
+      estado.solicitacoes = (estado.solicitacoes ?? []).map((x) => (x.id === p_id
+        ? { ...x, situacao: 'recusada', motivo: p_motivo, decidida_em: new Date().toISOString() } : x));
+      return responder(null);
+    }
     if (caminho === 'servidores' && estado.acessoEmpresa) {
       return unico ? route.fulfill({ status: 406, headers: CORS, contentType: 'application/json', body: JSON.stringify({ message: 'Nenhuma linha.' }) }) : responder([]);
     }
@@ -344,6 +367,13 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       if (erroFuncao) return route.fulfill({ status: 400, headers: CORS, contentType: 'application/json', body: JSON.stringify({ erro: erroFuncao }) });
       const { acao, user_id } = corpo as { acao: string; user_id: string };
       if (acao === 'excluir') estado.contas = estado.contas.filter((c) => c.user_id !== user_id);
+      if (acao === 'aprovar_solicitacao') {
+        const { solicitacao_id } = corpo as { solicitacao_id: string };
+        const pedido = (estado.solicitacoes ?? []).find((x) => x.id === solicitacao_id);
+        estado.solicitacoes = (estado.solicitacoes ?? []).map((x) => (x.id === solicitacao_id
+          ? { ...x, situacao: 'aprovada', decidida_em: new Date().toISOString() } : x));
+        return responder({ ok: true, user_id: uuid(7700), email: pedido?.email, senha: 'Provisoria2345xy' });
+      }
       if (acao === 'criar_representante') {
         const p = corpo as { empresa_id: string; nome: string; email: string; papel: string };
         const novo = { user_id: uuid(7000 + (estado.representantes?.length ?? 0) + 1), empresa_id: p.empresa_id, papel: p.papel, ativo: true, nome: p.nome, email: p.email, criado_em: new Date().toISOString(), desativado_em: null };

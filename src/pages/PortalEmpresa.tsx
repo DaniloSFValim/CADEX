@@ -6,6 +6,7 @@ import { Indicadores } from '../components/Indicadores';
 import { PublicIcon } from '../components/PublicIcon';
 import { BotaoSair, CascaLateral } from '../components/CascaLateral';
 import { SecaoFormulario } from '../components/SecaoFormulario';
+import { FormTrocarSenha } from '../components/FormTrocarSenha';
 import { Empty, ErrorNote, Spinner } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { useAuth } from '../lib/auth';
@@ -24,6 +25,7 @@ const MENU: { id: string; rotulo: string; icone: Icone; telecom?: boolean }[] = 
   { id: 'comunicacoes', rotulo: 'Comunicações ao CISP', icone: 'megaphone' },
   { id: 'licencas', rotulo: 'Licenças', icone: 'file' },
   { id: 'cadastro', rotulo: 'Cadastro', icone: 'company' },
+  { id: 'conta', rotulo: 'Minha conta', icone: 'user' },
 ];
 
 const TOM_LICENCA: Record<string, string> = {
@@ -37,7 +39,7 @@ const TOM_LICENCA: Record<string, string> = {
  * ao CISP (153), licenças em que a empresa executa ou contrata e o cadastro (só leitura).
  */
 export default function PortalEmpresa() {
-  const { empresa, signOut } = useAuth();
+  const { empresa, session, signOut } = useAuth();
   const [cadastro, setCadastro] = useState<CadastroEmpresa | null>(null);
   const [licencas, setLicencas] = useState<LicencaEmpresa[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
@@ -132,6 +134,11 @@ export default function PortalEmpresa() {
               </SecaoFormulario>
             </>
           )}
+
+          <SecaoFormulario id="conta" icone="user" titulo="Minha conta"
+            descricao={<>Conta pessoal de <span className="break-all">{session?.user.email}</span>. Não compartilhe a senha: cada pessoa da empresa pede o próprio acesso.</>}>
+            <FormTrocarSenha />
+          </SecaoFormulario>
         </div>
     </CascaLateral>
   );

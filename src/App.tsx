@@ -43,6 +43,9 @@ const SemLicenca = lazy(() => import('./pages/SemLicenca'));
 const FormSemLicencaPage = lazy(() => import('./pages/SemLicenca').then((m) => ({ default: m.FormSemLicencaPage })));
 const CadastrarMfa = lazy(() => import('./pages/Mfa').then((m) => ({ default: m.CadastrarMfa })));
 const ConfirmarMfa = lazy(() => import('./pages/Mfa').then((m) => ({ default: m.ConfirmarMfa })));
+const TrocarSenhaProvisoria = lazy(() => import('./pages/Mfa').then((m) => ({ default: m.TrocarSenhaProvisoria })));
+const PedidoAcesso = lazy(() => import('./pages/PedidoAcesso'));
+const AcessosEmpresas = lazy(() => import('./pages/AcessosEmpresas'));
 
 
 export function App() {
@@ -65,6 +68,8 @@ export function App() {
       <Route path="entrar" element={<Login />} />
       {/* Entrada do portal das empresas: mesma autenticação, com verificação em duas etapas. */}
       <Route path="empresa/entrar" element={<Login paraEmpresa />} />
+      {/* Pedido de acesso da empresa ao portal: público, decidido pelo gestor. */}
+      <Route path="empresa/acesso" element={<PedidoAcesso />} />
       <Route path="*" element={<AreaRestrita />} />
     </Routes>
     </Suspense>
@@ -73,7 +78,7 @@ export function App() {
 }
 
 function AreaRestrita() {
-  const { session, erroPerfil, servidor, empresa, mfa, loading, signOut } = useAuth();
+  const { session, erroPerfil, servidor, empresa, mfa, senhaProvisoria, loading, signOut } = useAuth();
 
   if (!isConfigured) {
     return (
@@ -122,8 +127,8 @@ function AreaRestrita() {
     return mfa.cadastrada ? <ConfirmarMfa /> : <CadastrarMfa />;
   }
 
-  // Representante de empresa: só o portal das empresas.
-  if (!servidor) return <PortalEmpresa />;
+  // Representante de empresa: troca a senha provisória (o banco não mostra nada antes) e entra no portal.
+  if (!servidor) return senhaProvisoria ? <TrocarSenhaProvisoria /> : <PortalEmpresa />;
 
   // Licenciador: única prerrogativa é registrar licenças de obra.
   if (servidor.papel === 'licenciador') {
@@ -171,6 +176,7 @@ function AreaRestrita() {
         <Route path="obras/:id/vistoria" element={<Navigate to="/vistorias" replace />} />
         <Route path="vistorias" element={<VistoriasPage />} />
         <Route path="avisos" element={<AvisosPage />} />
+        <Route path="acessos" element={<AcessosEmpresas />} />
         <Route path="obras/:id" element={<LicencaFicha />} />
         <Route path="admin" element={<Administracao />}>
           <Route index element={<Contas />} />

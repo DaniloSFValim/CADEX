@@ -1,11 +1,17 @@
 // CADEX — criação de contas de login, redefinição de senha, zerar a
-// verificação em duas etapas (celular perdido) e exclusão de conta.
+// verificação em duas etapas (celular perdido), exclusão de conta e
+// aprovação de pedido de acesso de empresa.
 //
 // Só isto precisa da chave de serviço do Supabase, que nunca vai ao
 // navegador. Quem chama tem de ser administrador (is_administrador(), com
-// o token da própria pessoa). O acesso ao CADEX é gravado pela função
-// admin_definir_acesso, também com o token de quem chamou: a auditoria
-// registra o administrador, não a chave de serviço.
+// o token da própria pessoa); a aprovação de pedido de acesso é do gestor
+// (is_gestor()). O acesso ao CADEX é gravado por funções do banco, também
+// com o token de quem chamou: a auditoria registra a pessoa, não a chave
+// de serviço.
+//
+// Conta de empresa criada ou com senha redefinida aqui fica com a senha
+// provisória (marcar_senha_provisoria): o banco não entrega dados da
+// empresa até a pessoa trocar a senha.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 // Origens que podem chamar esta função: a variável ORIGENS_PERMITIDAS, separada por vírgula
@@ -25,6 +31,19 @@ const SENHA_MINIMA = 10;
 const PAPEIS = ['gestor', 'cisp', 'licenciador'];
 // Representantes de empresa: acesso ao portal das empresas. Não são servidores.
 const PAPEIS_EMPRESA = ['representante', 'operador'];
+
+/** Senha provisória legível para copiar: sem 0/O, 1/l/I (a mesma regra de lib/contas). */
+function gerarSenha(tamanho = 14): string {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  // Rejeição de amostras acima do maior múltiplo: sem viés de módulo.
+  const limite = Math.floor(0x100000000 / letras.length) * letras.length;
+  let senha = '';
+  while (senha.length < tamanho) {
+    const [b] = crypto.getRandomValues(new Uint32Array(1));
+    if (b < limite) senha += letras[b % letras.length];
+  }
+  return senha;
+}
 
 function resposta(status: number, corpo: Record<string, unknown>, cabecalhos: Record<string, string>) {
   return new Response(JSON.stringify(corpo), {
@@ -48,11 +67,6 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: token } },
     auth: { persistSession: false },
   });
-  const { data: ehAdmin, error: erroAdmin } = await comoQuemChamou.rpc('is_administrador');
-  if (erroAdmin || ehAdmin !== true) {
-    return r(403, { erro: 'Só administrador gerencia contas.' });
-  }
-
   let corpo: Record<string, unknown>;
   try {
     corpo = await req.json();
@@ -61,6 +75,49 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(url, servico, { auth: { persistSession: false } });
+
+  // Pedido de acesso de empresa: decisão do gestor, não do administrador.
+  if (corpo.acao === 'aprovar_solicitacao') {
+    const { data: ehGestor, error: erroGestor } = await comoQuemChamou.rpc('is_gestor');
+    if (erroGestor || ehGestor !== true) {
+      return r(403, { erro: 'Só o gestor, com a verificação em duas etapas, aprova pedidos de acesso.' });
+    }
+    const id = typeof corpo.solicitacao_id === 'string' ? corpo.solicitacao_id : '';
+    const papel = typeof corpo.papel === 'string' ? corpo.papel : '';
+    if (!id) return r(400, { erro: 'Pedido não informado.' });
+    if (!PAPEIS_EMPRESA.includes(papel)) return r(400, { erro: 'Papel inválido.' });
+    const { data: pedido, error: erroPedido } = await admin
+      .from('solicitacoes_acesso').select('id, email, situacao').eq('id', id).maybeSingle();
+    if (erroPedido || !pedido) return r(400, { erro: 'Pedido não encontrado.' });
+    if (pedido.situacao !== 'pendente') return r(400, { erro: 'Este pedido já foi decidido.' });
+
+    // A senha provisória nasce aqui e só aparece uma vez, na resposta ao gestor.
+    const senhaProvisoria = gerarSenha();
+    const criado = await admin.auth.admin.createUser({ email: pedido.email, password: senhaProvisoria, email_confirm: true });
+    if (criado.error || !criado.data.user) {
+      const jaExiste = /already|registered|exists/i.test(criado.error?.message ?? '');
+      return r(400, {
+        erro: jaExiste
+          ? 'Já existe uma conta com este e-mail. Recuse o pedido e oriente a empresa a usar a conta existente.'
+          : `Não foi possível criar a conta: ${criado.error?.message ?? 'erro desconhecido'}`,
+      });
+    }
+    // Vínculo, decisão e senha provisória com o token do gestor: o banco confere a regra e audita.
+    const aprovado = await comoQuemChamou.rpc('aprovar_solicitacao_acesso', {
+      p_id: id, p_user_id: criado.data.user.id, p_papel: papel,
+    });
+    if (aprovado.error) {
+      // Sem o vínculo, a conta de login não dá acesso a nada: desfaz.
+      await admin.auth.admin.deleteUser(criado.data.user.id);
+      return r(400, { erro: aprovado.error.message });
+    }
+    return r(200, { ok: true, user_id: criado.data.user.id, email: pedido.email, senha: senhaProvisoria });
+  }
+
+  const { data: ehAdmin, error: erroAdmin } = await comoQuemChamou.rpc('is_administrador');
+  if (erroAdmin || ehAdmin !== true) {
+    return r(403, { erro: 'Só administrador gerencia contas.' });
+  }
 
   if (corpo.acao === 'zerar_mfa') {
     const userId = typeof corpo.user_id === 'string' ? corpo.user_id : '';
@@ -165,6 +222,12 @@ Deno.serve(async (req) => {
       await admin.auth.admin.deleteUser(criado.data.user.id);
       return r(400, { erro: vinculo.error.message });
     }
+    const marcada = await admin.rpc('marcar_senha_provisoria', { p_user_id: criado.data.user.id });
+    if (marcada.error) {
+      // Sem a marca, a senha que o administrador conhece valeria para sempre: desfaz.
+      await admin.auth.admin.deleteUser(criado.data.user.id);
+      return r(502, { erro: `Não foi possível marcar a senha como provisória: ${marcada.error.message}` });
+    }
     return r(200, { ok: true, user_id: criado.data.user.id });
   }
 
@@ -173,6 +236,11 @@ Deno.serve(async (req) => {
     if (!userId) return r(400, { erro: 'Conta não informada.' });
     const { error } = await admin.auth.admin.updateUserById(userId, { password: senha });
     if (error) return r(400, { erro: `Não foi possível redefinir a senha: ${error.message}` });
+    // Conta de empresa volta à senha provisória (conta de servidor não é marcada).
+    const marcada = await admin.rpc('marcar_senha_provisoria', { p_user_id: userId });
+    if (marcada.error) {
+      return r(502, { erro: `A senha foi redefinida, mas não pôde ser marcada como provisória (${marcada.error.message}). Redefina de novo.` });
+    }
     return r(200, { ok: true });
   }
 
