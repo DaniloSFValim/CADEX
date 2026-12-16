@@ -419,43 +419,51 @@ export function obraNoAno(o: Pick<ObraPublica, 'inicio_previsto' | 'fim_previsto
   return o.inicio_previsto <= `${ano}-12-31` && o.fim_previsto >= `${ano}-01-01`;
 }
 
-/** O que uma executora já fez: obras licenciadas (vigentes e no total) e os tipos de obra mais frequentes. */
-export interface AtuacaoExecutora { total: number; vigentes: number; tipos: { codigo: string; n: number }[] }
+/**
+ * Obras licenciadas de uma empresa, pela mesma chave de nome do mapa (nome fantasia ou, na falta,
+ * razão social), contadas uma vez cada: a concessionária que executa a própria obra é executora e
+ * contratante da mesma licença, e somar os dois papéis contaria a obra duas vezes.
+ */
+export interface ParticipacaoEmObras {
+  /** Obras distintas em que a empresa executou, contratou ou as duas coisas. */
+  total: number;
+  /** Destas, em execução ou programadas. */
+  vigentes: number;
+  executou: number;
+  contratou: number;
+  /** Executou e contratou a mesma obra. */
+  ambas: number;
+}
+
+export function participacaoEmObras(obras: ObraPublica[], chave: string): ParticipacaoEmObras {
+  const p: ParticipacaoEmObras = { total: 0, vigentes: 0, executou: 0, contratou: 0, ambas: 0 };
+  if (!chave) return p;
+  for (const o of obras) {
+    const executou = !!o.executora && chaveNome(o.executora) === chave;
+    const contratou = !!o.contratante && chaveNome(o.contratante) === chave;
+    if (!executou && !contratou) continue;
+    p.total += 1;
+    if (o.situacao === 'vigente' || o.situacao === 'aguardando_inicio') p.vigentes += 1;
+    if (executou) p.executou += 1;
+    if (contratou) p.contratou += 1;
+    if (executou && contratou) p.ambas += 1;
+  }
+  return p;
+}
 
 /**
- * Atuação por executora, pela mesma chave de nome do mapa (nome fantasia ou, na falta, razão social).
- * Tipos de obra do mais frequente para o menos; empate pela ordem do código.
+ * O papel da empresa nas obras, numa frase: "contratou e executou todas", "contratou 8 e executou 4 delas",
+ * "como executora". Vazio se não há obra.
  */
-export function atuacaoPorExecutora(obras: ObraPublica[]): Map<string, AtuacaoExecutora> {
-  return atuacaoPor(obras, (o) => o.executora);
-}
-
-/** O que uma concessionária, operadora ou órgão contratou: obras licenciadas em que é a contratante. */
-export function contratacaoPorContratante(obras: ObraPublica[]): Map<string, AtuacaoExecutora> {
-  return atuacaoPor(obras, (o) => o.contratante);
-}
-
-function atuacaoPor(obras: ObraPublica[], campo: (o: ObraPublica) => string | null | undefined): Map<string, AtuacaoExecutora> {
-  const bruto = new Map<string, { total: number; vigentes: number; tipos: Map<string, number> }>();
-  for (const o of obras) {
-    const nome = campo(o);
-    if (!nome || !nomeLimpo(nome)) continue;
-    const chave = chaveNome(nome);
-    const a = bruto.get(chave) ?? { total: 0, vigentes: 0, tipos: new Map<string, number>() };
-    a.total += 1;
-    if (o.situacao === 'vigente' || o.situacao === 'aguardando_inicio') a.vigentes += 1;
-    for (const t of o.tipos_obra ?? []) a.tipos.set(t, (a.tipos.get(t) ?? 0) + 1);
-    bruto.set(chave, a);
-  }
-  const r = new Map<string, AtuacaoExecutora>();
-  for (const [chave, a] of bruto) {
-    r.set(chave, {
-      total: a.total,
-      vigentes: a.vigentes,
-      tipos: [...a.tipos].map(([codigo, n]) => ({ codigo, n })).sort((x, y) => y.n - x.n || x.codigo.localeCompare(y.codigo)),
-    });
-  }
-  return r;
+export function papelNasObras(p: ParticipacaoEmObras): string {
+  if (p.total === 0) return '';
+  const todas = p.total === 1 ? 'a obra' : 'todas';
+  if (p.ambas === p.total) return `contratou e executou ${todas}`;
+  if (p.contratou === 0) return 'como executora';
+  if (p.executou === 0) return 'como contratante';
+  if (p.ambas === p.executou) return `contratou ${p.contratou} e executou ${p.executou} delas`;
+  if (p.ambas === p.contratou) return `executou ${p.executou} e contratou ${p.contratou} delas`;
+  return `contratou ${p.contratou} e executou ${p.executou}` + (p.ambas > 0 ? ` (${p.ambas} nas duas funções)` : '');
 }
 
 /** Nome pelo qual a empresa aparece como executora no mapa (mesma regra de obras_publicas). */
