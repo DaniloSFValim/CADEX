@@ -47,4 +47,37 @@ test.describe('acessos de empresas (portal das empresas)', () => {
     expect(String(chamada.senha).length).toBeGreaterThanOrEqual(12);
     await expect(page.getByRole('status').filter({ hasText: 'Acesso criado para João Operador' })).toContainText(String(chamada.senha));
   });
+
+  test('redefine a senha e zera as duas etapas de um acesso de empresa', async ({ page }) => {
+    const [emp] = empresasPadrao();
+    const backend = await instalarBackend(page, {
+      administrador: true,
+      empresas: empresasPadrao(),
+      representantes: [{
+        user_id: uuid(502), empresa_id: emp.id, papel: 'representante', ativo: true,
+        nome: 'Ana Teste', email: 'ana@empresa.test', criado_em: '2026-10-01T10:00:00Z', desativado_em: null,
+      }],
+    });
+    await page.goto('/admin');
+    const card = page.locator('section', { hasText: 'Acessos de empresas' }).first();
+    await expect(card).toContainText('Ana Teste');
+
+    await card.getByRole('button', { name: 'Redefinir senha' }).click();
+    await card.getByRole('button', { name: 'Gerar senha provisória' }).click();
+    await expect.poll(() => backend.de('functions/v1/admin-contas').length).toBe(1);
+    const chamada = backend.de('functions/v1/admin-contas')[0].corpo as Record<string, unknown>;
+    expect(chamada).toMatchObject({ acao: 'redefinir_senha', user_id: uuid(502) });
+    expect(String(chamada.senha).length).toBeGreaterThanOrEqual(12);
+    // A senha fica na tela até o administrador fechar: não some como o aviso flutuante.
+    const entregue = page.getByRole('status').filter({ hasText: 'Senha de Ana Teste redefinida' });
+    await expect(entregue).toContainText(String(chamada.senha));
+    await entregue.getByRole('button', { name: 'Já repassei, fechar' }).click();
+    await expect(entregue).toHaveCount(0);
+
+    await card.getByRole('button', { name: 'Zerar duas etapas' }).click();
+    await card.getByRole('button', { name: 'Confirmar' }).click();
+    await expect.poll(() => backend.de('functions/v1/admin-contas').length).toBe(2);
+    expect(backend.de('functions/v1/admin-contas')[1].corpo).toMatchObject({ acao: 'zerar_mfa', user_id: uuid(502) });
+    await expect(page.getByRole('status').filter({ hasText: 'Verificação em duas etapas de Ana Teste zerada' })).toBeVisible();
+  });
 });

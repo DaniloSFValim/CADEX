@@ -283,3 +283,10 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   certidão nem ato oficial". Sem registro de emissão nem conferência de arquivo; o rodapé traz quem gerou e quando.
 - O logo da empresa sai do documento: só o brasão oficial.
 - Situação dos documentos só para quem edita, como antes.
+
+### Senha e duas etapas das contas de empresa (16/12/2026)
+- O administrador redefine a senha e zera a verificação em duas etapas de um acesso de empresa no próprio cartão
+  "Acessos de empresas" (`/admin`), como já fazia com servidores. A função `admin-contas` já aceitava as duas ações
+  para qualquer conta e marca a senha como provisória; faltava só o botão.
+- A senha provisória é gerada pelo CADEX e fica na tela até o administrador fechar o aviso (antes, na criação do acesso,
+  sumia com o aviso flutuante em 8 segundos). A empresa troca a senha no próximo acesso, antes de ver o portal.
