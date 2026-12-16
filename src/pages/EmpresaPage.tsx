@@ -13,6 +13,7 @@ import { EmpresaForm } from '../components/empresa/EmpresaForm';
 import { LogoEmpresa } from '../components/empresa/LogoEmpresa';
 import { Vinculos } from '../components/empresa/Vinculos';
 import { Documentos } from '../components/empresa/DocumentosEmpresa';
+import { RelatorioExecucao } from '../components/empresa/RelatorioExecucao';
 
 const VAZIA: EmpresaInput = {
   cnpj: '', razao_social: '', nome_fantasia: '', tipo: 'operadora', setores: ['telecom'],
@@ -106,6 +107,7 @@ export default function EmpresaPage() {
 
       {empresa && <LicencasDaEmpresa licencas={licencas} error={licErro} todas={todas} />}
 
+      {empresa && licencas && <RelatorioExecucao empresa={empresa} licencas={licencas} todas={todas} />}
 
       {/* Documentos têm dados pessoais de sócios e procuradores: só a SECONSER vê. */}
       {empresa && podeEditar && <Documentos empresa={empresa} />}
