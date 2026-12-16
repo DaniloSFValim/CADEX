@@ -27,3 +27,7 @@ minimum_password_length = 10
 [storage]
 enabled = true
 file_size_limit = "100MiB"
+
+# Pedido público de acesso de empresa: chamado sem login; a função confere o captcha.
+[functions.pedido-acesso]
+verify_jwt = false

@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import type { Page, Route } from '@playwright/test';
 import type { Empresa } from '../../src/lib/empresas';
 import type { LicencaComTrechos } from '../../src/lib/licencas';
@@ -5,6 +6,9 @@ import type { Orgao } from '../../src/lib/orgaos';
 import type { Conta } from '../../src/lib/contas';
 import type { EventoAuditoria } from '../../src/lib/auditoria';
 import { empresasPadrao, uuid } from './dados';
+
+/** Dificuldade do captcha nos testes: baixa, para não pesar (produção usa 18 bits). */
+const BITS_E2E = 4;
 
 // ---------------------------------------------------------------------
 // Supabase simulado, em memória. A aplicação roda de verdade no navegador
@@ -143,6 +147,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
   const semSimulacao: string[] = [];
   const falhas = new Set<string>();
   let erroFuncao: string | null = null;
+  const usados = new Set<string>();
   const { user, session } = sessao('voce@teste');
 
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), ['sb-localhost-auth-token', JSON.stringify(session)] as const);
@@ -185,7 +190,23 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
     }
     // Pedido de acesso das empresas e senha provisória (migração 20261218120000).
     if (caminho === 'rpc/minha_senha_provisoria') return responder(estado.senhaProvisoria === true);
-    if (caminho === 'rpc/solicitar_acesso_empresa') return responder(null);
+    // Pedido público: a Edge Function emite o desafio do captcha próprio, confere a solução e grava
+    // (migração 20261220140000). Aqui a dificuldade é baixa, mas a conferência do hash é a de verdade.
+    if (caminho === 'functions/v1/pedido-acesso') {
+      const c = corpo as { acao?: string; captcha?: { desafio?: string; nonce?: string } };
+      if (c?.acao === 'desafio') {
+        const expira = Math.floor(Date.now() / 1000) + 600;
+        return responder({ desafio: `v1.${expira}.${'a'.repeat(32)}.${BITS_E2E}.${randomBytes(32).toString('hex')}`, bits: BITS_E2E, expira });
+      }
+      const { desafio, nonce } = c?.captcha ?? {};
+      const hash = desafio && nonce ? createHash('sha256').update(`${desafio}:${nonce}`).digest() : null;
+      if (!hash || hash[0] >> (8 - BITS_E2E) !== 0 || usados.has(desafio!)) {
+        return route.fulfill({ status: 400, contentType: 'application/json', headers: CORS,
+          body: JSON.stringify({ erro: 'Não foi possível confirmar a verificação contra robôs. Envie o pedido de novo.' }) });
+      }
+      usados.add(desafio!);
+      return responder({ ok: true });
+    }
     if (caminho === 'solicitacoes_acesso') {
       return lista((estado.solicitacoes ?? []).map((x) => {
         const e = estado.empresas.find((y) => y.id === x.empresa_id);

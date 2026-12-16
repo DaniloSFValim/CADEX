@@ -34,12 +34,41 @@ export function validarPedido(p: PedidoAcesso): string | null {
   return null;
 }
 
-/** Envia o pedido. Sem erro não quer dizer aceito: o banco descarta em silêncio o que não confere. */
-export async function solicitarAcesso(p: PedidoAcesso): Promise<void> {
-  const { error } = await supabase.rpc('solicitar_acesso_empresa', {
-    p_cnpj: onlyDigits(p.cnpj), p_nome: p.nome.trim(), p_cargo: p.cargo.trim(), p_email: p.email.trim().toLowerCase(),
+/** Máximo de pessoas com acesso ao portal por empresa (o banco impõe; ver 20261220140000). */
+export const LIMITE_ACESSOS_EMPRESA = 5;
+
+/** Desafio do captcha próprio (prova de trabalho), emitido e conferido pela Edge Function pedido-acesso. */
+export interface DesafioCaptcha { desafio: string; bits: number; expira: number }
+export interface SolucaoCaptcha { desafio: string; nonce: string }
+
+async function erroDaFuncao(error: unknown, padrao: string): Promise<Error> {
+  let msg = padrao;
+  const ctx = (error as { context?: Response }).context;
+  if (ctx && typeof ctx.json === 'function') {
+    try { msg = (await ctx.json()).erro ?? msg; } catch { /* mantém a mensagem genérica */ }
+  }
+  return new Error(msg);
+}
+
+export async function pedirDesafio(): Promise<DesafioCaptcha> {
+  const { data, error } = await supabase.functions.invoke('pedido-acesso', { body: { acao: 'desafio' } });
+  if (error) throw await erroDaFuncao(error, 'Não foi possível preparar a verificação contra robôs. Confira a conexão e tente de novo.');
+  const d = data as Partial<DesafioCaptcha> | null;
+  if (!d || typeof d.desafio !== 'string' || typeof d.bits !== 'number' || typeof d.expira !== 'number') {
+    throw new Error('Não foi possível preparar a verificação contra robôs. Tente de novo.');
+  }
+  return { desafio: d.desafio, bits: d.bits, expira: d.expira };
+}
+
+/**
+ * Envia o pedido pela Edge Function pedido-acesso, que confere o captcha antes de gravar. Sem erro não
+ * quer dizer aceito: o banco descarta em silêncio o que não confere (e o que passaria de 5 pessoas).
+ */
+export async function solicitarAcesso(p: PedidoAcesso, captcha: SolucaoCaptcha): Promise<void> {
+  const { error } = await supabase.functions.invoke('pedido-acesso', {
+    body: { cnpj: onlyDigits(p.cnpj), nome: p.nome.trim(), cargo: p.cargo.trim(), email: p.email.trim().toLowerCase(), captcha },
   });
-  if (error) throw error;
+  if (error) throw await erroDaFuncao(error, 'Não foi possível enviar o pedido agora. Tente mais tarde.');
 }
 
 export async function listarSolicitacoes(): Promise<SolicitacaoAcesso[]> {

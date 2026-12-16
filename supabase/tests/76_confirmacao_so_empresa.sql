@@ -1,8 +1,9 @@
 -- =====================================================================
 -- Confirmação de execução só pela empresa (20261219120000): gestor, CISP
 -- e licenciador não tiram a comunicação de "prevista", nem pela função
--- nem por UPDATE direto; continuam gravando as demais colunas que já
--- gravavam; sem usuário na requisição (manutenção) o gatilho não age.
+-- nem por UPDATE direto (desde 20261220120000 nem têm permissão de UPDATE;
+-- o gatilho fica como segunda barreira); sem usuário na requisição
+-- (manutenção) o gatilho não age.
 -- =====================================================================
 begin;
 
@@ -72,19 +73,25 @@ begin
   set local role cadex_test_app;
   perform set_config('cadex.test_aal', 'aal2', true);
 
-  -- Gestor: nem pela função nem por UPDATE direto; mas ainda grava outra coluna.
+  -- Gestor: nem pela função nem por UPDATE direto (sem permissão desde 20261220120000).
   perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007601', true);
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'executada')$q$, c1), 'não encontrada');
   perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao = 'executada' where id = %L$q$, c1),
-    'Só a empresa confirma');
-  perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao = 'cancelada', execucao_motivo = 'x' where id = %L$q$, c1),
-    'Só a empresa confirma');
-  update comunicacoes_servico set protocolo_cisp = 'CISP-123' where id = c1;
+    'permission denied');
 
   -- Licenciador: o mesmo.
   perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007603', true);
   perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao = 'executada' where id = %L$q$, c1),
+    'permission denied');
+  reset role;
+
+  -- O gatilho segue como segunda barreira: mesmo com permissão de gravar (aqui, o dono
+  -- da tabela), uma requisição em nome do gestor não confirma.
+  perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007601', true);
+  perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao = 'cancelada', execucao_motivo = 'x' where id = %L$q$, c1),
     'Só a empresa confirma');
+  update comunicacoes_servico set protocolo_cisp = 'CISP-123' where id = c1;
+  set local role cadex_test_app;
 
   -- A empresa confirma.
   perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007602', true);
