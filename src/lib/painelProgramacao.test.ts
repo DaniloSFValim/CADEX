@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ehRascunho, origemServico, pendente, resumoPainel, semanasDoPainel, situacaoEnvio, type LinhaPainel,
+  diasVencida, ehRascunho, origemServico, pendente, resumoPainel, semanasDoPainel, situacaoEnvio, type LinhaPainel,
 } from './painelProgramacao';
 import type { ComunicacaoServico } from './comunicacoes';
 
@@ -74,5 +74,16 @@ describe('serviços no painel', () => {
     expect(pendente(c({}), '2026-12-14')).toBe(false);
     expect(pendente(c({ execucao: 'executada' }), '2026-12-15')).toBe(false);
     expect(pendente(c({ tipo: 'emergencia' }), '2026-12-15')).toBe(false);
+  });
+});
+
+describe('diasVencida', () => {
+  it('conta os dias corridos desde o prazo de confirmação, sem fuso', () => {
+    expect(diasVencida({ fim_previsto: '2026-12-01', confirmar_ate: '2026-12-03' }, '2026-12-16')).toBe(13);
+    expect(diasVencida({ fim_previsto: '2026-12-01', confirmar_ate: '2026-12-15' }, '2026-12-16')).toBe(1);
+  });
+  it('sem prazo gravado, usa 2 dias úteis depois do fim', () => {
+    // fim numa sexta: prazo na terça seguinte.
+    expect(diasVencida({ fim_previsto: '2026-12-04', confirmar_ate: null }, '2026-12-09')).toBe(1);
   });
 });

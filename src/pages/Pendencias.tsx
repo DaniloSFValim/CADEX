@@ -13,6 +13,7 @@ import {
   estadoLicenca, listarLicencas, nomeExecutora, pendenciasLicencas, type LicencaComTrechos, type PendenciaLicenca,
 } from '../lib/licencas';
 import { NIVEL_LABEL, NIVEL_TOM, triagemRisco } from '../lib/triagem';
+import { diasVencida, listarConfirmacoesVencidas, type ServicoPainel } from '../lib/painelProgramacao';
 
 interface AnalisePendente {
   id: string;
@@ -68,6 +69,13 @@ export default function Pendencias() {
   const [pedidosAbertos, setPedidosAbertos] = useState<(PedidoCorrecao & { licencas: { numero: string | null; processo_sei: string } | null })[]>([]);
   const [contagemPedidos, setContagemPedidos] = useState<Record<string, number>>({});
   const [error, setError] = useState<unknown>(null);
+  const [vencidas, setVencidas] = useState<ServicoPainel[]>([]);
+  const [erroVencidas, setErroVencidas] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (!podeEditar) return;
+    listarConfirmacoesVencidas(hojeISO()).then(setVencidas).catch(setErroVencidas);
+  }, [podeEditar]);
 
   useEffect(() => {
     if (!podeEditar) return;
@@ -110,6 +118,7 @@ export default function Pendencias() {
 
   const obras = useMemo(() => pendenciasLicencas(licencas, hojeISO()), [licencas]);
   const porId = useMemo(() => new Map(empresas.map((e) => [e.id, e])), [empresas]);
+  const confirmacoes = useMemo(() => porEmpresa(vencidas, hojeISO()), [vencidas]);
 
   // Triagem por empresa: reúne todos os sinais numa fila de ação ordenada.
   const triagem = useMemo(() => triagemRisco(empresas, {
@@ -136,7 +145,7 @@ export default function Pendencias() {
   const pendencias =
     (sumario?.analises_pendentes || 0) + (sumario?.saneamentos_vencendo || 0) +
     (sumario?.inscricoes_vencendo || 0) + obras.prazoEncerrado.length + obras.semAsBuilt.length +
-    obras.semRecomposicao.length;
+    obras.semRecomposicao.length + vencidas.length;
 
   return (
     <>
@@ -172,6 +181,7 @@ export default function Pendencias() {
       {/* Pedidos de correção: o mais antigo primeiro, e quem já voltou mais de uma vez (reincidência). */}
       <section aria-labelledby="pedidos-correcao-titulo">
         <CabecalhoSecao
+          id="pedidos-correcao-titulo"
           titulo="Pedidos de correção abertos"
           descricao="Pendências registradas por licença, sem mudar a situação. Os mais antigos aparecem primeiro; reincidência é a licença com mais de um pedido."
         />
@@ -195,6 +205,31 @@ export default function Pendencias() {
                 <span className="tabular text-tinta-500">
                   {diasAberto(p.pedido_em, hojeISO())} dias abertos{(contagemPedidos[p.licenca_id] ?? 0) > 1 ? ` · ${contagemPedidos[p.licenca_id]} pedidos nesta licença` : ''}
                 </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Programação semanal: a empresa não disse se executou, cancelou ou adiou o serviço programado. */}
+      <section aria-labelledby="confirmacoes-titulo">
+        <CabecalhoSecao
+          id="confirmacoes-titulo"
+          titulo="Confirmações de execução vencidas"
+          descricao="Serviços programados sem confirmação da empresa 2 dias úteis depois do fim previsto. A mais antiga primeiro."
+          acao={<Link to="/programacao" className={`${linkTexto} text-sm`}>Ver a programação</Link>}
+        />
+        {erroVencidas ? <ErrorNote error={erroVencidas} /> : confirmacoes.length === 0 ? (
+          <Empty>Nenhuma confirmação de execução vencida.</Empty>
+        ) : (
+          <ul aria-label="Empresas com confirmações vencidas" className="divide-y divide-tinta-200 rounded-sm border border-tinta-200 bg-white" /* taste-skill-ignore: linha de tabela ou lista de registros */>
+            {confirmacoes.map((c) => (
+              <li key={c.empresaId} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                <span>
+                  <Link to={`/empresas/${c.empresaId}`} className={linkTexto}>{c.nome}</Link>
+                  <span className="text-tinta-700"> · {c.total} {c.total === 1 ? 'serviço sem confirmação' : 'serviços sem confirmação'}</span>
+                </span>
+                <span className="tabular text-tinta-500">a mais antiga vencida há {c.dias} dia{c.dias === 1 ? '' : 's'}</span>
               </li>
             ))}
           </ul>
@@ -377,11 +412,11 @@ export default function Pendencias() {
 }
 
 /** Cabeçalho de seção no padrão do NETRANK: título, uma linha de descrição e ação opcional. */
-function CabecalhoSecao({ titulo, descricao, acao }: { titulo: string; descricao: string; acao?: ReactNode }) {
+function CabecalhoSecao({ id, titulo, descricao, acao }: { id?: string; titulo: string; descricao: string; acao?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <div>
-        <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-tinta-900">{titulo}</h2>
+        <h2 id={id} className="font-display text-xl font-bold tracking-[-0.01em] text-tinta-900">{titulo}</h2>
         <p className="mt-1 text-sm text-tinta-500">{descricao}</p>
       </div>
       {acao}
@@ -435,4 +470,16 @@ function TabelaPendencias({ titulo, vazio, coluna, data, sufixo, tom, itens, por
       )}
     </div>
   );
+}
+
+/** Confirmações vencidas por empresa, a de pendência mais antiga primeiro. */
+function porEmpresa(vencidas: ServicoPainel[], hoje: string) {
+  const grupos = new Map<string, { empresaId: string; nome: string; total: number; dias: number }>();
+  for (const c of vencidas) {
+    const dias = diasVencida(c, hoje);
+    const g = grupos.get(c.empresa_id) ?? { empresaId: c.empresa_id, nome: c.empresas?.razao_social ?? 'Empresa', total: 0, dias: 0 };
+    g.total += 1; g.dias = Math.max(g.dias, dias);
+    grupos.set(c.empresa_id, g);
+  }
+  return [...grupos.values()].sort((a, b) => b.dias - a.dias || a.nome.localeCompare(b.nome));
 }

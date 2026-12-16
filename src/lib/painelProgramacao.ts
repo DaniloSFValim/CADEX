@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { somaDias } from './empresas';
 import type { ComunicacaoServico } from './comunicacoes';
-import { confirmacaoVencida, domingoDaSemana, segundaDaSemana } from './programacao';
+import { confirmacaoVencida, confirmarAte, domingoDaSemana, segundaDaSemana } from './programacao';
 
 /**
  * Painel da programação semanal para a SECONSER e o CISP: quem enviou a programação da semana,
@@ -101,6 +101,12 @@ export const ehRascunho = (c: Pick<ServicoPainel, 'programacao_id' | 'programaco
 /** Prevista e com o prazo de confirmação vencido: pendência da empresa. */
 export const pendente = (c: ComunicacaoServico, hoje: string) =>
   c.tipo === 'programado' && c.execucao === 'prevista' && confirmacaoVencida(c, hoje);
+
+/** Dias desde o fim do prazo de confirmação (datas AAAA-MM-DD, sem fuso). */
+export function diasVencida(c: Pick<ComunicacaoServico, 'fim_previsto' | 'confirmar_ate'>, hoje: string): number {
+  const utc = (d: string) => { const [a, m, dia] = d.split('-').map(Number); return Date.UTC(a, m - 1, dia); };
+  return Math.round((utc(hoje) - utc(confirmarAte(c))) / 86_400_000);
+}
 
 const COLUNAS = '*, empresas(razao_social, codigo_cadex), programacoes_semanais(enviada_em)';
 

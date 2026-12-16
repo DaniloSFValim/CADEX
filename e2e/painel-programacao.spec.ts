@@ -110,4 +110,17 @@ test.describe('painel da programação semanal', () => {
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
   });
+
+  test('as confirmações vencidas também entram nas pendências do gestor', async ({ page }) => {
+    await instalarBackend(page, cenarioPainel('gestor'));
+    await page.goto('/dashboard/pendencias');
+    const lista = page.getByRole('list', { name: 'Empresas com confirmações vencidas' });
+    await expect(lista).toContainText('Operadora Dois S.A.');
+    await expect(lista).toContainText('1 serviço sem confirmação');
+    // 17 dias pela data do teste; 16 quando Brasília ainda está no dia anterior.
+    await expect(lista).toContainText(/a mais antiga vencida há 1[67] dias/);
+    // O rascunho da ter1 e o serviço da op1 ainda no prazo não são pendência.
+    await expect(lista.getByRole('listitem')).toHaveCount(1);
+    await expect(page.getByRole('region', { name: 'Confirmações de execução vencidas' }).getByRole('link', { name: 'Ver a programação' })).toBeVisible();
+  });
 });
