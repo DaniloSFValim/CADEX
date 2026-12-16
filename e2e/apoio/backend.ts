@@ -147,6 +147,19 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
 
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), ['sb-localhost-auth-token', JSON.stringify(session)] as const);
 
+  // Captcha (Cloudflare Turnstile) simulado: um botão que entrega um token de teste.
+  await page.route('https://challenges.cloudflare.com/**', (route) => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `window.turnstile = {
+      render: function (el, o) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Não sou um robô';
+        b.onclick = function () { b.textContent = 'Verificado'; o.callback('token-e2e-' + Date.now()); };
+        el.appendChild(b); return 'w' + Math.random();
+      },
+      remove: function () {}
+    };`,
+  }));
+
   await page.route(`${SB}/**`, async (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -185,7 +198,15 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
     }
     // Pedido de acesso das empresas e senha provisória (migração 20261218120000).
     if (caminho === 'rpc/minha_senha_provisoria') return responder(estado.senhaProvisoria === true);
-    if (caminho === 'rpc/solicitar_acesso_empresa') return responder(null);
+    // Pedido público: a Edge Function confere o captcha e grava (migração 20261220140000).
+    if (caminho === 'functions/v1/pedido-acesso') {
+      const c = corpo as { captcha?: string };
+      if (!c?.captcha?.startsWith('token-e2e-')) {
+        return route.fulfill({ status: 400, contentType: 'application/json', headers: CORS,
+          body: JSON.stringify({ erro: 'Não foi possível confirmar a verificação contra robôs. Faça a verificação de novo e reenvie.' }) });
+      }
+      return responder({ ok: true });
+    }
     if (caminho === 'solicitacoes_acesso') {
       return lista((estado.solicitacoes ?? []).map((x) => {
         const e = estado.empresas.find((y) => y.id === x.empresa_id);

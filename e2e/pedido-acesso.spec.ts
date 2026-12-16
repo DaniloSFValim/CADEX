@@ -36,16 +36,52 @@ test.describe('pedido de acesso das empresas', () => {
     await page.getByLabel(/^E-mail corporativo/).fill('Fulano@Telecom.com.br');
     await page.getByRole('button', { name: 'Enviar pedido' }).click();
     await expect(page.getByRole('alert')).toContainText('CNPJ');
-    expect(backend.de('rpc/solicitar_acesso_empresa')).toHaveLength(0);
+    expect(backend.de('functions/v1/pedido-acesso')).toHaveLength(0);
 
+    // Sem a verificação contra robôs, nada é enviado.
     await page.getByLabel(/^CNPJ da empresa/).fill('33000167000101');
     await expect(page.getByLabel(/^CNPJ da empresa/)).toHaveValue('33.000.167/0001-01');
     await page.getByRole('button', { name: 'Enviar pedido' }).click();
+    await expect(page.getByRole('alert')).toContainText('verificação contra robôs');
+    expect(backend.de('functions/v1/pedido-acesso')).toHaveLength(0);
+
+    await page.getByRole('group', { name: 'Verificação contra robôs' }).getByRole('button', { name: 'Não sou um robô' }).click();
+    await page.getByRole('button', { name: 'Enviar pedido' }).click();
     await expect(page.getByRole('status')).toContainText('Se os dados conferirem com o cadastro da empresa');
-    expect(backend.de('rpc/solicitar_acesso_empresa')[0].corpo).toEqual({
-      p_cnpj: '33000167000101', p_nome: 'Fulano de Tal', p_cargo: 'Gerente de Rede', p_email: 'fulano@telecom.com.br',
-    });
+    const { captcha, ...dados } = backend.de('functions/v1/pedido-acesso')[0].corpo as Record<string, string>;
+    expect(dados).toEqual({ cnpj: '33000167000101', nome: 'Fulano de Tal', cargo: 'Gerente de Rede', email: 'fulano@telecom.com.br' });
+    expect(captcha).toMatch(/^token-e2e-/);
     await axe(page);
+  });
+
+  test('captcha recusado pelo servidor: avisa e pede uma verificação nova', async ({ page }) => {
+    await instalarBackend(page, { empresas: empresasPadrao() });
+    await semSessao(page);
+    // Registrada depois do backend, esta rota vale primeiro: o servidor recusa o token uma vez.
+    let recusou = false;
+    await page.route('http://localhost:54321/functions/v1/pedido-acesso', async (route) => {
+      if (route.request().method() === 'POST' && !recusou) {
+        recusou = true;
+        return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify({ erro: 'Não foi possível confirmar a verificação contra robôs. Faça a verificação de novo e reenvie.' }) });
+      }
+      return route.fallback();
+    });
+    await page.goto('/empresa/acesso');
+    await expect(page.getByText('até 5 pessoas com acesso')).toBeVisible();
+    await page.getByLabel(/^CNPJ da empresa/).fill('33000167000101');
+    await page.getByLabel(/^Nome completo/).fill('Fulano de Tal');
+    await page.getByLabel(/^Cargo na empresa/).fill('Gerente de Rede');
+    await page.getByLabel(/^E-mail corporativo/).fill('fulano@telecom.com.br');
+    const verificacao = page.getByRole('group', { name: 'Verificação contra robôs' });
+    await verificacao.getByRole('button', { name: 'Não sou um robô' }).click();
+    await page.getByRole('button', { name: 'Enviar pedido' }).click();
+    await expect(page.getByRole('alert')).toContainText('Faça a verificação de novo');
+    // O token usado não serve mais: o captcha volta ao início.
+    await expect(verificacao.getByRole('button', { name: 'Não sou um robô' })).toBeVisible();
+    await verificacao.getByRole('button', { name: 'Não sou um robô' }).click();
+    await page.getByRole('button', { name: 'Enviar pedido' }).click();
+    await expect(page.getByRole('status')).toContainText('Se os dados conferirem');
   });
 
   test('o gestor aprova um pedido e vê a senha provisória uma única vez, com a mensagem pronta', async ({ page }) => {

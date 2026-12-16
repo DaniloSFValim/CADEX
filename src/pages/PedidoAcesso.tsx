@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Aviso } from '../components/Aviso';
+import { Captcha } from '../components/acesso/Captcha';
 import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { Button, ErrorNote, Field, inputClass } from '../components/ui';
 import { formatCnpj } from '../lib/cnpj';
-import { solicitarAcesso, validarPedido } from '../lib/solicitacoesAcesso';
+import { LIMITE_ACESSOS_EMPRESA, solicitarAcesso, validarPedido } from '../lib/solicitacoesAcesso';
 
 /**
  * Pedido de acesso ao portal das empresas. A resposta é sempre a mesma, confira ou não: a página não
@@ -19,6 +20,9 @@ export default function PedidoAcesso() {
   const [erro, setErro] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  // O token do captcha vale uma vez: depois de cada envio, um captcha novo (troca a key).
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,11 +30,15 @@ export default function PedidoAcesso() {
     const pedido = { cnpj, nome, cargo, email };
     const problema = validarPedido(pedido);
     if (problema) { setErro(problema); return; }
+    if (!captcha) { setErro('Faça a verificação contra robôs antes de enviar.'); return; }
     setBusy(true);
     try {
-      await solicitarAcesso(pedido);
+      await solicitarAcesso(pedido, captcha);
       setEnviado(true);
-    } catch (err) { setErro(err); } finally { setBusy(false); }
+    } catch (err) {
+      setErro(err);
+      setTentativa((t) => t + 1);
+    } finally { setBusy(false); }
   };
 
   return (
@@ -43,7 +51,8 @@ export default function PedidoAcesso() {
           <p className="mt-2 text-sm text-tinta-600">
             Para empresas cadastradas no CADEX. Cada pessoa pede o próprio acesso, com o e-mail corporativo: o mesmo
             domínio do e-mail que a empresa informou à SECONSER (por exemplo, nome@suaempresa.com.br). Se a empresa
-            cadastrou um e-mail pessoal (Gmail, Hotmail e semelhantes), use exatamente esse e-mail.
+            cadastrou um e-mail pessoal (Gmail, Hotmail e semelhantes), use exatamente esse e-mail. Cada empresa
+            pode ter até {LIMITE_ACESSOS_EMPRESA} pessoas com acesso.
           </p>
 
           {enviado ? (
@@ -79,6 +88,7 @@ export default function PedidoAcesso() {
                 <input className={inputClass} type="email" autoComplete="email" required maxLength={254}
                        value={email} onChange={(e) => setEmail(e.target.value)} />
               </Field>
+              <Captcha key={tentativa} onToken={setCaptcha} />
               <ErrorNote error={erro} />
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Enviar pedido'}</Button>

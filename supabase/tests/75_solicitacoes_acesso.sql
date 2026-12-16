@@ -64,11 +64,17 @@ begin
   perform pg_temp.assert(not email_confere_cadastro('joao@telecom-a.test', 'sem-arroba'), 'cadastro inválido não confere');
 end $$;
 
--- 2. Pedido público: só entra o que confere; a resposta é sempre a mesma.
+-- 2. Pedido público: só entra o que confere; a resposta é sempre a mesma. Desde
+-- 20261220140000 só a Edge Function (chave de serviço) chama, depois do captcha.
 do $$
 begin
   set local role cadex_test_app;
   perform set_config('cadex.test_user_id', '', true);
+  perform pg_temp.recusa($q$ select solicitar_acesso_empresa('33000167000101', 'Fulano', 'Gerente', 'f@telecom-a.test') $q$,
+    'permission denied');
+  reset role;
+
+  set local role service_role;
   -- Preenchimento errado é dito.
   perform pg_temp.recusa($q$ select solicitar_acesso_empresa('123', 'Fulano', 'Gerente', 'f@telecom-a.test') $q$, 'CNPJ com 14');
   perform pg_temp.recusa($q$ select solicitar_acesso_empresa('33.000.167/0001-01', 'Fu', 'Gerente', 'f@telecom-a.test') $q$, 'nome completo');
@@ -86,8 +92,11 @@ begin
   perform solicitar_acesso_empresa('45997418000153', 'Ciclano', 'Gerente', 'ciclano@telecom-a.test');
   perform solicitar_acesso_empresa('33000167000101', 'Existente', 'Gerente', 'existente@telecom-a.test');
   perform solicitar_acesso_empresa('33000167000101', 'Fulano de Tal', 'Gerente de Rede', 'fulano@telecom-a.test');
+  reset role;
 
   -- O público não lê a fila.
+  set local role cadex_test_app;
+  perform set_config('cadex.test_user_id', '', true);
   perform pg_temp.assert((select count(*) from solicitacoes_acesso) = 0, 'o público não deveria ler a fila');
   perform pg_temp.recusa($q$ insert into solicitacoes_acesso (empresa_id, nome, cargo, email)
     values ('00000000-0000-4000-8000-00000000a075', 'Direto', 'Gerente', 'direto@telecom-a.test') $q$, 'permission denied');
@@ -98,14 +107,16 @@ begin
     and nome = 'Fulano de Tal' and cargo = 'Gerente de Rede' and situacao = 'pendente'), 'pedido normalizado');
 end $$;
 
--- 3. Fila limitada a 10 pendentes por empresa.
+-- 3. Até 5 pessoas por empresa (20261220140000): acessos ativos + pedidos pendentes.
 do $$
 begin
-  for i in 1..12 loop
+  for i in 1..7 loop
     perform solicitar_acesso_empresa('33000167000101', 'Pessoa ' || i, 'Técnico', 'pessoa' || i || '@telecom-a.test');
   end loop;
   perform pg_temp.assert((select count(*) from solicitacoes_acesso
-    where empresa_id = '00000000-0000-4000-8000-00000000a075' and situacao = 'pendente') = 10, 'fila deveria parar em 10');
+    where empresa_id = '00000000-0000-4000-8000-00000000a075' and situacao = 'pendente') = 5, 'fila deveria parar em 5');
+  perform pg_temp.assert(not exists (select 1 from solicitacoes_acesso where email = 'pessoa5@telecom-a.test'),
+    'o quinto pedido extra não deveria entrar');
 end $$;
 
 -- 4. Quem lê: só o gestor.
@@ -118,7 +129,7 @@ begin
   perform set_config('cadex.test_aal', 'aal1', true);
   perform pg_temp.assert((select count(*) from solicitacoes_acesso) = 0, 'gestor sem aal2 não deveria ler');
   perform set_config('cadex.test_aal', 'aal2', true);
-  perform pg_temp.assert((select count(*) from solicitacoes_acesso) = 11, 'gestor deveria ler os 11 pedidos');
+  perform pg_temp.assert((select count(*) from solicitacoes_acesso) = 6, 'gestor deveria ler os 6 pedidos');
   reset role;
 end $$;
 
