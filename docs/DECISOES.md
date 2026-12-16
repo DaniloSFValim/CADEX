@@ -300,7 +300,13 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   A emergência é registrada uma a uma: o lote não oferece mais emergência.
 - O portal passa a ter a seção "Serviços e emergências", com um botão para cada coisa; a programação, a confirmação e a
   consulta pública deixam de dizer que o serviço programado é comunicado ao CISP.
-- O protocolo do CISP passa a ser obrigatório no formulário da emergência (só na tela; o banco ainda aceita sem, como
-  as emergências já registradas). Levar a regra ao banco exige migração: fica para decisão.
+- O protocolo do CISP passa a ser obrigatório no formulário da emergência (no banco também, desde a entrada seguinte).
 - Sem mudança: o prazo de 72 horas do CADEX para registrar a emergência, que diverge das 24 horas após a conclusão do
   art. 20 (`docs/legislacao/README.md`), e a leitura do perfil CISP no painel da programação.
+
+### Protocolo do CISP exigido pelo banco (16/12/2026)
+- O gestor pediu que a regra do protocolo saísse só da tela e fosse ao banco. Migração `20261225120000`: o trigger
+  `csp_antes_de_gravar` recusa a emergência sem protocolo do CISP (em branco vale como ausente), com a mesma mensagem
+  da tela, e o CHECK `csp_emergencia_tem_protocolo` impede apagá-lo depois. O serviço programado segue sem protocolo.
+- A produção não tinha nenhuma comunicação gravada nesta data, então o CHECK foi validado de imediato, sem exceção para
+  registros antigos.

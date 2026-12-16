@@ -39,13 +39,13 @@ begin
   -- Emergência de agora, depois ajustada para 10 e 20 dias atrás (o gatilho
   -- só valida o fato na gravação; o ajuste de data não altera o tipo).
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng)
   values ('00000000-0000-4000-8000-000000004311', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua D', 'Reparo',
-    hoje, hoje, now() - interval '1 hour', -22.9, -43.1),
+    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1),
     ('00000000-0000-4000-8000-000000004312', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua E', 'Reparo',
-    hoje, hoje, now() - interval '1 hour', -22.9, -43.1),
+    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1),
     ('00000000-0000-4000-8000-000000004313', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua F', 'Reparo',
-    hoje, hoje, now() - interval '1 hour', -22.9, -43.1);
+    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1);
   update comunicacoes_servico set inicio_previsto = hoje - 10, fim_previsto = hoje - 10
    where id = '00000000-0000-4000-8000-000000004312';
   update comunicacoes_servico set inicio_previsto = hoje - 20, fim_previsto = hoje - 20
