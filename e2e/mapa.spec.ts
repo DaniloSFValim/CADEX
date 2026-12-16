@@ -34,6 +34,39 @@ test.describe('mapa de consulta', () => {
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
   });
 
+  test('o mapa abre com as obras dos últimos 12 meses e amplia para 24 e 36 meses e 5 anos', async ({ page }) => {
+    await instalarBackend(page, {
+      licencas: [
+        licenca({ inicio_previsto: dia(-5), fim_previsto: dia(10) }),
+        licenca({ inicio_previsto: dia(-60), fim_previsto: dia(-30) }),
+        licenca({ inicio_previsto: dia(-530), fim_previsto: dia(-500) }),
+        licenca({ inicio_previsto: dia(-930), fim_previsto: dia(-900) }),
+        licenca({ inicio_previsto: dia(-1530), fim_previsto: dia(-1500) }),
+        licenca({ inicio_previsto: dia(-2030), fim_previsto: dia(-2000), codigo_publico: 'ANTIGA' }),
+      ],
+    });
+    await page.goto('/consulta/mapa');
+    const periodo = page.getByRole('combobox', { name: 'Período das obras licenciadas' });
+    await expect(periodo).toHaveValue('12');
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '2');
+    await periodo.selectOption({ label: 'Últimos 24 meses' });
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
+    await periodo.selectOption({ label: 'Últimos 36 meses' });
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '4');
+    await periodo.selectOption({ label: 'Últimos 5 anos' });
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '5');
+    // O período vem também pelo link.
+    await page.goto('/consulta/mapa?periodo=36');
+    await expect(periodo).toHaveValue('36');
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '4');
+    // A obra aberta pelo link da licença aparece mesmo fora do período.
+    await page.goto('/consulta/mapa?obra=ANTIGA');
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
+    // Na entrada pública (página de consulta), o mapa resumido também mostra os últimos 12 meses.
+    await page.goto('/consulta/obras');
+    await expect(page.getByText('2 obras licenciadas nos últimos 12 meses')).toBeVisible();
+  });
+
   test('licença cancelada sem período não derruba a página', async ({ page }) => {
     // Reproduz o defeito: uma data nula derrubava a página inteira.
     const erros: string[] = [];

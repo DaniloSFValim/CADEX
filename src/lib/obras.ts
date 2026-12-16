@@ -92,6 +92,40 @@ export const COR_SITUACAO: Record<SituacaoPublica, string> = {
  */
 export const SITUACOES_NO_MAPA: SituacaoPublica[] = ['vigente', 'aguardando_inicio', 'encerrada'];
 
+/** Períodos do mapa público de obras licenciadas, em meses. O padrão são os últimos 12 meses. */
+export const PERIODOS_MAPA: { meses: number; rotulo: string }[] = [
+  { meses: 12, rotulo: 'Últimos 12 meses' },
+  { meses: 24, rotulo: 'Últimos 24 meses' },
+  { meses: 36, rotulo: 'Últimos 36 meses' },
+  { meses: 60, rotulo: 'Últimos 5 anos' },
+];
+export const PERIODO_PADRAO = 12;
+
+/** Período válido a partir do ?periodo= da URL; qualquer outro valor cai no padrão. */
+export function periodoDaUrl(valor: string | null): number {
+  const n = Number(valor);
+  return PERIODOS_MAPA.some((p) => p.meses === n) ? n : PERIODO_PADRAO;
+}
+
+/** Volta `meses` meses numa data AAAA-MM-DD, sem fuso (31/03 menos 1 mês vira 28 ou 29/02). */
+export function mesesAntes(dia: string, meses: number): string {
+  const [a, m, d] = dia.split('-').map(Number);
+  const total = a * 12 + (m - 1) - meses;
+  const ano = Math.floor(total / 12);
+  const mes = total - ano * 12 + 1;
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`;
+}
+
+/**
+ * A obra entra no período se esteve em andamento em algum momento dele: termina (ou terminou) a partir
+ * do corte. Em execução e programadas entram sempre. Sem nenhuma data, não há como situá-la: fica fora.
+ */
+export function obraNoPeriodo(o: Pick<ObraPublica, 'inicio_previsto' | 'fim_previsto'>, meses: number, hoje: string): boolean {
+  const data = o.fim_previsto ?? o.inicio_previsto;
+  return !!data && data.slice(0, 10) >= mesesAntes(hoje, meses);
+}
+
 /** Ao abrir, o mapa mostra o que está autorizado agora ou prestes a começar. */
 export const FILTRO_OBRAS: { valor: string; rotulo: string; inclui: SituacaoPublica[] }[] = [
   { valor: 'vigentes', rotulo: 'Vigentes e a começar', inclui: ['vigente', 'aguardando_inicio'] },
