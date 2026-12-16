@@ -2,7 +2,7 @@ import type { FeatureCollection, Feature, Point, LineString } from 'geojson';
 import { supabase } from './supabase';
 import type { TipoComunicacao } from './comunicacoes';
 
-/** Comunicação ao CISP como aparece na consulta pública (view comunicacoes_publicas). */
+/** Comunicação ao CISP como aparece na consulta pública (view comunicacoes_publicas): sem responsável, protocolo nem placas. */
 export interface ComunicacaoPublica {
   id: string;
   tipo: TipoComunicacao;
@@ -11,7 +11,6 @@ export interface ComunicacaoPublica {
   tipo_servico: string | null;
   descricao: string;
   local_servico: string;
-  placas: string[];
   inicio_lat: number | null;
   inicio_lng: number | null;
   fim_lat: number | null;

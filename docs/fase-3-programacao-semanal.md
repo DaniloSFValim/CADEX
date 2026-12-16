@@ -43,7 +43,7 @@ Este documento registra como as empresas de telecom informam a programação de 
 - **Lista pública (`/consulta/servicos`, "Serviços nas vias")**
   - Lê a mesma `comunicacoes_publicas` e a mesma janela do mapa: hoje, próximos 15 dias e encerrados há poucos dias.
   - Busca por rua, bairro, empresa ou serviço (sem acento) e filtro por tipo.
-  - Não mostra placas. "Ver no mapa" abre `/consulta/mapa` na categoria e com a janela de 15 dias (`?ampliar=1`).
+  - As placas dos veículos saíram da própria view pública (`20261222120000_placas_fora_da_consulta`, decisão do gestor de 16/12/2026); o CISP e os servidores continuam vendo-as na área restrita. "Ver no mapa" abre `/consulta/mapa` na categoria e com a janela de 15 dias (`?ampliar=1`).
   - Não tem página própria por serviço: a comunicação é declaração da empresa, não licença.
 - **Painel (`painel_programacao(semana)`)**
   - Só servidores, incluindo o CISP, podem usá-lo.

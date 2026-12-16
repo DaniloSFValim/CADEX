@@ -70,11 +70,11 @@ begin
   perform pg_temp.recusa(format($f$update comunicacoes_servico set tipo = 'programado' where empresa_id = %L and tipo = 'emergencia'$f$, emp),
     'não podem ser alterados', 'tipo do fato foi alterado');
 
-  -- 7. A consulta pública não traz responsável nem protocolo do 153.
+  -- 7. A consulta pública não traz responsável, protocolo do 153 nem placas dos veículos.
   perform pg_temp.assert(not exists (
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'comunicacoes_publicas'
-      and column_name in ('responsavel', 'protocolo_cisp', 'registrado_por')),
+      and column_name in ('responsavel', 'protocolo_cisp', 'registrado_por', 'placas')),
     'consulta pública expõe dados internos');
   perform pg_temp.assert(exists (select 1 from comunicacoes_publicas where tipo = 'emergencia' and razao_social = 'Emergência CSP Ltda.'),
     'emergência não aparece na consulta pública');

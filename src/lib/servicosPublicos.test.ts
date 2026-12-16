@@ -4,7 +4,7 @@ import { agruparServicos, grupoDoServico, servicoCombina } from './servicosPubli
 
 const c = (o: Partial<ComunicacaoPublica>): ComunicacaoPublica => ({
   id: 'x', tipo: 'programado', razao_social: 'Rede Ágil Telecom', codigo_cadex: 'CADEX-1', tipo_servico: 'Manutenção de rede',
-  descricao: 'Troca de cabo', local_servico: 'Rua São João, Icaraí', placas: ['ABC1234'],
+  descricao: 'Troca de cabo', local_servico: 'Rua São João, Icaraí',
   inicio_lat: -22.9, inicio_lng: -43.1, fim_lat: null, fim_lng: null, ocorrido_em: null,
   inicio_previsto: '2026-12-16', fim_previsto: '2026-12-16', comunicado_em: '2026-12-10T10:00:00Z', ...o,
 });

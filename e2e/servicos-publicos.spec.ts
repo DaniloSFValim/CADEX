@@ -58,12 +58,12 @@ test.describe('serviços nas vias (lista pública das comunicações ao CISP)', 
     await expect(hoje.getByRole('link', { name: 'Ver no mapa' })).toHaveAttribute('href', '/consulta/mapa?categoria=emergencia&ampliar=1');
 
     // Busca sem acento encontra o bairro acentuado.
-    await page.getByRole('searchbox', { name: 'Buscar por rua, bairro, empresa ou serviço' }).fill('icarai');
+    await page.getByRole('searchbox', { name: 'Buscar' }).fill('icarai');
     await expect(hoje.getByRole('listitem')).toHaveCount(1);
     await expect(proximos).toContainText('Nenhum serviço com esses filtros.');
     await expect(recentes).toContainText('Nenhum serviço com esses filtros.');
 
-    await page.getByRole('searchbox', { name: 'Buscar por rua, bairro, empresa ou serviço' }).fill('');
+    await page.getByRole('searchbox', { name: 'Buscar' }).fill('');
     await page.getByLabel('Tipo').selectOption('programado');
     await expect(hoje).toContainText('Nenhum serviço com esses filtros.');
     await expect(proximos.getByRole('listitem')).toHaveCount(1);
