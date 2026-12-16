@@ -1,10 +1,12 @@
 import { AvisoFlutuante } from './AvisoFlutuante';
-import { useEffect, useState } from 'react';
+import { Aviso } from './Aviso';
+import { Fragment, useEffect, useState } from 'react';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Spinner, inputClass, tabela } from './ui';
 import { dataBR } from './Situacao';
 import { listarEmpresas, type Empresa } from '../lib/empresas';
 import {
-  SENHA_MINIMA, criarRepresentante, definirRepresentanteAtivo, gerarSenhaProvisoria, listarRepresentantes, type Representante,
+  SENHA_MINIMA, criarRepresentante, definirRepresentanteAtivo, gerarSenhaProvisoria, listarRepresentantes, redefinirSenha,
+  zerarMfa, type Representante,
 } from '../lib/contas';
 
 const ROTULO_PAPEL: Record<Representante['papel'], string> = { representante: 'Representante', operador: 'Operador' };
@@ -25,6 +27,9 @@ export function RepresentantesEmpresa() {
   const [email, setEmail] = useState('');
   const [papel, setPapel] = useState<Representante['papel']>('representante');
   const [senha, setSenha] = useState(gerarSenhaProvisoria);
+  /** Senha provisória a repassar: fica na tela até o administrador fechar (o aviso flutuante some sozinho). */
+  const [entregue, setEntregue] = useState<string | null>(null);
+  const [acao, setAcao] = useState<{ userId: string; tipo: 'senha' | 'zerar' } | null>(null);
 
   const carregar = () => listarRepresentantes().then(setLista).catch(setErro);
   useEffect(() => {
@@ -34,14 +39,33 @@ export function RepresentantesEmpresa() {
 
   const cadastrar = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true); setErro(null); setAviso(null);
+    setBusy(true); setErro(null); setAviso(null); setEntregue(null);
     try {
       await criarRepresentante({ empresa_id: empresaId, nome: nome.trim(), email: email.trim(), papel, senha });
       const empresa = empresas.find((x) => x.id === empresaId);
-      setAviso(`Acesso criado para ${nome.trim()} (${empresa?.razao_social ?? 'empresa'}). Passe o e-mail ${email.trim()} e a senha provisória ${senha}. Ele troca a senha e cadastra o aplicativo de verificação no primeiro acesso.`);
+      setEntregue(`Acesso criado para ${nome.trim()} (${empresa?.razao_social ?? 'empresa'}). Passe o e-mail ${email.trim()} e a senha provisória ${senha}. Ele troca a senha e cadastra o aplicativo de verificação no primeiro acesso.`);
       setNome(''); setEmail(''); setPapel('representante'); setSenha(gerarSenhaProvisoria());
       setAberto(false);
       await carregar();
+    } catch (err) {
+      setErro(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const executar = async (r: Representante, tipo: 'senha' | 'zerar') => {
+    setBusy(true); setErro(null); setAviso(null); setEntregue(null);
+    try {
+      if (tipo === 'senha') {
+        const nova = gerarSenhaProvisoria();
+        await redefinirSenha(r.user_id, nova);
+        setEntregue(`Senha de ${r.nome} redefinida. Passe o e-mail ${r.email} e a senha provisória ${nova}. Ele troca a senha no próximo acesso, antes de ver o portal.`);
+      } else {
+        await zerarMfa(r.user_id);
+        setAviso(`Verificação em duas etapas de ${r.nome} zerada. No próximo acesso, ele cadastra o aplicativo de novo.`);
+      }
+      setAcao(null);
     } catch (err) {
       setErro(err);
     } finally {
@@ -68,6 +92,14 @@ export function RepresentantesEmpresa() {
           Empresa desativada não recebe novo acesso.
         </p>
         <AvisoFlutuante mensagem={aviso} onFechar={() => setAviso(null)} />
+        {entregue && (
+          <Aviso tom="sucesso" role="status" titulo="Senha provisória: aparece só agora">
+            <p>{entregue}</p>
+            <button type="button" className="mt-2 font-semibold text-marca-700 underline" onClick={() => setEntregue(null)}>
+              Já repassei, fechar
+            </button>
+          </Aviso>
+        )}
         {!aberto ? (
           <Button onClick={() => { setAberto(true); setAviso(null); }}>Novo acesso de empresa</Button>
         ) : (
@@ -119,7 +151,8 @@ export function RepresentantesEmpresa() {
             </thead>
             <tbody>
               {lista.map((r) => (
-                <tr key={r.user_id} className={tabela.linha}>
+                <Fragment key={r.user_id}>
+                <tr className={tabela.linha}>
                   <td className={tabela.td}>
                     <div className="font-medium text-tinta-900">{r.empresas?.razao_social ?? '—'}</div>
                     <div className="text-xs text-tinta-500">{r.empresas?.codigo_cadex}</div>
@@ -133,11 +166,43 @@ export function RepresentantesEmpresa() {
                     {r.ativo ? <Badge tom="bom">Ativo</Badge> : <Badge tom="alerta">Desativado em {dataBR(r.desativado_em)}</Badge>}
                   </td>
                   <td className={`${tabela.td} text-right`}>
-                    <Button variant="secondary" className="px-3! py-1.5!" onClick={() => void alternar(r)}>
-                      {r.ativo ? 'Desativar' : 'Reativar'}
-                    </Button>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {r.ativo && (
+                        <>
+                          <Button variant="secondary" className="px-3! py-1.5!" onClick={() => setAcao({ userId: r.user_id, tipo: 'senha' })}>
+                            Redefinir senha
+                          </Button>
+                          <Button variant="secondary" className="px-3! py-1.5!" onClick={() => setAcao({ userId: r.user_id, tipo: 'zerar' })}>
+                            Zerar duas etapas
+                          </Button>
+                        </>
+                      )}
+                      <Button variant="secondary" className="px-3! py-1.5!" onClick={() => void alternar(r)}>
+                        {r.ativo ? 'Desativar' : 'Reativar'}
+                      </Button>
+                    </div>
                   </td>
                 </tr>
+                {acao?.userId === r.user_id && (
+                  <tr className={tabela.linha}>
+                    <td colSpan={5} className={`${tabela.td} bg-tinta-50`}>
+                      <div className="flex flex-col items-start gap-2 text-sm">
+                        <span className="text-tinta-700">
+                          {acao.tipo === 'senha'
+                            ? `O CADEX gera uma senha provisória nova para ${r.nome}, que aparece só uma vez. A senha atual deixa de valer, e ele troca a provisória no próximo acesso.`
+                            : `Use quando ${r.nome} perder ou trocar de celular. No próximo acesso, ele cadastra o aplicativo de verificação de novo.`}
+                        </span>
+                        <div className="flex gap-2">
+                          <Button variant="secondary" className="px-3! py-1.5!" onClick={() => setAcao(null)}>Cancelar</Button>
+                          <Button className="px-3! py-1.5!" disabled={busy} onClick={() => void executar(r, acao.tipo)}>
+                            {acao.tipo === 'senha' ? 'Gerar senha provisória' : 'Confirmar'}
+                          </Button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
