@@ -40,11 +40,11 @@ Este documento registra como as empresas de telecom informam a programação de 
 - **Mapa público**
   - Saem do mapa os rascunhos, os cancelados e os adiados. O adiado aparece pela nova comunicação.
   - Colunas e janela não mudam.
-- **Lista pública (`/consulta/servicos`, "Serviços nas vias")**
-  - Lê a mesma `comunicacoes_publicas` e a mesma janela do mapa: hoje, próximos 15 dias e encerrados há poucos dias.
-  - Busca por rua, bairro, empresa ou serviço (sem acento) e filtro por tipo.
-  - As placas dos veículos saíram da própria view pública (`20261222120000_placas_fora_da_consulta`, decisão do gestor de 16/12/2026); o CISP e os servidores continuam vendo-as na área restrita. "Ver no mapa" abre `/consulta/mapa` na categoria e com a janela de 15 dias (`?ampliar=1`).
-  - Não tem página própria por serviço: a comunicação é declaração da empresa, não licença.
+- **Consulta pública "Obras e serviços"** (decisão do gestor de 16/12/2026)
+  - Obras e serviços ficam juntos, num mapa e numa lista (`/consulta/mapa`, `?vista=lista`). A legenda é o filtro: obra licenciada (em execução ou programada; encerrada), obra pública sem licença, serviço programado e emergência, cada um com contagem e uma definição prática. Camada vazia continua na legenda dizendo que não há nada.
+  - Os serviços seguem a janela da view (programado: 15 dias antes a 7 depois; emergência: 15 dias). O período de 12 meses a 5 anos vale só para as obras licenciadas.
+  - As placas dos veículos saíram da view pública (`20261222120000_placas_fora_da_consulta`); o CISP e os servidores continuam vendo-as na área restrita.
+  - `/consulta/servicos` leva à lista. Não há página própria por serviço: a comunicação é aviso da empresa, não licença.
 - **Painel (`painel_programacao(semana)`)**
   - Só servidores, incluindo o CISP, podem usá-lo.
   - Para cada empresa de telecom ativa, mostra se tem acesso ao portal, se enviou, quando enviou, se foi no prazo, quantos itens tem e quantas confirmações estão vencidas.

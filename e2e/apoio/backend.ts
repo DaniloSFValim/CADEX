@@ -50,6 +50,8 @@ export interface Cenario {
   acessoEmpresa?: { empresa_id: string; papel: 'representante' | 'operador'; nome: string; email: string; ativo?: boolean };
   /** Obras e serviços sem licença (tabela intervencoes_sem_licenca). */
   semLicenca?: Record<string, unknown>[];
+  /** Obras públicas sem licença como o público as lê (view intervencoes_publicas). */
+  intervencoesPublicas?: Record<string, unknown>[];
   /** Catálogo de tipos (tabela tipos_intervencao). Sem ele, vale o catálogo padrão de viário. */
   tipos?: Record<string, unknown>[];
   /** Suspensões e pedidos de correção gravados pela tela durante o teste. */
@@ -267,6 +269,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       const lid = (url.searchParams.get('licenca_id') ?? '').replace('eq.', '');
       return lista(linhas.filter((x) => x.licenca_id === lid));
     }
+    if (caminho === 'intervencoes_publicas') return lista(estado.intervencoesPublicas ?? []);
     if (caminho === 'comunicacoes_publicas') {
       // Como a view: sem responsável, protocolo, placas nem dados internos.
       return lista((estado.comunicacoes ?? []).map(({ responsavel: _r, protocolo_cisp: _p, placas: _pl, empresa_id: _e, ...c }) =>
