@@ -31,7 +31,7 @@ Este documento registra como as empresas de telecom informam a programação de 
   - `executada` só vale depois do início. Cancelamento e adiamento exigem motivo.
   - O adiamento cria uma nova comunicação com a nova data, ligada à original por `remarcada_de`. A nova comunicação também exige 24 horas de antecedência.
   - A confirmação é definitiva. Nem o gestor a altera depois.
-  - A empresa confirma os próprios serviços, e o gestor confirma os de qualquer empresa. O CISP só lê.
+  - Só a empresa confirma os próprios serviços. Gestor, CISP e licenciador só leem (decisão de 16/12/2026, migração `20261219120000_confirmacao_so_empresa`, teste `76_confirmacao_so_empresa`): `confirmar_execucao` aceita apenas quem responde pela empresa, e o gatilho `csp_confirmacao_so_empresa` barra qualquer outra pessoa conectada que tente tirar o serviço de "prevista", inclusive por UPDATE direto. Manutenção sem usuário na requisição (SQL editor, chave de serviço) não é barrada.
   - Emergência já nasce `executada`.
 - **Prazo de confirmação**
   - `confirmar_ate` é uma coluna calculada: `dia_util_mais(fim_previsto, 2)`.
