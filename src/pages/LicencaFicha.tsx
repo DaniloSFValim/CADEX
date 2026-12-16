@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, ErrorNote, Spinner, Titulo } from '../components/ui';
+import { Badge, Button, ErrorNote, Spinner, Titulo, botaoLink } from '../components/ui';
+import { DocumentoLicenca } from '../components/DocumentoLicenca';
 import { ExcluirLicenca } from '../components/ExclusaoLicenca';
 import { dataBR } from '../components/Situacao';
 import { LinkSei } from '../components/LinkSei';
@@ -12,11 +13,13 @@ import {
 } from '../lib/licencas';
 import { CONDICOES_LICENCA } from '../lib/licencaPdf';
 import { listarOrgaos, nomeOrgao, type Orgao } from '../lib/orgaos';
+import { listarTipos, type TipoIntervencao } from '../lib/tiposIntervencao';
 
 /**
  * Ficha da licença: visualização só de leitura, em formato de documento. Não tem campos
  * de formulário nem ações de edição; a edição fica em /obras/:id/editar, por ação explícita.
- * Imprimir e "salvar em PDF" usam a impressão do navegador, sobre a própria ficha.
+ * Não se imprime pelo navegador: o PDF da licença é sempre o documento oficial padrão
+ * (`DocumentoLicenca`, o mesmo da tela de edição), com prévia e emissão registrada.
  */
 export default function LicencaFicha() {
   const { id = '' } = useParams();
@@ -26,12 +29,13 @@ export default function LicencaFicha() {
   const [licenca, setLicenca] = useState<LicencaComTrechos | null>(null);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [orgaos, setOrgaos] = useState<Orgao[]>([]);
+  const [catalogo, setCatalogo] = useState<TipoIntervencao[]>([]);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     setLicenca(null);
-    Promise.all([buscarLicenca(id), listarEmpresas(), listarOrgaos()])
-      .then(([l, e, o]) => { setLicenca(l); setEmpresas(e); setOrgaos(o); })
+    Promise.all([buscarLicenca(id), listarEmpresas(), listarOrgaos(), listarTipos()])
+      .then(([l, e, o, t]) => { setLicenca(l); setEmpresas(e); setOrgaos(o); setCatalogo(t); })
       .catch(setError);
   }, [id]);
 
@@ -57,18 +61,23 @@ export default function LicencaFicha() {
   const tipos = licenca.tipos_obra.map((t) => TIPO_OBRA_LABEL[t] ?? t);
   const cancelada = licenca.situacao === 'cancelada';
   const naLixeira = Boolean(licenca.excluida_em);
+  // Licença do sistema anterior não tem PDF no CADEX; na lixeira, também não.
+  const temDocumento = !naLixeira && !licenca.emitida_em_sistema_anterior;
 
   return (
     <>
-      {/* Estilo de impressão: só a ficha sai no papel ou no PDF. */}
+      {/* A ficha é consulta, não documento: imprimir a página não gera uma licença paralela. */}
       <style>{`
         @media print {
           body * { visibility: hidden; }
-          #ficha-impressa, #ficha-impressa * { visibility: visible; }
-          #ficha-impressa { position: absolute; inset: 0; width: 100%; padding: 0; }
-          .nao-imprime { display: none !important; }
+          #ficha-sem-impressao, #ficha-sem-impressao * { visibility: visible; }
+          #ficha-sem-impressao { display: block !important; position: absolute; inset: 0; padding: 2rem; }
         }
       `}</style>
+      <p id="ficha-sem-impressao" className="hidden">
+        Esta tela é uma ficha de consulta do CADEX e não se imprime. O documento da licença é o PDF oficial,
+        gerado pelo botão "Prévia e PDF da licença" na ficha.
+      </p>
 
       <div className="nao-imprime">
         <Titulo
@@ -84,7 +93,7 @@ export default function LicencaFicha() {
           acoes={
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/obras'))}>Voltar à consulta</Button>
-              <Button variant="secondary" onClick={() => window.print()}>Imprimir ou salvar em PDF</Button>
+              {temDocumento && <a href="#documento" className={botaoLink.secondary}>Prévia e PDF da licença</a>}
               {!naLixeira && licenca.codigo_publico && (
                 <Button variant="secondary" onClick={() => navigate(`/consulta/obras?obra=${encodeURIComponent(licenca.codigo_publico)}`)}>
                   Localizar no mapa
@@ -115,7 +124,7 @@ export default function LicencaFicha() {
         </p>
       )}
 
-      <article id="ficha-impressa" className="rounded-xl border border-tinta-200 bg-white p-8 text-sm text-tinta-900 print:border-0">
+      <article id="ficha-licenca" className="rounded-xl border border-tinta-200 bg-white p-8 text-sm text-tinta-900">
         <header className="border-b border-tinta-200 pb-4">
           <div className="text-center">
             <p className="text-sm font-bold text-tinta-900">PREFEITURA MUNICIPAL DE NITERÓI</p>
@@ -204,9 +213,16 @@ export default function LicencaFicha() {
         </Secao>
 
         <footer className="mt-8 border-t border-tinta-200 pt-3 text-xs text-tinta-500">
-          Ficha de consulta gerada pelo CADEX em {dataBR(hoje)}. Não substitui o documento oficial, que é emitido e assinado no SEI.
+          Ficha de consulta do CADEX em {dataBR(hoje)}. Não é o documento da licença:
+          {temDocumento ? ' o PDF oficial sai logo abaixo e é assinado no SEI.' : ' o documento oficial é o assinado no SEI.'}
         </footer>
       </article>
+
+      {temDocumento && (
+        <div id="documento" className="mt-8 scroll-mt-6">
+          <DocumentoLicenca licenca={licenca} empresas={empresas} orgaos={orgaos} tipos={catalogo} />
+        </div>
+      )}
     </>
   );
 }

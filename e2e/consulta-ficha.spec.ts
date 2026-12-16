@@ -8,13 +8,18 @@ test('consultar uma licença abre a ficha de leitura, sem formulário', async ({
   await page.goto(`/obras/${l.id}`);
 
   await expect(page.getByRole('heading', { name: 'Licença 777/2026' })).toBeVisible();
-  const ficha = page.locator('#ficha-impressa');
+  const ficha = page.locator('#ficha-licenca');
   await expect(ficha.getByText('Rede de fibra no centro')).toBeVisible();
   await expect(ficha.getByRole('heading', { name: 'Localização' })).toBeVisible();
   await expect(ficha.getByRole('heading', { name: 'Condicionantes' })).toBeVisible();
   // Só leitura: nenhum campo editável na ficha.
   await expect(ficha.locator('input, select, textarea')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeVisible();
+  // O PDF é o documento oficial padrão (prévia e emissão registrada), nunca a impressão da tela.
+  await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Prévia e PDF da licença' })).toHaveAttribute('href', '#documento');
+  const documento = page.getByRole('region', { name: 'Documento da licença' });
+  await expect(documento.getByRole('button', { name: 'Visualizar prévia' })).toBeVisible();
+  await expect(documento.getByRole('button', { name: 'Gerar PDF da licença' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Voltar à consulta' })).toBeVisible();
 });
 
