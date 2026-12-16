@@ -117,11 +117,13 @@ function filtrar<T extends Record<string, unknown>>(linhas: T[], q: URLSearchPar
   return linhas.filter((l) => {
     for (const [k, v] of q) {
       if (['select', 'order', 'offset', 'limit'].includes(k)) continue;
-      // or=(campo.ilike.*termo*,...): a busca de texto; basta uma das colunas bater.
+      // or=(campo.ilike.*termo*,...) ou or=(campo.eq.valor,...): basta uma das colunas bater.
       if (k === 'or') {
         const bate = v.replace(/^\(|\)$/g, '').split(',').some((t) => {
-          const m = t.match(/^(\w+)\.ilike\.(.*)$/);
-          return !!m && String(l[m[1]] ?? '').toLowerCase().includes(m[2].replace(/\*/g, '').toLowerCase());
+          const m = t.match(/^(\w+)\.(ilike|eq)\.(.*)$/);
+          if (!m) return false;
+          if (m[2] === 'eq') return String(l[m[1]]) === m[3];
+          return String(l[m[1]] ?? '').toLowerCase().includes(m[3].replace(/\*/g, '').toLowerCase());
         });
         if (!bate) return false;
         continue;
@@ -293,7 +295,8 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
         const emp = (url.searchParams.get('empresa_id') ?? '').replace('eq.', '');
         return lista((estado.comunicacoes ?? []).filter((x) => x.empresa_id === emp));
       }
-      return lista((estado.comunicacoes ?? []).map((c) => {
+      const daEmpresa = (url.searchParams.get('empresa_id') ?? '').replace('eq.', '');
+      return lista((estado.comunicacoes ?? []).filter((x) => !daEmpresa || x.empresa_id === daEmpresa).map((c) => {
         const e = estado.empresas.find((y) => y.id === c.empresa_id);
         const p = (estado.programacoes ?? []).find((y) => y.id === c.programacao_id);
         return { ...c, empresas: e ? { razao_social: e.razao_social, codigo_cadex: e.codigo_cadex } : null,

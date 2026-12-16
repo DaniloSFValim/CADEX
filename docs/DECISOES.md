@@ -253,3 +253,13 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - Pendente de decisão da SECONSER: a base legal da dispensa de licença quando a obra é própria da Prefeitura. Não há presunção no sistema.
 - Sem exclusão nesta entrega (decidir se haverá lixeira).
 - Migração `20261019120000` aplicada em produção (14/10/2026), antes do merge.
+
+### Relatório de obras e serviços executados por empresa (16/12/2026)
+- Emitido por servidor na ficha da empresa (`/empresas/:id`, botão "Emitir relatório"), em PDF ou planilha. É informativo,
+  como as relações em tabela: sem registro de emissão nem conferência de arquivo.
+- Período livre (de/até), padrão dos últimos 12 meses, no máximo 5 anos (a guarda das comunicações).
+- Só entra o comprovado no CADEX: obra licenciada com conclusão registrada no período ou, sem ela, licença cujo prazo terminou
+  no período (a linha diz "fim do prazo"), com a empresa como executora ou subcontratada, licença cancelada fora; serviço
+  programado com execução confirmada pela empresa (rascunho nunca é confirmado); emergência registrada (já nasce executada).
+- Sem placas nem responsável, embora o servidor os veja: o relatório pode sair do órgão.
+- Fora desta entrega: obras e serviços sem licença (`intervencoes_sem_licenca`) executados pela empresa.
