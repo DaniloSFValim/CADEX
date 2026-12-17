@@ -35,8 +35,8 @@ export const CAMADAS: DefinicaoCamada[] = [
     vazio: 'nenhuma no período',
   },
   {
-    valor: 'publica', grupo: 'obras', rotulo: 'Obra pública sem licença', cor: '#db2777', marca: 'circulo',
-    definicao: 'Obra de órgão público registrada pela SECONSER sem licença do CADEX.',
+    valor: 'publica', grupo: 'obras', rotulo: 'Obra da Prefeitura', cor: '#db2777', marca: 'circulo',
+    definicao: 'Obra feita pela Prefeitura de Niterói ou por órgão dela, como a ION. É registrada pela SECONSER e não passa pelo licenciamento das empresas no CADEX.',
     vazio: 'nenhuma registrada',
   },
   {

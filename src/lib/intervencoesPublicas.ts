@@ -8,7 +8,7 @@ import { LINK_HTTPS, SITUACAO_SEM_LICENCA_LABEL, type SituacaoSemLicenca } from 
 /**
  * Obra ou serviço sem licença como aparece no mapa público (view intervencoes_publicas).
  * - sem_licenca: obra ou serviço sem licença cadastrado por nós (amarelo; sai do mapa ao concluir).
- * - publica: obra pública sem licença, executada pelo próprio órgão (violeta; não sai do mapa).
+ * - publica: obra da Prefeitura (antes "obra pública sem licença"), executada pelo próprio órgão (violeta; não sai do mapa).
  */
 export type CategoriaIntervencao = 'sem_licenca' | 'publica';
 
@@ -61,7 +61,7 @@ export async function buscarIntervencoesPublicas(): Promise<IntervencaoPublica[]
 
 export const ROTULO_INTERVENCAO: Record<CategoriaIntervencao, string> = {
   sem_licenca: 'Obra ou serviço sem licença',
-  publica: 'Obra pública sem licença',
+  publica: 'Obra da Prefeitura',
 };
 
 /** Data ISO (aaaa-mm-dd) em dd/mm/aaaa. */

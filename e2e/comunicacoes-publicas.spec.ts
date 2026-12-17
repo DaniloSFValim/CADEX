@@ -41,7 +41,7 @@ test.describe('serviços programados e emergências na consulta pública', () =>
     await instalarBackend(page, { comunicacoes: [] });
     await page.goto('/consulta/mapa');
     const legenda = page.getByRole('group', { name: 'Legenda' });
-    await expect(legenda).toContainText('Obra pública sem licença');
+    await expect(legenda).toContainText('Obra da Prefeitura');
     await expect(legenda.getByRole('checkbox', { name: /Serviço programado/ })).toHaveAccessibleName(/nenhum comunicado agora/);
   });
 });

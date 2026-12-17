@@ -45,7 +45,11 @@ Registro citável no Zenodo, DOI 10.5281/zenodo.<concept>.
 - Afiliação: UFRRJ, em todos os projetos.
 - DOI: sempre o de conceito, nunca o de versão.
 - Sem link para o GitHub no site. O repositório continua público.
-- O CADEX não é canal oficial da Prefeitura, e o rodapé diz isso.
+- Exceção, CADEX (decisão do gestor em 17/12/2026): rodapé só institucional, com o
+  sistema, a Prefeitura e a SECONSER, a base legal (Resolução Conjunta nº 001/2026) e o
+  aviso de que consultas não substituem documento oficial. Sem créditos, licença, DOI
+  nem aviso de independência no site; o crédito segue no README, no `CITATION.cff` e
+  no Zenodo.
 - Os dados vêm do Zenodo e do ORCID, pelo script `atualiza-citacao.mjs` de
   cada repositório.
 
@@ -64,9 +68,10 @@ resto em `LICENSE`. O README explica a divisão.
 
 - Sem brasão, logotipo ou nome de órgão público no site, salvo autorização
   escrita.
-- O NETRANK e o CADEX dizem, no rodapé ou na página Sobre, que são sistemas
-  independentes e não são canal oficial de órgão público.
-- Nome de crédito e afiliação iguais no ORCID, no Zenodo e no rodapé.
+- O NETRANK diz, no rodapé ou na página Sobre, que é sistema independente e não é
+  canal oficial de órgão público. O CADEX deixou de dizer (rodapé institucional, §3).
+- Nome de crédito e afiliação iguais no ORCID, no Zenodo e no rodapé (no CADEX, no
+  README e no `CITATION.cff`, já que o rodapé não traz crédito).
 
 ## 6. Metadados e citação
 
