@@ -32,6 +32,9 @@ import {
 const MapaObras = lazy(() => import('../components/MapaObras'));
 /** Obras por lote na lista aberta da consulta pública. */
 
+/** Nenhuma rede: o mapa de serviços não mostra camadas de redes. */
+const SEM_REDES: string[] = [];
+
 /** Cor de cada camada, a mesma do mapa e da legenda. */
 const COR_CAMADA = Object.fromEntries(CAMADAS.map((c) => [c.valor, c.cor])) as Record<Camada, string>;
 
@@ -51,7 +54,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   const [destaque, setDestaque] = useState<string | null>(null);
   const [modo, setModo] = useState<'pontos' | 'calor'>('pontos');
   // Camadas de redes marcadas na caixa de camadas. Começa sem nenhuma: o mapa abre limpo.
-  const [redesAtivas, setRedesAtivas] = useState<string[]>([]);
+  // Só o mapa de obras tem redes: no de serviços, a caixa nem aparece.
+  const [redesMarcadas, setRedesAtivas] = useState<string[]>([]);
   // Qual mapa: serviços nas vias (o principal, padrão) ou obras (?mapa=obras, com período e histórico).
   const mapaPub = mapaDaUrl(paramsUrl);
   const categoriaUrl = paramsUrl.get('categoria');
@@ -63,6 +67,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   const [camadasMarcadas, setCamadasMarcadas] = useState<Camada[]>(() => camadasIniciais(mapaDaUrl(paramsUrl), paramsUrl.get('categoria')));
   useEffect(() => { setCamadasMarcadas(camadasIniciais(mapaPub, categoriaUrl)); }, [mapaPub, categoriaUrl]);
   // Só as do mapa aberto contam, mesmo no instante da troca de mapa.
+  const redesAtivas = mapaPub === 'obras' ? redesMarcadas : SEM_REDES;
   const marcadas = useMemo(() => camadasMarcadas.filter((c) => MAPAS[mapaPub].camadas.includes(c)), [camadasMarcadas, mapaPub]);
   // Mapa ou lista (?vista=lista): os mesmos dados, nas duas formas.
   const lista = paramsUrl.get('vista') === 'lista';
@@ -345,8 +350,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
             </button>
           ))}
         </div>
-        {/* Na página padrão, a caixa de camadas flutua sobre o mapa; na tela cheia ela fica na barra lateral. */}
-        {camadas}
+        {/* A caixa de camadas de redes flutua sobre o mapa, só no de obras. */}
+        {mapaPub === 'obras' && camadas}
         <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoesNoMapa}
                    foco={foco} destaque={destaque} modo={modo} bairro={bairro} redesAtivas={redesAtivas}
                    onSelecionar={(c) => { setIntervencaoSel(null); setFoco(c); }}

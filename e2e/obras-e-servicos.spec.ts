@@ -60,6 +60,8 @@ test.describe('obras e serviços', () => {
     await expect(page.getByText('Não encontrou a equipe no mapa?')).toBeVisible();
     await expect(page.getByText(/pode entrar no CADEX até 72 horas depois do fato/)).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Período das obras licenciadas' })).toHaveCount(0);
+    // Redes (gás, água, esgoto...) só no mapa de obras.
+    await expect(page.getByText('Camadas de redes')).toHaveCount(0);
 
     // Sem nenhuma comunicação, as camadas de serviço continuam na legenda, dizendo que não há nada.
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleName(/nenhum comunicado agora/);
@@ -78,6 +80,7 @@ test.describe('obras e serviços', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Obras' })).toBeVisible();
     await expect(page.getByText(/Obras nas vias precisam de licença da Prefeitura \(SECONSER\)/)).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Período das obras licenciadas' })).toBeVisible();
+    await expect(page.getByText('Camadas de redes')).toBeVisible();
     await expect(page.getByText('Não encontrou a equipe no mapa?')).toHaveCount(0);
     await expect(camada(page, /Serviço programado/)).toHaveCount(0);
     await expect(camada(page, /Obra licenciada encerrada/)).toHaveAccessibleName(/1$/);

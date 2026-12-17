@@ -354,7 +354,8 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
     programadas e as obras da Prefeitura, para a fiscalização conferir qualquer equipe num mapa só (o gestor
     confirmou que as obras em andamento aparecem nele). Não tem período nem as encerradas.
   - **Obras**: obras licenciadas ativas e encerradas, com o período (12, 24, 36 meses, 5 anos), as obras da
-    Prefeitura e o download dos dados abertos.
+    Prefeitura, o download dos dados abertos e as camadas de redes (gás, água, esgoto etc.), que o gestor pediu só
+    neste mapa.
 - Links antigos continuam: `?obra=`, `?periodo=` e `?categoria=` de obras abrem o mapa de obras; `?categoria=` de
   serviço abre o de serviços.
 - O mapa de serviços avisa: "Não encontrou a equipe no mapa? A manutenção programada precisa estar no CADEX antes de a
