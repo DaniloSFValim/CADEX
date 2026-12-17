@@ -150,7 +150,7 @@ function NovaConta({ onCriada }: { onCriada: (msg: string) => void }) {
           e.preventDefault();
           setBusy(true); setError(null);
           try {
-            const conta = await criarConta({ nome: nome.trim(), email: email.trim(), papel, administrador, senha });
+            const conta = await criarConta({ nome: nome.trim(), email: email.trim(), papel, administrador: administrador && papel === 'gestor', senha });
             onCriada(`Conta criada para ${nome.trim()}. Passe ao servidor o e-mail ${email.trim()} e a senha provisória ${senha}, e peça para trocá-la em "Minha conta" no primeiro acesso.`);
             if (conta.user_id) await definirDadosFuncionais(conta.user_id, matricula.trim(), cargo.trim());
             setNome(''); setEmail(''); setPapel('gestor'); setAdministrador(false); setSenha(gerarSenhaProvisoria());
@@ -282,7 +282,8 @@ function LinhaConta({ conta, ehVoce, onMudou }: { conta: Conta; ehVoce: boolean;
               <div className="flex flex-wrap gap-2">
                 <Button className="px-3! py-1.5!" disabled={!alterado || busy}
                         onClick={() => agir(async () => {
-                          await definirAcesso(conta.user_id, nome.trim(), papel, administrador);
+                          // Só a SECONSER administra (o banco recusa CISP ou licenciador administrador).
+                          await definirAcesso(conta.user_id, nome.trim(), papel, administrador && papel === 'gestor');
                           await definirDadosFuncionais(conta.user_id, matricula.trim(), cargo.trim());
                         }, `Acesso de ${nome.trim()} atualizado.`)}>
                   Salvar alterações

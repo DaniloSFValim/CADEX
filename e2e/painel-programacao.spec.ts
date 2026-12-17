@@ -88,12 +88,18 @@ test.describe('painel da programação semanal', () => {
     await expect(page.getByText(`quinta-feira, ${br(somar(segunda, 3))}`)).toBeVisible();
   });
 
-  test('o CISP também acompanha a programação', async ({ page }) => {
-    await instalarBackend(page, cenarioPainel('cisp'));
+  test('o CISP também acompanha a programação, só vendo', async ({ page }) => {
+    const backend = await instalarBackend(page, cenarioPainel('cisp'));
     await page.goto('/dashboard');
     await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Programação' })).toBeVisible();
     await abrirPainel(page);
     await expect(page.getByRole('region', { name: 'Envio da programação' })).toContainText('Enviada no prazo');
+    // Nada para confirmar, enviar ou remover: o painel é só leitura, e nenhuma gravação sai do navegador.
+    await expect(page.getByRole('main').getByRole('button', { name: /Confirmar|Enviar|Remover|Excluir|Salvar|Registrar/ })).toHaveCount(0);
+    const gravacoes = backend.chamadas.filter((c) => ['PATCH', 'PUT', 'DELETE'].includes(c.metodo)
+      || (c.metodo === 'POST' && !c.caminho.startsWith('rpc/'))
+      || /^rpc\/(abrir|enviar|remover|confirmar|registrar|emitir|admin|salvar|aprovar|recusar)_/.test(c.caminho));
+    expect(gravacoes).toEqual([]);
   });
 
   test('o licenciador não vê a programação', async ({ page }) => {
