@@ -3,6 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { instalarBackend } from './apoio/backend';
 import { dia, licenca } from './apoio/dados';
 
+const dataBR = (iso: string) => iso.split('-').reverse().join('/');
+
 // "Serviços e obras": dois mapas (e suas listas). O principal, "Serviços nas vias", mostra só serviços
 // programados e emergências; "Obras" tem as licenciadas (com período e encerradas) e as da Prefeitura.
 // A legenda é o filtro e diz o que é cada coisa.
@@ -140,12 +142,41 @@ test.describe('obras e serviços', () => {
     await expect(camada(page, /Emergência/)).not.toBeChecked();
   });
 
-  test('a entrada lista os serviços programados de hoje em "Agora na cidade"', async ({ page }) => {
+  test('a entrada traz, abaixo do mapa, a relação dos serviços; "Ver no mapa" abre o cartão ali mesmo', async ({ page }) => {
     await visitante(page, { comunicacoes: [{ ...COMUNICACOES[1], inicio_previsto: dia(-1), fim_previsto: dia(1) }] });
     await page.goto('/consulta/obras');
-    const agoraNaCidade = page.getByRole('region', { name: 'Agora na cidade' });
-    await expect(agoraNaCidade).toContainText('Serviço programado · Troca de poste');
-    await expect(agoraNaCidade).toContainText('1 serviço programado');
+    const relacao = page.getByRole('region', { name: /Serviços no mapa/ });
+    await expect(relacao).toContainText('Serviço programado · Troca de poste');
+    await expect(relacao).toContainText('Hoje');
+    // Datas no padrão brasileiro, na relação e no cartão do mapa.
+    await expect(relacao).toContainText(`${dataBR(dia(-1))} a ${dataBR(dia(1))}`);
+    // As seções antigas, que repetiam o mapa, saíram.
+    await expect(page.getByRole('heading', { name: 'Agora na cidade' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'O que está acontecendo na sua região?' })).toHaveCount(0);
+    await relacao.getByRole('button', { name: 'Ver no mapa: Avenida Amaral Peixoto, Centro' }).click();
+    await expect(page).toHaveURL(/\/consulta\/obras$/);
+    const cartao = page.locator('.maplibregl-popup');
+    await expect(cartao).toContainText('Troca de poste');
+    await expect(cartao).toContainText(`${dataBR(dia(-1))} a ${dataBR(dia(1))}`);
+  });
+
+  test('a busca da entrada acha a rua no próprio mapa', async ({ page }) => {
+    await visitante(page);
+    await page.goto('/consulta/obras');
+    await page.getByRole('searchbox', { name: 'Bairro ou rua' }).or(page.getByRole('combobox', { name: 'Bairro ou rua' })).fill('moreira cesar');
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await expect(page.locator('.maplibregl-popup')).toContainText('Rompimento de cabo');
+    await page.getByRole('combobox', { name: 'Bairro ou rua' }).fill('Rua que não existe');
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Nada no mapa dos serviços' })).toBeVisible();
+  });
+
+  test('o mapa em tela cheia também tem a relação ao lado, que leva ao ponto', async ({ page }) => {
+    await visitante(page);
+    await page.goto('/consulta/mapa');
+    const relacao = page.getByRole('region', { name: /Serviços no mapa/ });
+    await relacao.getByRole('button', { name: 'Ver no mapa: Rua Moreira César, Icaraí' }).click();
+    await expect(page.locator('.maplibregl-popup')).toContainText('Rompimento de cabo');
   });
 
   test('o mapa-resumo da entrada mostra o mesmo que o mapa completo, inclusive o serviço que ainda vai começar', async ({ page }) => {
@@ -188,7 +219,7 @@ test.describe('obras e serviços', () => {
     await camada(page, /Emergência/).uncheck();
     await expect(mapa).not.toBeInViewport();
     // O botão acompanha a rolagem enquanto a legenda está na tela.
-    const voltar = page.getByRole('button', { name: /^Ver no mapa/ });
+    const voltar = page.getByRole('button', { name: /^Ver no mapa \(/ });
     await expect(voltar).toBeInViewport();
     await voltar.click();
     await expect(mapa).toBeInViewport();

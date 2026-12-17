@@ -28,6 +28,8 @@ export interface ItemLista {
   /** Datas AAAA-MM-DD; nulas quando não informadas. */
   inicio: string | null;
   fim: string | null;
+  /** O registro no mapa, para "Ver no mapa" levar a câmera até ele sem sair da página. */
+  alvo?: { tipo: 'servico' | 'obra' | 'publica'; id: string };
 }
 
 /**

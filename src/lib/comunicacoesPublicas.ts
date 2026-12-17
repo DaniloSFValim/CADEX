@@ -37,6 +37,28 @@ export const ROTULO_COMUNICACAO: Record<TipoComunicacao, string> = {
   programado: 'Serviço programado',
 };
 
+/** AAAA-MM-DD em dd/mm/aaaa, sem passar por Date (que mudaria o dia pelo fuso). */
+function diaBR(dia: string): string {
+  return dia.slice(0, 10).split('-').reverse().join('/');
+}
+
+/**
+ * Quando, no formato brasileiro: a emergência pelo instante do fato, na hora de Niterói
+ * ("17/12/2026 às 14:30"); o serviço programado pelo período, ou pelo dia, se começa e termina nele.
+ */
+export function quandoServico(c: Pick<ComunicacaoPublica, 'tipo' | 'ocorrido_em' | 'inicio_previsto' | 'fim_previsto'>): string {
+  if (c.tipo === 'emergencia' && c.ocorrido_em) {
+    const instante = new Date(c.ocorrido_em);
+    const fuso = { timeZone: 'America/Sao_Paulo' } as const;
+    const dia = instante.toLocaleDateString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit', year: 'numeric' });
+    const hora = instante.toLocaleTimeString('pt-BR', { ...fuso, hour: '2-digit', minute: '2-digit' });
+    return `${dia} às ${hora}`;
+  }
+  const inicio = diaBR(c.inicio_previsto);
+  const fim = diaBR(c.fim_previsto);
+  return inicio === fim ? inicio : `${inicio} a ${fim}`;
+}
+
 /** Ponto de início (e linha até o fim, quando há trecho). Coordenadas no formato [lng, lat]. */
 export function comunicacoesParaGeoJSON(lista: ComunicacaoPublica[]): FeatureCollection {
   const features: Feature[] = lista.flatMap((c): Feature[] => {
@@ -44,7 +66,7 @@ export function comunicacoesParaGeoJSON(lista: ComunicacaoPublica[]): FeatureCol
     const propriedades = {
       id: c.id, tipo: c.tipo, rotulo: ROTULO_COMUNICACAO[c.tipo], empresa: c.razao_social,
       servico: c.tipo_servico ?? '', local: c.local_servico, descricao: c.descricao,
-      quando: c.tipo === 'emergencia' && c.ocorrido_em ? c.ocorrido_em : `${c.inicio_previsto} a ${c.fim_previsto}`,
+      quando: quandoServico(c),
     };
     const ponto: Feature<Point> = {
       type: 'Feature', properties: propriedades,
