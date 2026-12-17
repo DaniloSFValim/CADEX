@@ -322,3 +322,12 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - Alternativa considerada e não adotada agora: gravar data e hora da conclusão e marcar como "fora do prazo do art. 20"
   o registro feito mais de 24 horas depois, sem recusá-lo. Reabrir se a SECONSER precisar aferir o prazo legal ou se a
   Resolução mudar.
+
+### Acesso das empresas no cabeçalho público (17/12/2026)
+- A página de pedido de acesso (`/empresa/acesso`) só era alcançada pela entrada do portal (`/empresa/entrar`), e
+  nenhuma página pública levava a ela: a empresa dependia de receber o endereço.
+- Primeiro se testou uma faixa "Portal das empresas" na página inicial, entre a apresentação e o mapa. O gestor achou
+  a página misturada e pediu a entrada ao lado de "Área restrita".
+- O cabeçalho público passa a ter "Acesso empresas", com contorno (a área restrita segue cheia), levando à entrada do
+  portal, onde está o link do pedido. No celular vira ícone, como o cadeado, com o nome para leitor de tela. Cada
+  entrada some na própria tela de login.

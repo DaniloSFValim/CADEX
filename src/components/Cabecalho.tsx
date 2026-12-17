@@ -48,17 +48,29 @@ const AREA_RESTRITA = (
   </Link>
 );
 
+/** Entrada do portal das empresas (entrar ou pedir acesso); no celular vira só o ícone, como o cadeado. */
+const ACESSO_EMPRESAS = (
+  <Link to="/empresa/entrar" className="cadex-access cadex-access-empresa">
+    <PublicIcon name="company" /><span className="cadex-access-rotulo">Acesso empresas</span>
+  </Link>
+);
+
 /**
  * Cabeçalho das páginas públicas. Quem está conectado vê o mesmo menu e a
  * mesma saída da área restrita, em qualquer página. Quem não está vê a
- * entrada da área restrita. Com `itens` ou `direita`, a página define o
+ * entrada do portal das empresas e a da área restrita. Com `itens` ou `direita`, a página define o
  * cabeçalho (usado na tela de verificação em duas etapas).
  */
 export function Cabecalho({ itens, direita }: { itens?: ItemMenu[]; direita?: ReactNode } = {}) {
   const { servidor, session } = useAuth();
   const { pathname } = useLocation();
-  // Na própria tela de entrada, o link para a área restrita repetiria a página aberta.
-  const entrada = pathname === '/entrar' ? undefined : AREA_RESTRITA;
+  // Na própria tela de entrada (dos servidores ou do portal), o link dela repetiria a página aberta.
+  const entrada = (
+    <>
+      {pathname !== '/empresa/entrar' && ACESSO_EMPRESAS}
+      {pathname !== '/entrar' && AREA_RESTRITA}
+    </>
+  );
   if (itens || direita) return <FaixaMarca itens={itens ?? []} direita={direita ?? entrada} />;
   if (session && servidor) return <FaixaMarca itens={itensRestritos(servidor)} direita={<><BotaoLeitorQr /><UsuarioSaida /></>} />;
   return <FaixaMarca itens={[]} direita={<><BotaoLeitorQr />{entrada}</>} />;

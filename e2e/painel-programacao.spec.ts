@@ -14,7 +14,9 @@ const servico = (o: Record<string, unknown>) => ({
   placas: ['ABC1234'], local_servico: 'Rua das Flores', descricao: 'Cabo novo', inicio_previsto: segunda, fim_previsto: segunda,
   comunicado_em: new Date().toISOString(), ocorrido_em: null, protocolo_cisp: null,
   inicio_lat: -22.9, inicio_lng: -43.12, fim_lat: null, fim_lng: null, programacao_id: null, execucao: 'prevista',
-  execucao_em: null, execucao_motivo: null, remarcada_de: null, confirmar_ate: somar(segunda, 2), ...o,
+  // Prazo de confirmação ainda aberto em qualquer dia da semana: preso à quarta (segunda + 2), o serviço
+  // "no prazo" virava vencido de quinta a domingo e o teste só passava no começo da semana.
+  execucao_em: null, execucao_motivo: null, remarcada_de: null, confirmar_ate: dia(3), ...o,
 });
 
 function cenarioPainel(perfil: Perfil) {
