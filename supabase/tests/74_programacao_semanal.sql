@@ -261,9 +261,9 @@ begin
 
   -- Emergência já nasce executada.
   insert into comunicacoes_servico (empresa_id, tipo, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ocorrido_em)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp)
   values ('00000000-0000-4000-8000-00000000a074', 'emergencia', 'Plantão', array['ABC1234'], 'Rua G', 'Reparo', 'Rompimento',
-          -22.9, -43.1, current_date, current_date, now() - interval '1 hour')
+          -22.9, -43.1, current_date, current_date, now() - interval '1 hour', 'PROTO-74')
   returning id into emerg;
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'executada')$q$, emerg), 'já foi confirmada');
 

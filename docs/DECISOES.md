@@ -300,7 +300,25 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   A emergência é registrada uma a uma: o lote não oferece mais emergência.
 - O portal passa a ter a seção "Serviços e emergências", com um botão para cada coisa; a programação, a confirmação e a
   consulta pública deixam de dizer que o serviço programado é comunicado ao CISP.
-- O protocolo do CISP passa a ser obrigatório no formulário da emergência (só na tela; o banco ainda aceita sem, como
-  as emergências já registradas). Levar a regra ao banco exige migração: fica para decisão.
+- O protocolo do CISP passa a ser obrigatório no formulário da emergência (no banco também, desde a entrada seguinte).
 - Sem mudança: o prazo de 72 horas do CADEX para registrar a emergência, que diverge das 24 horas após a conclusão do
-  art. 20 (`docs/legislacao/README.md`), e a leitura do perfil CISP no painel da programação.
+  art. 20 (mantido por decisão do gestor, ver "Prazo da emergência" abaixo), e a leitura do perfil CISP no painel da
+  programação.
+
+### Protocolo do CISP exigido pelo banco (16/12/2026)
+- O gestor pediu que a regra do protocolo saísse só da tela e fosse ao banco. Migração `20261225120000`: o trigger
+  `csp_antes_de_gravar` recusa a emergência sem protocolo do CISP (em branco vale como ausente), com a mesma mensagem
+  da tela, e o CHECK `csp_emergencia_tem_protocolo` impede apagá-lo depois. O serviço programado segue sem protocolo.
+- A produção não tinha nenhuma comunicação gravada nesta data, então o CHECK foi validado de imediato, sem exceção para
+  registros antigos.
+
+### Prazo da emergência: 72 horas a partir do fato (16/12/2026)
+- O gestor decidiu manter o prazo do CADEX: a emergência é registrada em até **72 horas a partir do fato**
+  (`ocorrido_em`), sem campo de conclusão. Motivo: menor custo; a regra já está em uso no portal.
+- Divergência conhecida e aceita: o art. 20 da Resolução Conjunta nº 001/2026 manda registrar em até **24 horas após
+  a conclusão**. Por contar de outro marco, o CADEX aceita registros que a Resolução considera atrasados (atendimento
+  curto registrado entre 24 e 72 horas depois) e recusa registros que ela admite (atendimento de mais de 72 horas
+  registrado logo após a conclusão). O CADEX não afere o cumprimento do art. 20 e não deve ser citado como prova dele.
+- Alternativa considerada e não adotada agora: gravar data e hora da conclusão e marcar como "fora do prazo do art. 20"
+  o registro feito mais de 24 horas depois, sem recusá-lo. Reabrir se a SECONSER precisar aferir o prazo legal ou se a
+  Resolução mudar.
