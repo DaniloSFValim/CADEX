@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { instalarBackend } from './apoio/backend';
 import { dia, licenca } from './apoio/dados';
 
-// "Obras e serviços": um mapa e uma lista com obras licenciadas, obras públicas sem licença,
+// "Obras e serviços": um mapa e uma lista com obras licenciadas, obras da Prefeitura,
 // serviços programados e emergências. A legenda é o filtro e diz o que é cada coisa.
 
 const agora = new Date().toISOString();
@@ -57,7 +57,7 @@ test.describe('obras e serviços', () => {
     await expect(camada(page, /Obra licenciada em execução ou programada/)).toBeChecked();
     await expect(camada(page, /Obra licenciada em execução ou programada/)).toHaveAccessibleName(/1$/);
     await expect(camada(page, /Obra licenciada encerrada/)).toHaveAccessibleName(/1$/);
-    await expect(camada(page, /Obra pública sem licença/)).toHaveAccessibleName(/1$/);
+    await expect(camada(page, /Obra da Prefeitura/)).toHaveAccessibleName(/1$/);
     // Sem nenhuma comunicação, as camadas de serviço continuam na legenda, dizendo que não há nada.
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleName(/nenhum comunicado agora/);
     await expect(camada(page, /Emergência/)).toHaveAccessibleName(/nenhuma nos últimos 15 dias/);
@@ -83,7 +83,7 @@ test.describe('obras e serviços', () => {
     const encerrados = page.getByRole('region', { name: /^Encerrados/ });
     await expect(agoraGrupo.getByRole('listitem')).toHaveCount(3);
     await expect(agoraGrupo).toContainText('Emergência · Rompimento de cabo');
-    await expect(agoraGrupo).toContainText('Obra pública sem licença');
+    await expect(agoraGrupo).toContainText('Obra da Prefeitura');
     await expect(agoraGrupo).toContainText('Obra licenciada · em execução');
     await expect(proximos.getByRole('listitem')).toHaveCount(1);
     await expect(proximos).toContainText('Serviço programado · Troca de poste');
@@ -132,4 +132,25 @@ test.describe('obras e serviços', () => {
       expect(excesso).toBeLessThanOrEqual(0);
     });
   }
+
+  test('no celular, depois de filtrar na legenda, a pessoa volta ao mapa', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await visitante(page);
+    await page.goto('/consulta/mapa');
+    const mapa = page.locator('#mapa-tela-cheia');
+    await expect(mapa).toBeInViewport();
+    await camada(page, /Emergência/).scrollIntoViewIfNeeded();
+    await camada(page, /Emergência/).uncheck();
+    await expect(mapa).not.toBeInViewport();
+    // O botão acompanha a rolagem enquanto a legenda está na tela.
+    const voltar = page.getByRole('button', { name: /^Ver no mapa/ });
+    await expect(voltar).toBeInViewport();
+    await voltar.click();
+    await expect(mapa).toBeInViewport();
+    // Já no mapa, tocar em "Mapa" também leva de volta a ele.
+    await camada(page, /Emergência/).scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Mapa', exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Mapa', exact: true }).click();
+    await expect(mapa).toBeInViewport();
+  });
 });

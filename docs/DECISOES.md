@@ -331,3 +331,16 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - O cabeçalho público passa a ter "Acesso empresas", com contorno (a área restrita segue cheia), levando à entrada do
   portal, onde está o link do pedido. No celular vira ícone, como o cadeado, com o nome para leitor de tela. Cada
   entrada some na própria tela de login.
+
+### Rodapé institucional, "Obra da Prefeitura" e volta ao mapa no celular (17/12/2026)
+- **Rodapé:** só institucional. Mostra o sistema (CADEX Niterói, Cadastro de Executores), a Prefeitura de Niterói e
+  a SECONSER, a base legal (Resolução Conjunta SECONSER/SEOP nº 001/2026) e o aviso de que consultas e extratos não
+  substituem documento oficial assinado. Saem do site o crédito pessoal, o ORCID, a licença, o DOI e o aviso de que o
+  sistema é independente; o crédito continua no README, no `CITATION.cff` e no Zenodo. O gestor escolheu esta opção
+  sabendo que ela contraria o `docs/PADROES.md` §5, que foi ajustado como exceção do CADEX.
+- **"Obra pública sem licença" vira "Obra da Prefeitura"** em todo o público (legenda, mapa, lista, "Agora na cidade" e
+  resumo da página inicial). Em 17/12/2026 as duas obras desse tipo em produção eram da ION (municipal). Se for
+  registrada obra de órgão estadual ou federal, o nome fica errado e precisa ser revisto.
+- **Celular, mapa em tela cheia:** a legenda fica abaixo do mapa. Quem filtrava não tinha como voltar, porque o botão
+  "Mapa" já estava ativo. Agora um botão "Ver no mapa" acompanha a legenda e o próprio "Mapa" leva de volta ao mapa.
+

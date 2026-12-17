@@ -56,6 +56,6 @@ function resumo(obras: ObraPublica[], comunicacoes: ComunicacaoPublica[], interv
     `${contar(obras.length, 'obra licenciada', 'obras licenciadas')} nos últimos 12 meses${semLocal ? ` (${semLocal} sem localização)` : ''}`,
     programados ? contar(programados, 'serviço programado', 'serviços programados') : '',
     emergencias ? contar(emergencias, 'emergência', 'emergências') : '',
-    intervencoes.length ? contar(intervencoes.length, 'obra pública sem licença', 'obras públicas sem licença') : '',
+    intervencoes.length ? contar(intervencoes.length, 'obra da Prefeitura', 'obras da Prefeitura') : '',
   ].filter(Boolean).join(' · ');
 }

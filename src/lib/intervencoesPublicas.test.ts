@@ -21,7 +21,7 @@ describe('intervencoesParaGeoJSON', () => {
     expect(fc.features).toHaveLength(3);
     const [, trecho, publica] = fc.features;
     expect(trecho.properties?.rotulo).toBe('Obra ou serviço sem licença');
-    expect(publica.properties?.rotulo).toBe('Obra pública sem licença');
+    expect(publica.properties?.rotulo).toBe('Obra da Prefeitura');
     expect(publica.properties?.empresa).toBe('Execução própria do órgão público');
   });
 

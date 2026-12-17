@@ -57,7 +57,13 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   // Mapa ou lista (?vista=lista): os mesmos dados, nas duas formas.
   const lista = paramsUrl.get('vista') === 'lista';
   function mudarVista(paraLista: boolean) {
+    // Já no mapa: o toque em "Mapa" leva de volta a ele (no celular, a legenda fica abaixo do mapa).
+    if (!paraLista && !lista) { irAoMapa(); return; }
     setParamsUrl((p) => { const n = new URLSearchParams(p); if (paraLista) n.set('vista', 'lista'); else n.delete('vista'); return n; }, { replace: true });
+  }
+  function irAoMapa() {
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('mapa-tela-cheia')?.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
   }
   // Busca por bairro: ?bairro=CHAVE destaca o contorno e enquadra no mapa.
   useEffect(() => {
@@ -189,7 +195,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
       })),
       ...emExecucao.map((o) => daObra(o, 'Obra licenciada em execução', COR_SITUACAO.vigente)),
       ...obrasPublicasSemLicenca.map((i): ItemAgora => ({
-        chave: `i-${i.id}`, categoria: 'Obra pública sem licença', cor: COR_OBRA_PUBLICA,
+        chave: `i-${i.id}`, categoria: 'Obra da Prefeitura', cor: COR_OBRA_PUBLICA,
         local: [i.logradouro, i.bairro].filter(Boolean).join(', '), descricao: i.escopo,
         empresa: empresa(i.executora),
         meta: periodo(i.inicio_previsto, i.fim_previsto),
@@ -203,7 +209,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     { rotulo: listadas.filter((o) => o.situacao === 'aguardando_inicio').length === 1 ? 'programada' : 'programadas', valor: listadas.filter((o) => o.situacao === 'aguardando_inicio').length },
     { rotulo: servicosHoje.length === 1 ? 'serviço programado' : 'serviços programados', valor: servicosHoje.length },
     { rotulo: comunicacoesEmergencia.length === 1 ? 'emergência' : 'emergências', valor: comunicacoesEmergencia.length },
-    { rotulo: obrasPublicasSemLicenca.length === 1 ? 'obra pública sem licença' : 'obras públicas sem licença', valor: obrasPublicasSemLicenca.length },
+    { rotulo: obrasPublicasSemLicenca.length === 1 ? 'obra da Prefeitura' : 'obras da Prefeitura', valor: obrasPublicasSemLicenca.length },
   ].filter((r) => r.valor > 0);
   // O que vai para o mapa e para a lista: as camadas marcadas na legenda.
   const obrasNoMapa = useMemo(() => [
@@ -244,7 +250,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
         inicio: c.inicio_previsto, fim: c.fim_previsto,
       })),
       ...intervencoesNoMapa.map((i): ItemLista => ({
-        chave: `i-${i.id}`, camada: 'publica', categoria: 'Obra pública sem licença', cor: COR_CAMADA.publica,
+        chave: `i-${i.id}`, camada: 'publica', categoria: 'Obra da Prefeitura', cor: COR_CAMADA.publica,
         local: [i.logradouro, i.bairro].filter(Boolean).join(', '), descricao: i.escopo, empresa: empresa(i.executora),
         meta: periodo(i.inicio_previsto, i.fim_previsto), mapa: '/consulta/mapa?categoria=publica',
         inicio: i.inicio_previsto, fim: i.fim_previsto,
@@ -413,7 +419,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
                 <ListaRegistros itens={itensLista} hoje={hoje} />
               </section>
             ) : (
-              <section aria-label="Mapa" className="relative flex h-[65svh] min-w-0 flex-1 flex-col lg:h-auto">
+              <section id="mapa-tela-cheia" aria-label="Mapa" className="relative flex h-[65svh] min-w-0 flex-1 scroll-mt-2 flex-col lg:h-auto">
                 <div className="relative min-h-0 flex-1">{mapa}</div>
               </section>
             )}
@@ -429,6 +435,14 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
               {avisoVazio}
               <LegendaCamadas marcadas={camadasMarcadas} contagens={contagens} onMudar={setCamadasMarcadas} />
               {linkDados}
+              {/* Celular: a legenda fica abaixo do mapa; o botão acompanha a rolagem para voltar a ele. */}
+              {!lista && (
+                <button type="button" onClick={irAoMapa}
+                        className="sticky bottom-3 z-10 inline-flex items-center justify-center gap-2 self-center rounded-full bg-marca-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-marca-800 lg:hidden">
+                  <PublicIcon name="map" width={16} height={16} />
+                  Ver no mapa ({totalNoMapa} {totalNoMapa === 1 ? 'registro' : 'registros'})
+                </button>
+              )}
             </aside>
           </div>
         </main>
