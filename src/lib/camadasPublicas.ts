@@ -70,9 +70,9 @@ export function camadasDaUrl(categoria: string | null): Camada[] {
 /**
  * Os dois mapas da consulta pública. O principal é o dos serviços nas vias, porque o CADEX nasceu
  * para controlar quem trabalha nelas: a empresa só pode executar estando inscrita e com o serviço
- * registrado antes (manutenção, art. 17) ou comunicado ao CISP (emergência, art. 19). As obras em
- * andamento aparecem junto, para a fiscalização conferir qualquer equipe num mapa só. O mapa de
- * obras tem o período e as encerradas: é o histórico do licenciamento.
+ * registrado antes (manutenção, art. 17) ou comunicado ao CISP (emergência, art. 19). Ele mostra só
+ * serviços programados e emergências; obras licenciadas e da Prefeitura ficam no mapa de obras, com o
+ * período e as encerradas (decisão do gestor em 17/12/2026, ao ver obras no mapa de serviços).
  */
 export type MapaPublico = 'servicos' | 'obras';
 
@@ -87,8 +87,8 @@ export interface DefinicaoMapa {
 export const MAPAS: Record<MapaPublico, DefinicaoMapa> = {
   servicos: {
     valor: 'servicos', rotulo: 'Serviços nas vias',
-    descricao: 'Empresas e concessionárias só podem trabalhar nas vias de Niterói inscritas no CADEX e com o serviço registrado antes de começar ou, na emergência, comunicado ao CISP (153). As obras em andamento aparecem junto.',
-    camadas: ['programado', 'emergencia', 'obras_ativas', 'publica'],
+    descricao: 'Empresas e concessionárias só podem trabalhar nas vias de Niterói inscritas no CADEX e com o serviço registrado antes de começar ou, na emergência, comunicado ao CISP (153). Obras ficam no mapa "Obras".',
+    camadas: ['programado', 'emergencia'],
   },
   obras: {
     valor: 'obras', rotulo: 'Obras',
