@@ -93,9 +93,6 @@
 }
 @layer components {
   .cadex-map-preview > div { height: 55svh; min-height: 20rem; max-height: 38rem; }
-  .cadex-section-anchor { display: flex; justify-content: space-between; align-items: center; padding-block: 1rem; border-bottom: 1px solid var(--color-line); color: var(--color-action); font-size: .875rem; font-weight: 600; }
-  .cadex-section-anchor:hover { text-decoration: underline; }
-  .cadex-public-home #obras-autorizadas > div { min-height: 0; }
   .cadex-public-home h2 { font-size: 1.25rem; line-height: 1.4; }
 }
 /* Mini-mapa da ficha pública da empresa: altura fixa e menor que o mapa principal. */

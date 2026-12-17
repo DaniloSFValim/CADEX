@@ -155,7 +155,37 @@ const SEM_COMUNICACOES: ComunicacaoPublica[] = [];
 const SEM_REDES: string[] = [];
 const SEM_INTERVENCOES: IntervencaoPublica[] = [];
 
-export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, intervencoes = SEM_INTERVENCOES, foco, destaque, modo = 'pontos', bairro, onSelecionar, onBairro, onDestacar, onGrupo, onIntervencao, intervencaoFoco = null, redesAtivas = SEM_REDES, cheia = false, rotulo = 'Mapa das obras licenciadas em Niterói' }: {
+/** Cartão do serviço, no mesmo desenho dos cartões do sistema: selo de tipo no topo e dados em lista. */
+function cartaoServico(p: Record<string, string>): HTMLElement {
+  const corpo = document.createElement('div');
+  corpo.className = 'cadex-popup';
+  const topo = document.createElement('div');
+  topo.className = 'cadex-popup-topo';
+  const selo = document.createElement('span');
+  const emergencia = p.tipo === 'emergencia';
+  selo.className = `cadex-popup-selo ${emergencia ? 'bg-baixa/10 text-baixa' : 'bg-atencao/10 text-atencao'}`;
+  selo.textContent = p.rotulo ?? 'Comunicação';
+  topo.appendChild(selo);
+  corpo.appendChild(topo);
+  const lista = document.createElement('dl');
+  const linhas: [string, string][] = [
+    ['Empresa', p.empresa], ['Serviço', p.servico], ['Local', p.local], ['Descrição', p.descricao], ['Quando', p.quando],
+  ];
+  for (const [rotulo, valor] of linhas) {
+    if (!valor) continue;
+    const item = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.textContent = rotulo;
+    const dd = document.createElement('dd');
+    dd.textContent = valor;
+    item.append(dt, dd);
+    lista.appendChild(item);
+  }
+  corpo.appendChild(lista);
+  return corpo;
+}
+
+export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, intervencoes = SEM_INTERVENCOES, foco, destaque, modo = 'pontos', bairro, onSelecionar, onBairro, onDestacar, onGrupo, onIntervencao, intervencaoFoco = null, servicoFoco = null, redesAtivas = SEM_REDES, cheia = false, rotulo = 'Mapa das obras licenciadas em Niterói' }: {
   /** Nome do mapa para leitores de tela. */
   rotulo?: string;
   obras: ObraPublica[]; comunicacoes?: ComunicacaoPublica[]; intervencoes?: IntervencaoPublica[]; foco?: string | null; destaque?: string | null; modo?: 'pontos' | 'calor';
@@ -170,7 +200,14 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
   onIntervencao?: (dados: Record<string, string>) => void;
   /** Id da obra ou serviço sem licença aberto no cartão: o mapa dá zoom nela e destaca o trecho. */
   intervencaoFoco?: string | null;
+  /**
+   * Serviço escolhido fora do mapa (na relação abaixo dele): o mapa vai até o ponto e abre o cartão.
+   * `vez` muda a cada pedido, para o mesmo serviço poder ser aberto de novo.
+   */
+  servicoFoco?: { id: string; vez: number } | null;
 }) {
+  // Um cartão de serviço aberto por vez: abrir outro fecha o anterior.
+  const cartaoRef = useRef<maplibregl.Popup | null>(null);
   const onGrupoRef = useRef(onGrupo);
   onGrupoRef.current = onGrupo;
   const onIntervencaoRef = useRef(onIntervencao);
@@ -431,37 +468,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
       for (const camada of ['comunicacoes-marcas']) m.on('click', camada, (e: maplibregl.MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
-        const p = f.properties as Record<string, string>;
-        // Cartão no mesmo desenho dos cartões do sistema: selo de tipo no topo e dados em lista.
-        const corpo = document.createElement('div');
-        corpo.className = 'cadex-popup';
-        const topo = document.createElement('div');
-        topo.className = 'cadex-popup-topo';
-        const selo = document.createElement('span');
-        const emergencia = /emerg/i.test(p.rotulo ?? '');
-        selo.className = `cadex-popup-selo ${emergencia ? 'bg-baixa/10 text-baixa' : 'bg-atencao/10 text-atencao'}`;
-        selo.textContent = p.rotulo ?? 'Comunicação';
-        topo.appendChild(selo);
-        corpo.appendChild(topo);
-        const lista = document.createElement('dl');
-        const linhas: [string, string][] = [
-          ['Empresa', p.empresa], ['Serviço', p.servico], ['Local', p.local], ['Descrição', p.descricao], ['Quando', p.quando],
-        ];
-        for (const [rotulo, valor] of linhas) {
-          if (!valor) continue;
-          const item = document.createElement('div');
-          const dt = document.createElement('dt');
-          dt.textContent = rotulo;
-          const dd = document.createElement('dd');
-          dd.textContent = valor;
-          item.append(dt, dd);
-          lista.appendChild(item);
-        }
-        corpo.appendChild(lista);
-        new maplibregl.Popup({ closeButton: true, maxWidth: '300px', offset: 10 })
-          .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
-          .setDOMContent(corpo)
-          .addTo(m);
+        abrirCartaoServico(m, f.properties as Record<string, string>, (f.geometry as GeoJSON.Point).coordinates as [number, number]);
       });
       for (const camada of ['obras-linhas', 'obras-pontos', 'obras-areas']) {
         m.on('click', camada, (e: maplibregl.MapLayerMouseEvent) => {
@@ -654,6 +661,29 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
       padding: { top: 80, bottom: 80, left: 80, right: 80 }, maxZoom: 18, duration: 900,
     });
   }, [intervencaoFoco, intervencoes, pronto]);
+
+  function abrirCartaoServico(m: maplibregl.Map, props: Record<string, string>, ponto: [number, number]) {
+    cartaoRef.current?.remove();
+    cartaoRef.current = new maplibregl.Popup({ closeButton: true, maxWidth: '300px', offset: 10 })
+      .setLngLat(ponto)
+      .setDOMContent(cartaoServico(props))
+      .addTo(m);
+  }
+
+  // Serviço escolhido na relação abaixo do mapa: voa até o ponto de início e abre o cartão quando a câmera para.
+  useEffect(() => {
+    if (!pronto || !mapa.current || !servicoFoco) return;
+    const m = mapa.current;
+    const alvo = comunicacoesParaGeoJSON(comunicacoes).features
+      .find((f) => f.properties?.id === servicoFoco.id && f.geometry.type === 'Point');
+    if (!alvo) return;
+    const ponto = (alvo.geometry as GeoJSON.Point).coordinates as [number, number];
+    const abrir = () => abrirCartaoServico(m, alvo.properties as Record<string, string>, ponto);
+    m.once('moveend', abrir);
+    m.easeTo({ center: ponto, zoom: Math.max(m.getZoom(), 16), duration: 900 });
+    return () => { m.off('moveend', abrir); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só um novo pedido move a câmera, não a troca da lista
+  }, [servicoFoco, pronto]);
 
   /**
    * Leva a câmera à obra no zoom máximo (ponto) ou enquadra o trecho inteiro, e abre o cartão
@@ -926,7 +956,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
   const desenhados = obrasParaGeoJSON(obras).features.length;
 
   return (
-    <div className={cheia ? 'relative h-full' : 'relative'} data-trechos={desenhados}>
+    <div className={cheia ? 'relative h-full' : 'relative'} data-trechos={desenhados} data-servicos={comunicacoes.length}>
       <div ref={caixa} className={`${cheia ? "h-full min-h-[420px]" : "h-[calc(100svh-12rem)] min-h-[420px]"} w-full overflow-hidden rounded-sm border border-tinta-200 bg-tinta-50`}
            role="region" aria-label={rotulo} />
       {modo === 'calor' && (

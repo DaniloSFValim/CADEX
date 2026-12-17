@@ -9,7 +9,7 @@ export interface DadosCartao {
 
 /**
  * Cartão de um registro público (o do "Agora na cidade"): bolinha da cor do mapa, local, descrição,
- * empresa e "Ver no mapa" cobrindo o cartão. Na lista agrupada o local é um h3; na entrada, texto.
+ * empresa e "Ver no mapa" cobrindo o cartão. Na lista agrupada o local é um h3.
  */
 export function CartaoRegistro({ a, tituloComo = 'p' }: { a: DadosCartao; tituloComo?: 'p' | 'h3' }) {
   const Titulo = tituloComo;

@@ -375,7 +375,22 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   página inicial segue a mesma regra e diz só "N serviços programados hoje · N emergências".
 - Custo aceito: quem fiscaliza uma equipe de obra confere no mapa "Obras"; o de serviços não responde por ela.
 - A lista "Agora na cidade", abaixo dos dois mapas, continua reunindo o que acontece hoje, obras e serviços, porque
-  não é o mapa de serviços.
+  não é o mapa de serviços. (Revogado no mesmo dia: ver "Entrada pública como uma ferramenta só".)
+
+### Entrada pública como uma ferramenta só (17/12/2026)
+- O gestor achou a entrada confusa e pouco funcional, com muita informação e muitos links para o mesmo lugar. Havia
+  seis caminhos para o mapa em tela cheia (botão "Tela cheia", "Buscar no mapa", "Ver no mapa" de cada cartão, clique
+  num ponto, "Ver a lista" e a aba do cabeçalho), três contagens parecidas (ao lado do mapa, em "Agora na cidade" e
+  nos números do registro), uma busca abaixo do mapa que só achava obras licenciadas e levava para outra página, e
+  "Agora na cidade" misturando obras e serviços, que os dois mapas tinham acabado de separar.
+- Agora a entrada é: qual mapa, busca por bairro ou rua (no próprio mapa, nos registros dele), o mapa e, abaixo
+  dele, a relação curta do que ele mostra (até seis linhas, o que é de hoje primeiro), com "Ver no mapa" levando o
+  próprio mapa ao ponto e abrindo o cartão. No pé, os números do registro. Saíram "O que está acontecendo na sua
+  região?", "Usar minha localização" (o mapa já tem o botão de localização), "Agora na cidade", "Ver a lista de obras
+  e serviços" e o link dos dados abertos (fica no mapa "Obras" em tela cheia).
+- O mapa em tela cheia ganhou a mesma relação no painel (no celular, logo abaixo do mapa), além da vista em lista.
+- Datas de serviço em dd/mm/aaaa no cartão do mapa e na relação (estavam em AAAA-MM-DD); a emergência mostra dia e
+  hora em Brasília.
 
 ### Backup sem plano pago (17/12/2026)
 - Não há orçamento para o plano pago do Supabase. O backup do CADEX é só a rotina diária do GitHub Actions

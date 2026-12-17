@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtrarComunicacoes, hojeNiteroi, naJanela, type ComunicacaoPublica } from './comunicacoesPublicas';
+import { filtrarComunicacoes, hojeNiteroi, naJanela, quandoServico, type ComunicacaoPublica } from './comunicacoesPublicas';
 
 type Base = Omit<ComunicacaoPublica, 'tipo' | 'inicio_previsto' | 'fim_previsto'>;
 
@@ -58,5 +58,15 @@ describe('filtro ampliado: janela de 15 dias', () => {
     const lista = [programado('2026-11-15', '2026-11-15'), emergencia('2026-11-05', '2026-11-05')];
     expect(filtrarComunicacoes(lista, false, HOJE)).toEqual([]);
     expect(filtrarComunicacoes(lista, true, HOJE)).toEqual(lista);
+  });
+});
+
+describe('quandoServico', () => {
+  it('mostra o período do serviço programado em dd/mm/aaaa, ou o dia só, se começa e termina nele', () => {
+    expect(quandoServico(programado('2026-12-21', '2026-12-23'))).toBe('21/12/2026 a 23/12/2026');
+    expect(quandoServico(programado('2026-12-21', '2026-12-21'))).toBe('21/12/2026');
+  });
+  it('mostra a emergência pelo dia e hora do fato em Brasília', () => {
+    expect(quandoServico({ ...emergencia('2026-12-17', '2026-12-17'), ocorrido_em: '2026-12-18T01:30:00Z' })).toBe('17/12/2026 às 22:30');
   });
 });
