@@ -114,6 +114,8 @@ export function FormSemLicencaPage() {
       .catch(setErro);
   }, [id]);
 
+  // Perfil de consulta (CISP) não registra nada: sem formulário de novo registro.
+  if (!id && !podeLicenciar) return <ErrorNote error="Seu perfil é só de consulta." />;
   if (!empresas || !orgaos || !tipos || !carregado) return <Spinner />;
   if (id && !atual) return <ErrorNote error={new Error('Registro não encontrado.')} />;
 

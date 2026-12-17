@@ -38,6 +38,8 @@ export default function LicencaPage() {
       .catch(setError);
   }, [id]);
 
+  // Perfil de consulta (CISP) não cria licença: sem formulário de licença nova.
+  if (!id && !podeLicenciar) return <ErrorNote error="Seu perfil é só de consulta." />;
   if (error && !empresas) return <ErrorNote error={error} />;
   if (!empresas || (id && !licenca)) return <Spinner />;
   // Quem não pode licenciar não tem a tela de edição: vai para a ficha.

@@ -147,16 +147,21 @@ export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = tru
         O PDF sai com os dados desta licença. Depois, vai para o SEI, onde a Secretária assina digitalmente.
         Cada PDF oficial fica registrado no CADEX, e quem o receber confere o arquivo pelo QR Code.
       </p>
-      <p className="mt-3 text-sm text-tinta-700">
-        Fiscal emissor: <strong>{servidor?.nome ?? '—'}</strong>
-        {servidor?.cargo && <> · {servidor.cargo}</>}
-        {servidor?.matricula && <> · Matrícula {servidor.matricula}</>}
-      </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Field label="Secretária: nome">
-          <input type="text" className={inputClass} value={secretariaNome} onChange={(e) => setSecretariaNome(e.target.value)} />
-        </Field>
-      </div>
+      {/* Quem só consulta (CISP) vê a prévia, mas não aparece como emissor nem preenche dados da emissão. */}
+      {podeLicenciar && (
+        <>
+          <p className="mt-3 text-sm text-tinta-700">
+            Fiscal emissor: <strong>{servidor?.nome ?? '—'}</strong>
+            {servidor?.cargo && <> · {servidor.cargo}</>}
+            {servidor?.matricula && <> · Matrícula {servidor.matricula}</>}
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Field label="Secretária: nome">
+              <input type="text" className={inputClass} value={secretariaNome} onChange={(e) => setSecretariaNome(e.target.value)} />
+            </Field>
+          </div>
+        </>
+      )}
       {pendencias.length > 0 && (
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-tinta-600">
           {pendencias.map((p) => <li key={p}>{p}</li>)}
@@ -166,8 +171,8 @@ export function DocumentoLicenca({ licenca, empresas, orgaos, tipos, salva = tru
         <Button type="button" variant="secondary" disabled={busy || emitidaFora} onClick={() => void gerar(true)}>
           Visualizar prévia
         </Button>
-        {salva && (
-          <Button type="button" disabled={busy || emitidaFora || !deferida || !licenca.numero || !podeLicenciar} onClick={() => void gerar(false)}>
+        {salva && podeLicenciar && (
+          <Button type="button" disabled={busy || emitidaFora || !deferida || !licenca.numero} onClick={() => void gerar(false)}>
             {busy ? 'Gerando…' : 'Gerar PDF da licença'}
           </Button>
         )}

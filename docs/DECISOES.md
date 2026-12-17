@@ -365,3 +365,17 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   contagem dos serviços de hoje (zero também), e a aba do cabeçalho passa a se chamar "Serviços e obras".
 - Em aberto: qual canal o cidadão ou a guarda usa quando a equipe não está no mapa. O CADEX não indica nenhum até o
   gestor definir.
+
+### CISP só consulta (17/12/2026)
+- O gestor pediu o painel da programação para o CISP, que só pode ver: não altera nem cria nada. O painel já era
+  aberto ao CISP (tela e banco liberam qualquer servidor) e é só leitura.
+- Auditoria em produção: toda política de gravação das tabelas e do storage e toda função privilegiada que grava
+  exigem gestor, licenciador, administrador ou a própria empresa; o CISP não passa em nenhuma. A única porta era
+  `is_administrador()`, que não olha o perfil: o banco aceitava um CISP administrador, que então criaria contas e
+  mudaria perfis. A migração `20261226120000` impõe `servidores_administrador_so_gestor` (só a SECONSER administra,
+  como a tela de contas já dizia), e o teste `83` confere, para tabelas e funções futuras também, que nenhuma
+  gravação deixa de checar o perfil.
+- Telas: "Criar licença nova" e "Registrar obra ou serviço sem licença" abriam o formulário travado para o CISP;
+  agora dizem "Seu perfil é só de consulta.", como já fazia a de empresa nova. Na ficha da licença, o CISP vê só a
+  prévia com marca d'água, sem aparecer como fiscal emissor nem preencher o nome da secretária.
+- O CISP continua trocando a própria senha em "Minha conta": é segurança da conta dele, não alteração do cadastro.
