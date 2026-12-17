@@ -30,8 +30,11 @@ test.describe('mapa de consulta', () => {
         licenca({ inicio_previsto: dia(-90), fim_previsto: dia(-60), concluida_em: dia(-62) }),
       ],
     });
-    await page.goto('/consulta/mapa');
+    // As encerradas ficam no mapa de obras; o de serviços só mostra as que não terminaram.
+    await page.goto('/consulta/mapa?mapa=obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
+    await page.goto('/consulta/mapa');
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '1');
   });
 
   test('o mapa abre com as obras dos últimos 12 meses e amplia para 24 e 36 meses e 5 anos', async ({ page }) => {
@@ -45,8 +48,12 @@ test.describe('mapa de consulta', () => {
         licenca({ inicio_previsto: dia(-2030), fim_previsto: dia(-2000), codigo_publico: 'ANTIGA' }),
       ],
     });
+    // O período só existe no mapa de obras.
     await page.goto('/consulta/mapa');
     const periodo = page.getByRole('combobox', { name: 'Período das obras licenciadas' });
+    await expect(periodo).toHaveCount(0);
+    await page.getByRole('group', { name: 'Qual mapa' }).getByRole('button', { name: 'Obras', exact: true }).click();
+    await expect(page).toHaveURL(/mapa=obras/);
     await expect(periodo).toHaveValue('12');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '2');
     await periodo.selectOption({ label: 'Últimos 24 meses' });
@@ -62,9 +69,14 @@ test.describe('mapa de consulta', () => {
     // A obra aberta pelo link da licença aparece mesmo fora do período.
     await page.goto('/consulta/mapa?obra=ANTIGA');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
-    // Na entrada pública (página de consulta), o mapa resumido também mostra os últimos 12 meses.
+    // Na entrada pública, o mapa resumido abre nos serviços de hoje (zero também aparece) e,
+    // em "Obras", mostra os últimos 12 meses, como o mapa completo.
     await page.goto('/consulta/obras');
+    await expect(page.getByText(/^0 serviços programados hoje · 0 emergências · 1 obra licenciada em andamento/)).toBeVisible();
+    await expect(page.getByText(/Não encontrou a equipe\? A emergência é comunicada primeiro ao CISP/)).toBeVisible();
+    await page.getByRole('group', { name: 'Qual mapa' }).getByRole('button', { name: 'Obras', exact: true }).click();
     await expect(page.getByText('2 obras licenciadas nos últimos 12 meses')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Tela cheia' })).toHaveAttribute('href', '/consulta/mapa?mapa=obras');
   });
 
   test('licença cancelada sem período não derruba a página', async ({ page }) => {
