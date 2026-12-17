@@ -322,3 +322,13 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - Alternativa considerada e não adotada agora: gravar data e hora da conclusão e marcar como "fora do prazo do art. 20"
   o registro feito mais de 24 horas depois, sem recusá-lo. Reabrir se a SECONSER precisar aferir o prazo legal ou se a
   Resolução mudar.
+
+### Portal das empresas em destaque na página inicial (17/12/2026)
+- A página de pedido de acesso (`/empresa/acesso`) só era alcançada pela entrada do portal (`/empresa/entrar`), e
+  nenhuma página pública levava a ela: a empresa dependia de receber o endereço. O gestor pediu destaque na página
+  inicial.
+- A página inicial ganha a faixa "Portal das empresas", entre a apresentação e o mapa, com "Pedir acesso" e "Entrar no
+  portal". Some para quem está conectado. A entrada dos servidores (`/entrar`, aonde leva o cadeado do cabeçalho) também
+  aponta a empresa para o portal e para o pedido.
+- Não vai para o cabeçalho: ocuparia espaço no celular para uma ação que cada empresa faz uma vez.
+

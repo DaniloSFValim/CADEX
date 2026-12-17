@@ -22,6 +22,21 @@ const axe = async (page: Page) => {
 };
 
 test.describe('pedido de acesso das empresas', () => {
+  test('a página inicial mostra o portal das empresas em destaque, e a entrada dos servidores aponta para ele', async ({ page }) => {
+    await instalarBackend(page, { empresas: empresasPadrao() });
+    await semSessao(page);
+    await page.goto('/consulta/obras');
+    const chamada = page.getByRole('region', { name: 'Portal das empresas' });
+    await expect(chamada.getByRole('link', { name: 'Entrar no portal' })).toHaveAttribute('href', '/empresa/entrar');
+    await chamada.getByRole('link', { name: 'Pedir acesso' }).click();
+    await expect(page).toHaveURL(/\/empresa\/acesso$/);
+    await expect(page.getByRole('heading', { name: 'Pedir acesso' })).toBeVisible();
+
+    await page.goto('/entrar');
+    await page.getByRole('link', { name: 'Entre pelo Portal das empresas' }).click();
+    await expect(page).toHaveURL(/\/empresa\/entrar$/);
+  });
+
   test('a entrada do portal leva ao pedido, que confere o preenchimento e responde sempre igual', async ({ page }) => {
     const backend = await instalarBackend(page, { empresas: empresasPadrao() });
     await semSessao(page);
