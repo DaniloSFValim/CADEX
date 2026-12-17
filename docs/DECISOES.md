@@ -344,3 +344,24 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - **Celular, mapa em tela cheia:** a legenda fica abaixo do mapa. Quem filtrava não tinha como voltar, porque o botão
   "Mapa" já estava ativo. Agora um botão "Ver no mapa" acompanha a legenda e o próprio "Mapa" leva de volta ao mapa.
 
+
+### Serviços nas vias como mapa principal, obras como segundo mapa (17/12/2026)
+- O gestor lembrou que o CADEX nasceu para controlar os serviços nas vias públicas: a concessionária só pode executar
+  estando inscrita e com o serviço comunicado antes ao Município. O mapa único de 16/12, que abria no histórico de
+  obras, não respondia à pergunta de quem fiscaliza: "esta equipe está inscrita e comunicou o serviço, aqui, hoje?".
+- A consulta passa a ter dois mapas, trocados por um botão no topo e com endereço próprio (`?mapa=servicos|obras`):
+  - **Serviços nas vias** (padrão): serviços programados e emergências, e junto as obras licenciadas em execução ou
+    programadas e as obras da Prefeitura, para a fiscalização conferir qualquer equipe num mapa só (o gestor
+    confirmou que as obras em andamento aparecem nele). Não tem período nem as encerradas.
+  - **Obras**: obras licenciadas ativas e encerradas, com o período (12, 24, 36 meses, 5 anos), as obras da
+    Prefeitura, o download dos dados abertos e as camadas de redes (gás, água, esgoto etc.), que o gestor pediu só
+    neste mapa.
+- Links antigos continuam: `?obra=`, `?periodo=` e `?categoria=` de obras abrem o mapa de obras; `?categoria=` de
+  serviço abre o de serviços.
+- O mapa de serviços avisa: "Não encontrou a equipe no mapa? A manutenção programada precisa estar no CADEX antes de a
+  equipe sair. A emergência é comunicada primeiro ao CISP (153) e pode entrar no CADEX até 72 horas depois do fato."
+  Sem isso, a ausência de uma emergência no mapa seria lida como falta de comunicação.
+- A página inicial e o mapa-resumo seguem a mesma ordem: o mapa-resumo abre em "Serviços nas vias", mostrando sempre a
+  contagem dos serviços de hoje (zero também), e a aba do cabeçalho passa a se chamar "Serviços e obras".
+- Em aberto: qual canal o cidadão ou a guarda usa quando a equipe não está no mapa. O CADEX não indica nenhum até o
+  gestor definir.

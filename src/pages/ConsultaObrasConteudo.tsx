@@ -13,7 +13,8 @@ import { consultaPublica } from '../lib/empresas';
 import { carregarBairrosGeo, chaveBairro } from '../lib/bairros';
 import { ROTULO_COMUNICACAO, acontecendoEm, buscarComunicacoesPublicas, hojeNiteroi, naJanela, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { buscarIntervencoesPublicas, type IntervencaoPublica } from '../lib/intervencoesPublicas';
-import { CAMADAS, camadasDaUrl, type Camada } from '../lib/camadasPublicas';
+import { CAMADAS, MAPAS, ORDEM_MAPAS, camadasIniciais, mapaDaUrl, type Camada, type MapaPublico } from '../lib/camadasPublicas';
+import { Aviso } from '../components/Aviso';
 import type { ItemLista } from '../lib/listaPublica';
 import { CartaoRegistro, type DadosCartao } from '../components/obras/CartaoRegistro';
 import { LegendaCamadas } from '../components/obras/LegendaCamadas';
@@ -30,6 +31,9 @@ import {
 // O mapa (MapLibre) é pesado: só carrega nesta página.
 const MapaObras = lazy(() => import('../components/MapaObras'));
 /** Obras por lote na lista aberta da consulta pública. */
+
+/** Nenhuma rede: o mapa de serviços não mostra camadas de redes. */
+const SEM_REDES: string[] = [];
 
 /** Cor de cada camada, a mesma do mapa e da legenda. */
 const COR_CAMADA = Object.fromEntries(CAMADAS.map((c) => [c.valor, c.cor])) as Record<Camada, string>;
@@ -50,10 +54,21 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   const [destaque, setDestaque] = useState<string | null>(null);
   const [modo, setModo] = useState<'pontos' | 'calor'>('pontos');
   // Camadas de redes marcadas na caixa de camadas. Começa sem nenhuma: o mapa abre limpo.
-  const [redesAtivas, setRedesAtivas] = useState<string[]>([]);
-  // Camadas marcadas na legenda. ?categoria= (atalhos e links antigos) abre só aquela camada;
-  // sem ele, todas. Acompanha o parâmetro mesmo com a página já aberta.
-  const [camadasMarcadas, setCamadasMarcadas] = useState<Camada[]>(() => camadasDaUrl(paramsUrl.get('categoria')));
+  // Só o mapa de obras tem redes: no de serviços, a caixa nem aparece.
+  const [redesMarcadas, setRedesAtivas] = useState<string[]>([]);
+  // Qual mapa: serviços nas vias (o principal, padrão) ou obras (?mapa=obras, com período e histórico).
+  const mapaPub = mapaDaUrl(paramsUrl);
+  const categoriaUrl = paramsUrl.get('categoria');
+  function mudarMapa(m: MapaPublico) {
+    setParamsUrl((p) => { const n = new URLSearchParams(p); n.set('mapa', m); n.delete('categoria'); return n; }, { replace: true });
+  }
+  // Camadas marcadas na legenda: as do mapa aberto. ?categoria= (atalhos e links antigos) abre só
+  // aquela camada. Acompanha o endereço mesmo com a página já aberta.
+  const [camadasMarcadas, setCamadasMarcadas] = useState<Camada[]>(() => camadasIniciais(mapaDaUrl(paramsUrl), paramsUrl.get('categoria')));
+  useEffect(() => { setCamadasMarcadas(camadasIniciais(mapaPub, categoriaUrl)); }, [mapaPub, categoriaUrl]);
+  // Só as do mapa aberto contam, mesmo no instante da troca de mapa.
+  const redesAtivas = mapaPub === 'obras' ? redesMarcadas : SEM_REDES;
+  const marcadas = useMemo(() => camadasMarcadas.filter((c) => MAPAS[mapaPub].camadas.includes(c)), [camadasMarcadas, mapaPub]);
   // Mapa ou lista (?vista=lista): os mesmos dados, nas duas formas.
   const lista = paramsUrl.get('vista') === 'lista';
   function mudarVista(paraLista: boolean) {
@@ -61,6 +76,15 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     if (!paraLista && !lista) { irAoMapa(); return; }
     setParamsUrl((p) => { const n = new URLSearchParams(p); if (paraLista) n.set('vista', 'lista'); else n.delete('vista'); return n; }, { replace: true });
   }
+  // No celular, o botão "Ver no mapa" só aparece quando o mapa saiu da tela (senão cobriria o aviso e a legenda).
+  const [mapaNaTela, setMapaNaTela] = useState(true);
+  useEffect(() => {
+    const alvo = document.getElementById('mapa-tela-cheia');
+    if (!alvo || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(([e]) => setMapaNaTela(e.isIntersecting), { threshold: 0.1 });
+    obs.observe(alvo);
+    return () => { obs.disconnect(); setMapaNaTela(true); };
+  }, [cheia, lista]);
   function irAoMapa() {
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     document.getElementById('mapa-tela-cheia')?.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
@@ -69,10 +93,6 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   useEffect(() => {
     const b = paramsUrl.get('bairro');
     if (b) setBairro(b);
-  }, [paramsUrl]);
-  useEffect(() => {
-    const valor = paramsUrl.get('categoria');
-    if (valor) setCamadasMarcadas(camadasDaUrl(valor));
   }, [paramsUrl]);
   // Período das obras licenciadas: últimos 12 meses por padrão; ?periodo=24|36|60 abre noutro.
   const [periodo, setPeriodo] = useState(() => periodoDaUrl(paramsUrl.get('periodo')));
@@ -213,14 +233,14 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
   ].filter((r) => r.valor > 0);
   // O que vai para o mapa e para a lista: as camadas marcadas na legenda.
   const obrasNoMapa = useMemo(() => [
-    ...(camadasMarcadas.includes('obras_ativas') ? porCamada.obras_ativas : []),
-    ...(camadasMarcadas.includes('obras_encerradas') ? porCamada.obras_encerradas : []),
-  ], [porCamada, camadasMarcadas]);
+    ...(marcadas.includes('obras_ativas') ? porCamada.obras_ativas : []),
+    ...(marcadas.includes('obras_encerradas') ? porCamada.obras_encerradas : []),
+  ], [porCamada, marcadas]);
   const comunicacoesNoMapa = useMemo(() => [
-    ...(camadasMarcadas.includes('programado') ? porCamada.programado : []),
-    ...(camadasMarcadas.includes('emergencia') ? porCamada.emergencia : []),
-  ], [porCamada, camadasMarcadas]);
-  const intervencoesNoMapa = useMemo(() => (camadasMarcadas.includes('publica') ? porCamada.publica : []), [porCamada, camadasMarcadas]);
+    ...(marcadas.includes('programado') ? porCamada.programado : []),
+    ...(marcadas.includes('emergencia') ? porCamada.emergencia : []),
+  ], [porCamada, marcadas]);
+  const intervencoesNoMapa = useMemo(() => (marcadas.includes('publica') ? porCamada.publica : []), [porCamada, marcadas]);
   const totalNoMapa = obrasNoMapa.length + comunicacoesNoMapa.length + intervencoesNoMapa.length;
   const semRegistro = totalNoMapa === 0;
 
@@ -266,16 +286,24 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     ]} />
   ) : null;
 
-  // O período vale para as obras licenciadas; o que mostrar fica na legenda; mapa ou lista ao lado.
+  // Qual mapa; o período (só no de obras, onde vale); o que mostrar fica na legenda; mapa ou lista ao lado.
   const filtros = (
     <div className="flex flex-wrap items-end gap-3">
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-tinta-600">
+      {/* taste-skill-ignore: troca de mapa */}<div role="group" aria-label="Qual mapa" className="inline-flex rounded-lg border border-tinta-300 bg-white p-0.5 text-sm font-semibold">
+        {ORDEM_MAPAS.map((m) => (
+          <button key={m} type="button" aria-pressed={mapaPub === m} onClick={() => mudarMapa(m)}
+                  className={`rounded-md px-3 py-1.5 ${mapaPub === m ? 'bg-marca-700 text-white' : 'text-tinta-700 hover:text-tinta-900'}`}>
+            {MAPAS[m].rotulo}
+          </button>
+        ))}
+      </div>
+      {mapaPub === 'obras' && <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-tinta-600">
         Período das obras licenciadas
         <select value={periodo} className={`${inputClass} py-2! min-w-[11rem]`}
                 onChange={(e) => setPeriodo(Number(e.target.value))}>
           {PERIODOS_MAPA.map((p) => <option key={p.meses} value={p.meses}>{p.rotulo}</option>)}
         </select>
-      </label>
+      </label>}
       {/* taste-skill-ignore: alternância de visualização */}<div role="group" aria-label="Forma de ver" className="inline-flex rounded-lg border border-tinta-300 bg-white p-0.5 text-sm font-semibold">
         {([['Mapa', false, 'map'], ['Lista', true, 'menu']] as const).map(([rotulo, ehLista, icone]) => (
           <button key={rotulo} type="button" aria-pressed={lista === ehLista} onClick={() => mudarVista(ehLista)}
@@ -322,8 +350,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
             </button>
           ))}
         </div>
-        {/* Na página padrão, a caixa de camadas flutua sobre o mapa; na tela cheia ela fica na barra lateral. */}
-        {camadas}
+        {/* A caixa de camadas de redes flutua sobre o mapa, só no de obras. */}
+        {mapaPub === 'obras' && camadas}
         <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoesNoMapa}
                    foco={foco} destaque={destaque} modo={modo} bairro={bairro} redesAtivas={redesAtivas}
                    onSelecionar={(c) => { setIntervencaoSel(null); setFoco(c); }}
@@ -340,9 +368,10 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
     </Suspense>
   );
 
+  const comPeriodo = mapaPub === 'obras' && marcadas.some((c) => c.startsWith('obras'));
   const avisoVazio = semRegistro && (
     <p role="status" className="text-sm text-tinta-600">
-      Nada {lista ? 'na lista' : 'no mapa'} com as camadas marcadas{camadasMarcadas.some((c) => c.startsWith('obras')) ? ' e o período escolhido' : ''}. Marque outras camadas na legenda{camadasMarcadas.some((c) => c.startsWith('obras')) ? ' ou escolha um período maior' : ''}.
+      Nada {lista ? 'na lista' : 'no mapa'} com as camadas marcadas{comPeriodo ? ' e o período escolhido' : ''}. Marque outras camadas na legenda{comPeriodo ? ' ou escolha um período maior' : ''}.
     </p>
   );
 
@@ -403,10 +432,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
           {/* Uma barra só acima do mapa: título, o que é cada coisa, contagem e filtros. */}
           <section aria-label="Controles do mapa" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-tinta-200 bg-white px-4 py-3 lg:px-6">
             <div className="min-w-0 max-w-3xl">
-              <h1 className="font-display text-xl font-bold text-tinta-900">Obras e serviços</h1>
-              <p className="text-xs text-tinta-600">
-                Obras precisam de licença da Prefeitura (SECONSER). Serviços de manutenção e emergências não têm licença: a manutenção é registrada no CADEX antes de começar, e a emergência é comunicada ao CISP (153) e registrada depois.
-              </p>
+              <h1 className="font-display text-xl font-bold text-tinta-900">{MAPAS[mapaPub].rotulo}</h1>
+              <p className="text-xs text-tinta-600">{MAPAS[mapaPub].descricao}</p>
               <p className="text-xs text-tinta-500">
                 {totalNoMapa} {totalNoMapa === 1 ? 'registro' : 'registros'} {lista ? 'na lista' : 'no mapa'}{lista ? '' : ' · clique num ponto para ver os detalhes'}
               </p>
@@ -415,7 +442,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
           </section>
           <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100svh-11rem)] lg:flex-row">
             {lista ? (
-              <section aria-label="Lista de obras e serviços" className="min-w-0 flex-1 lg:overflow-y-auto">
+              <section aria-label={`Lista: ${MAPAS[mapaPub].rotulo.toLowerCase()}`} className="min-w-0 flex-1 lg:overflow-y-auto">
                 <ListaRegistros itens={itensLista} hoje={hoje} />
               </section>
             ) : (
@@ -433,10 +460,16 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
                 <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} lateral />
               )}
               {avisoVazio}
-              <LegendaCamadas marcadas={camadasMarcadas} contagens={contagens} onMudar={setCamadasMarcadas} />
-              {linkDados}
+              {/* O mapa não mostra a emergência no instante em que ela acontece: quem fiscaliza precisa saber disso. */}
+              {mapaPub === 'servicos' && (
+                <Aviso titulo="Não encontrou a equipe no mapa?">
+                  A manutenção programada precisa estar no CADEX antes de a equipe sair. A emergência é comunicada primeiro ao CISP (153) e pode entrar no CADEX até 72 horas depois do fato.
+                </Aviso>
+              )}
+              <LegendaCamadas mapa={mapaPub} marcadas={marcadas} contagens={contagens} onMudar={setCamadasMarcadas} />
+              {mapaPub === 'obras' && linkDados}
               {/* Celular: a legenda fica abaixo do mapa; o botão acompanha a rolagem para voltar a ele. */}
-              {!lista && (
+              {!lista && !mapaNaTela && (
                 <button type="button" onClick={irAoMapa}
                         className="sticky bottom-3 z-10 inline-flex items-center justify-center gap-2 self-center rounded-full bg-marca-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-marca-800 lg:hidden">
                   <PublicIcon name="map" width={16} height={16} />
@@ -458,7 +491,7 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
       <div id={embutido ? undefined : 'conteudo'} role={embutido ? undefined : 'main'} tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-6">
         {!embutido && <Titulo
           trilha="Consulta pública"
-          titulo="Obras e serviços em Niterói"
+          titulo="Serviços e obras nas vias de Niterói"
           descricao="Quem executa obras e serviços nas vias da cidade, onde e até quando."
         />}
 

@@ -66,3 +66,56 @@ export function camadasDaUrl(categoria: string | null): Camada[] {
     default: return TODAS_AS_CAMADAS;
   }
 }
+
+/**
+ * Os dois mapas da consulta pública. O principal é o dos serviços nas vias, porque o CADEX nasceu
+ * para controlar quem trabalha nelas: a empresa só pode executar estando inscrita e com o serviço
+ * registrado antes (manutenção, art. 17) ou comunicado ao CISP (emergência, art. 19). As obras em
+ * andamento aparecem junto, para a fiscalização conferir qualquer equipe num mapa só. O mapa de
+ * obras tem o período e as encerradas: é o histórico do licenciamento.
+ */
+export type MapaPublico = 'servicos' | 'obras';
+
+export interface DefinicaoMapa {
+  valor: MapaPublico;
+  /** Texto do botão de troca e título da tela cheia. */
+  rotulo: string;
+  descricao: string;
+  camadas: Camada[];
+}
+
+export const MAPAS: Record<MapaPublico, DefinicaoMapa> = {
+  servicos: {
+    valor: 'servicos', rotulo: 'Serviços nas vias',
+    descricao: 'Empresas e concessionárias só podem trabalhar nas vias de Niterói inscritas no CADEX e com o serviço registrado antes de começar ou, na emergência, comunicado ao CISP (153). As obras em andamento aparecem junto.',
+    camadas: ['programado', 'emergencia', 'obras_ativas', 'publica'],
+  },
+  obras: {
+    valor: 'obras', rotulo: 'Obras',
+    descricao: 'Obras nas vias precisam de licença da Prefeitura (SECONSER). Escolha o período para ver também as já encerradas.',
+    camadas: ['obras_ativas', 'obras_encerradas', 'publica'],
+  },
+};
+
+export const ORDEM_MAPAS: MapaPublico[] = ['servicos', 'obras'];
+
+/**
+ * Qual mapa o endereço abre. ?mapa= manda; sem ele, links de obra (?obra=, ?periodo=, ?categoria= de
+ * obras) abrem o de obras, como antes da separação; o resto abre o de serviços.
+ */
+export function mapaDaUrl(params: URLSearchParams): MapaPublico {
+  const m = params.get('mapa');
+  if (m === 'servicos' || m === 'obras') return m;
+  if (params.has('obra') || params.has('periodo')) return 'obras';
+  const categoria = params.get('categoria');
+  if (categoria === 'licenciadas' || categoria === 'sem_licenca' || categoria === 'publica') return 'obras';
+  return 'servicos';
+}
+
+/** Camadas marcadas ao abrir um mapa: as do atalho ?categoria= que existem nele, ou todas as dele. */
+export function camadasIniciais(mapa: MapaPublico, categoria: string | null): Camada[] {
+  const doMapa = MAPAS[mapa].camadas;
+  const daUrl = camadasDaUrl(categoria);
+  const escolhidas = doMapa.filter((c) => daUrl.includes(c));
+  return escolhidas.length > 0 ? escolhidas : doMapa;
+}

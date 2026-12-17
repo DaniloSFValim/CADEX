@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { agruparLista, momentoDe, type ItemLista } from './listaPublica';
-import { camadasDaUrl, TODAS_AS_CAMADAS } from './camadasPublicas';
+import { camadasDaUrl, camadasIniciais, mapaDaUrl, TODAS_AS_CAMADAS } from './camadasPublicas';
 
 const item = (chave: string, inicio: string | null, fim: string | null): ItemLista => ({
   chave, camada: 'obras_ativas', categoria: '', cor: '', local: '', descricao: '', meta: '', mapa: '', inicio, fim,
@@ -38,5 +38,29 @@ describe('lista pública de obras e serviços', () => {
     expect(camadasDaUrl('programado')).toEqual(['programado']);
     expect(camadasDaUrl('emergencia')).toEqual(['emergencia']);
     expect(camadasDaUrl('sem_licenca')).toEqual(['publica']);
+  });
+
+  it('o mapa de serviços é o padrão; links de obra abrem o de obras', () => {
+    const url = (q: string) => mapaDaUrl(new URLSearchParams(q));
+    expect(url('')).toBe('servicos');
+    expect(url('vista=lista')).toBe('servicos');
+    expect(url('categoria=emergencia')).toBe('servicos');
+    expect(url('categoria=manutencao')).toBe('servicos');
+    expect(url('mapa=obras')).toBe('obras');
+    expect(url('obra=ABC')).toBe('obras');
+    expect(url('periodo=36')).toBe('obras');
+    expect(url('categoria=licenciadas')).toBe('obras');
+    expect(url('categoria=sem_licenca')).toBe('obras');
+    // Escolhido na troca, ?mapa= manda.
+    expect(url('mapa=servicos&obra=ABC')).toBe('servicos');
+  });
+
+  it('cada mapa abre com as camadas dele', () => {
+    expect(camadasIniciais('servicos', null)).toEqual(['programado', 'emergencia', 'obras_ativas', 'publica']);
+    expect(camadasIniciais('obras', null)).toEqual(['obras_ativas', 'obras_encerradas', 'publica']);
+    expect(camadasIniciais('servicos', 'emergencia')).toEqual(['emergencia']);
+    expect(camadasIniciais('obras', 'licenciadas')).toEqual(['obras_ativas', 'obras_encerradas']);
+    // Atalho de camada que não existe no mapa aberto: o mapa abre inteiro.
+    expect(camadasIniciais('obras', 'emergencia')).toEqual(['obras_ativas', 'obras_encerradas', 'publica']);
   });
 });

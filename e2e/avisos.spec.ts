@@ -74,7 +74,7 @@ test.describe('avisos públicos (banner da página inicial)', () => {
   test('sem aviso no ar, a página não mostra banner', async ({ page }) => {
     await instalarBackend(page, { avisos: [] });
     await page.goto('/consulta/obras');
-    await expect(page.getByRole('heading', { name: 'Obras e serviços em Niterói' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Serviços e obras nas vias de Niterói' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Avisos da Prefeitura' })).toHaveCount(0);
   });
 
@@ -108,7 +108,7 @@ test.describe('avisos públicos (banner da página inicial)', () => {
     await page.getByRole('button', { name: 'Encerrar o aviso Desvio na Av. Central' }).click();
     await expect(page.getByRole('row', { name: /Desvio na Av\. Central/ })).toContainText('Encerrado');
     await page.goto('/consulta/obras');
-    await expect(page.getByRole('heading', { name: 'Obras e serviços em Niterói' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Serviços e obras nas vias de Niterói' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Avisos da Prefeitura' })).toHaveCount(0);
   });
 

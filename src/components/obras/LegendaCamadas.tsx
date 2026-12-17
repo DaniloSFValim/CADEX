@@ -1,5 +1,5 @@
 import { PublicIcon } from '../PublicIcon';
-import { CAMADAS, type Camada, type DefinicaoCamada } from '../../lib/camadasPublicas';
+import { CAMADAS, MAPAS, type Camada, type DefinicaoCamada, type MapaPublico } from '../../lib/camadasPublicas';
 
 /** A marca da camada, igual à do mapa (cor e forma), só decorativa. */
 function Marca({ c }: { c: DefinicaoCamada }) {
@@ -14,19 +14,24 @@ function Marca({ c }: { c: DefinicaoCamada }) {
   );
 }
 
-const GRUPOS: { valor: DefinicaoCamada['grupo']; titulo: string }[] = [
-  { valor: 'obras', titulo: 'Obras' },
-  { valor: 'servicos', titulo: 'Serviços das empresas' },
-];
+/** Grupos da legenda em cada mapa: no de serviços, eles vêm antes e as obras são as em andamento. */
+const GRUPOS: Record<MapaPublico, { valor: DefinicaoCamada['grupo']; titulo: string }[]> = {
+  servicos: [
+    { valor: 'servicos', titulo: 'Serviços das empresas' },
+    { valor: 'obras', titulo: 'Obras em andamento' },
+  ],
+  obras: [{ valor: 'obras', titulo: 'Obras' }],
+};
 
 /**
  * Legenda que é o filtro: cada camada tem caixa de marcar, a contagem do que está no mapa e uma
  * definição prática. Camada vazia continua na legenda, dizendo que não há nada, para o cidadão
- * saber que aquilo é acompanhado.
+ * saber que aquilo é acompanhado. Mostra só as camadas do mapa aberto.
  */
-export function LegendaCamadas({ marcadas, contagens, onMudar }: {
-  marcadas: Camada[]; contagens: Record<Camada, number>; onMudar: (camadas: Camada[]) => void;
+export function LegendaCamadas({ mapa, marcadas, contagens, onMudar }: {
+  mapa: MapaPublico; marcadas: Camada[]; contagens: Record<Camada, number>; onMudar: (camadas: Camada[]) => void;
 }) {
+  const doMapa = MAPAS[mapa].camadas;
   const alternar = (c: Camada, ligar: boolean) =>
     onMudar(ligar ? CAMADAS.map((x) => x.valor).filter((v) => v === c || marcadas.includes(v)) : marcadas.filter((v) => v !== c));
   return (
@@ -35,11 +40,11 @@ export function LegendaCamadas({ marcadas, contagens, onMudar }: {
         <PublicIcon name="layers" className="text-marca-700" />Legenda
       </legend>
       <div className="clear-both flex flex-col gap-4">
-        {GRUPOS.map((g) => (
+        {GRUPOS[mapa].map((g) => (
           <div key={g.valor}>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-tinta-500">{g.titulo}</p>
             <ul className="flex flex-col gap-3" aria-label={`Legenda: ${g.titulo.toLowerCase()}`}>
-              {CAMADAS.filter((c) => c.grupo === g.valor).map((c) => {
+              {CAMADAS.filter((c) => c.grupo === g.valor && doMapa.includes(c.valor)).map((c) => {
                 const n = contagens[c.valor];
                 const id = `camada-${c.valor}`;
                 return (
