@@ -86,15 +86,6 @@ export default function Login({ paraEmpresa = false }: { paraEmpresa?: boolean }
               </Button>
             </form>
 
-            {!paraEmpresa && (
-              <p className="mt-5 text-center text-sm text-tinta-600">
-                É de empresa?{' '}
-                <Link to="/empresa/entrar" className="font-medium text-marca-700 hover:underline">Entre pelo Portal das empresas</Link>
-                {' '}ou{' '}
-                <Link to="/empresa/acesso" className="font-medium text-marca-700 hover:underline">peça o acesso</Link>.
-              </p>
-            )}
-
             {paraEmpresa && (
               <p className="mt-5 text-center text-sm text-tinta-600">
                 Ainda não tem acesso?{' '}

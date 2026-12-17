@@ -22,19 +22,23 @@ const axe = async (page: Page) => {
 };
 
 test.describe('pedido de acesso das empresas', () => {
-  test('a página inicial mostra o portal das empresas em destaque, e a entrada dos servidores aponta para ele', async ({ page }) => {
+  test('o cabeçalho público tem o acesso das empresas ao lado da área restrita, também no celular', async ({ page }) => {
     await instalarBackend(page, { empresas: empresasPadrao() });
     await semSessao(page);
     await page.goto('/consulta/obras');
-    const chamada = page.getByRole('region', { name: 'Portal das empresas' });
-    await expect(chamada.getByRole('link', { name: 'Entrar no portal' })).toHaveAttribute('href', '/empresa/entrar');
-    await chamada.getByRole('link', { name: 'Pedir acesso' }).click();
-    await expect(page).toHaveURL(/\/empresa\/acesso$/);
-    await expect(page.getByRole('heading', { name: 'Pedir acesso' })).toBeVisible();
-
-    await page.goto('/entrar');
-    await page.getByRole('link', { name: 'Entre pelo Portal das empresas' }).click();
+    const cabecalho = page.locator('header.cadex-brand');
+    await expect(cabecalho.getByRole('link', { name: 'Área restrita' })).toBeVisible();
+    await cabecalho.getByRole('link', { name: 'Acesso empresas' }).click();
     await expect(page).toHaveURL(/\/empresa\/entrar$/);
+    // Na própria entrada do portal, o link não se repete; o pedido fica no formulário.
+    await expect(cabecalho.getByRole('link', { name: 'Acesso empresas' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Peça o acesso da sua empresa' })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/consulta/obras');
+    const icone = cabecalho.getByRole('link', { name: 'Acesso empresas' });
+    await expect(icone).toBeVisible();
+    expect((await icone.boundingBox())?.width).toBeLessThan(60);
   });
 
   test('a entrada do portal leva ao pedido, que confere o preenchimento e responde sempre igual', async ({ page }) => {
