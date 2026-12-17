@@ -26,24 +26,10 @@ test('se a cópia for recusada, disponibiliza o endereço para copiar manualment
   await expect(page.getByRole('textbox', { name: 'Link permanente da empresa' })).toHaveValue(`${baseURL}/consulta/empresa/TER1`);
 });
 
-test('imprimir dispara a impressão da ficha pública sem alterar os dados', async ({ page }) => {
-  const backend = await instalarBackend(page);
-  await page.goto('/consulta/empresa/TER1');
-  await expect(page.getByRole('heading', { name: /Terceirizada Alfa/i })).toBeVisible();
-  await page.evaluate(() => {
-    window.print = () => { window.dispatchEvent(new Event('beforeprint')); };
-    window.addEventListener('beforeprint', () => document.documentElement.setAttribute('data-print-called', 'yes'));
-  });
-  await page.getByRole('button', { name: 'Imprimir ficha' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-print-called', 'yes');
-  await expect(page.getByRole('article', { name: 'Ficha da empresa' })).toContainText('TER1');
-  expect(backend.de('rpc/empresas_alterar')).toHaveLength(0);
-});
-
 test('empresa inexistente não oferece ações de uma ficha inválida', async ({ page }) => {
   await instalarBackend(page);
   await page.goto('/consulta/empresa/INEXISTENTE');
-  await expect(page.getByRole('button', { name: 'Imprimir ficha' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Exportar PDF' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Copiar link permanente' })).toHaveCount(0);
 });
 
@@ -76,6 +62,11 @@ test('ficha informa cadastro no CADEX e conformidade com a Resolução Conjunta 
   await expect(situacao).toContainText('Cadastrada no CADEX');
   await expect(situacao).toContainText('Em dia com a Resolução Conjunta 001/2026 SECONSER/SEOP');
   await expect(page.getByText('Pode atuar nas vias públicas de Niterói')).toHaveCount(0);
-  await expect(page.getByText(/obras? licenciadas? e executadas? em solo municipal/)).toBeVisible();
+  // Sem obra, nada de dois zeros: o quadro das obras já diz que não há nenhuma.
+  await expect(page.getByText('Nenhuma obra licenciada da empresa no município.')).toBeVisible();
+  await expect(page.locator('dl > div', { hasText: 'Obras licenciadas e executadas no município' })).toHaveCount(0);
+  // O título da situação não se repete no texto logo abaixo dele.
+  await expect(situacao).not.toContainText('Cadastrada no CADEX. Cadastrada no CADEX');
+  await expect(situacao).not.toContainText(/Cadastrada no CADEX\s*Cadastrada no CADEX/);
   await expect(page.getByRole('heading', { name: 'Obras licenciadas no município' })).toBeVisible();
 });

@@ -392,6 +392,16 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - Datas de serviço em dd/mm/aaaa no cartão do mapa e na relação (estavam em AAAA-MM-DD); a emergência mostra dia e
   hora em Brasília.
 
+### Empresas executoras sem repetição (17/12/2026)
+- Na mesma revisão, a lista e a ficha pública das empresas: a lista perdeu o "← Início" (a aba do cabeçalho
+  já leva), o ícone do título, o ícone repetido em cada linha sem logo e dois dos quatro números ("Em análise" está
+  no filtro; "Setores atendidos" dizia pouco). O título passou a "Empresas executoras", o nome da aba.
+- A ficha perdeu o botão "← Empresas registradas" (a aba fica marcada na ficha) e o "Imprimir ficha" (o extrato em
+  PDF é a cópia para imprimir; um print do navegador já foi confundido com documento oficial). O quadro da situação
+  deixou de repetir "Cadastrada no CADEX" e a validade; os campos vazios ("Não informado") só aparecem quando dizem
+  algo (validade sem data, portaria não publicada); o mapa e a relação das obras ficam no mesmo quadro; o número de
+  obras aparecia quatro vezes e agora aparece uma, e os indicadores somem quando a empresa não tem obra.
+
 ### Backup sem plano pago (17/12/2026)
 - Não há orçamento para o plano pago do Supabase. O backup do CADEX é só a rotina diária do GitHub Actions
   (`docs/BACKUP.md`), que até então nunca tinha rodado: faltavam os três segredos, e as 40 falhas passaram sem

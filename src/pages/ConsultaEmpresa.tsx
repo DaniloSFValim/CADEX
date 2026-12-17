@@ -115,17 +115,16 @@ export default function ConsultaEmpresa() {
   }
 
   const motivoFichaIndisponivel = erroFicha ? 'Não foi possível consultar agora' : 'Carregando…';
-  const valorDaFicha = (valor: string | null | undefined, ausente: string) =>
-    ficha ? (valor?.trim() || ausente) : motivoFichaIndisponivel;
+  const tituloSituacao = !l ? '' : seloPublico(l) === 'em_analise' ? 'Inscrição em análise no CADEX' : impedida ? 'Inscrição com impedimento no CADEX' : 'Cadastrada no CADEX';
 
   return (
     <div className="cadex-company-sheet flex min-h-svh flex-col bg-tinta-50">
       <Cabecalho />
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-        <Link to="/consulta" className="cadex-company-actions inline-flex items-center gap-1.5 rounded-md border border-tinta-200 bg-white px-3 py-1.5 text-sm font-semibold text-tinta-800 shadow-sm transition-colors hover:border-marca-500 hover:text-marca-700">← Empresas registradas</Link>
+      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
+        {/* A aba "Empresas executoras" do cabeçalho fica marcada aqui e é o caminho de volta à lista. */}
         <ErrorNote error={error ?? erroFicha ?? erroObras ?? erroExportacao} />
         {!linhas && !error && (
-          <div aria-busy="true" aria-label="Carregando a ficha" className="mt-8 motion-safe:animate-pulse">
+          <div aria-busy="true" aria-label="Carregando a ficha" className="motion-safe:animate-pulse">
             <div className="rounded-superficie border border-tinta-200 bg-white p-6">
               <div className="h-4 w-2/5 rounded-sm bg-tinta-200" />
               <div className="mt-4 h-7 w-3/4 rounded-sm bg-tinta-200" />
@@ -140,106 +139,94 @@ export default function ConsultaEmpresa() {
         )}
 
         {linhas && !l && (
-          <div className="mt-8 cartao p-6">
+          <div className="cartao p-6">
             <p className="text-tinta-800">Não encontramos esta empresa na consulta pública.</p>
           </div>
         )}
 
         {l && (
           <>
-            <div className="mt-4">
-              <AcoesFichaPublica
-                codigo={l.codigo_cadex}
-                onExportar={() => void exportar()}
-                exportando={exportando}
-                exportacaoDisponivel={Boolean(ficha) && obrasCarregadas}
-                pdfPronto={Boolean(pdfPronto)}
-              />
-            </div>
-            {/* Cabeçalho de situação: cadastro no CADEX e conformidade com a Resolução Conjunta 001/2026. */}
-            <header className="mt-6 overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
+            {/* Cabeçalho: quem é, a situação e, ao pé, as ações sobre a ficha (link e extrato). */}
+            <header className="overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
               <div className={`h-1.5 ${impedida ? 'bg-baixa' : 'bg-alta'}`} aria-hidden="true" />
               <div className="flex flex-wrap items-start gap-4 p-5 sm:p-6">
-                {l.logo_arquivo ? (
+                {l.logo_arquivo && (
                   <img src={urlLogo(l.logo_arquivo)} alt="" className="h-16 w-16 flex-none rounded-md border border-tinta-200 bg-white object-contain p-1" />
-                ) : (
-                  <span className="grid h-16 w-16 flex-none place-items-center rounded-md bg-marca-50 text-marca-700"><PublicIcon name="company" width={28} height={28} /></span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-tinta-500">Ficha pública</p>
+                  <p className="text-sm font-medium text-tinta-500">Ficha pública · {TIPO_LABEL[l.tipo]}</p>
                   <h1 className="mt-0.5 font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">{caixaNome(l.razao_social)}</h1>
                   {l.nome_fantasia && <p className="mt-0.5 text-sm text-tinta-500">{caixaNome(l.nome_fantasia)}</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-tinta-700">
                     <SeloSituacao situacao={seloPublico(l)} grande />
-                    <span className="inline-flex items-center gap-1.5"><PublicIcon name="company" width={15} height={15} className="text-marca-700" />{TIPO_LABEL[l.tipo]}</span>
                     {l.validade_ate && (
                       <span className={`inline-flex items-center gap-1.5 tabular ${l.situacao === 'pendente_documentos' ? 'font-medium text-baixa' : ''}`}><PublicIcon name="calendar" width={15} height={15} />Válida até {dataBR(l.validade_ate)}</span>
                     )}
                   </div>
                 </div>
               </div>
-              <div role="status" className={`flex items-start gap-3 border-t px-5 py-4 sm:px-6 ${impedida ? 'border-baixa/20 bg-baixa/5' : 'border-alta/20 bg-alta/5'}`}>
+              <div role="status" className={`flex items-start gap-3 border-t px-5 py-4 sm:px-6 ${impedida ? 'border-baixa/20 bg-baixa-suave' : 'border-alta/20 bg-alta-suave'}`}>
                 <PublicIcon name={impedida ? 'alert' : 'check'} className={`mt-0.5 flex-none ${impedida ? 'text-baixa' : 'text-alta'}`} />
                 <div>
-                  <p className="font-semibold text-tinta-900">
-                    {seloPublico(l) === 'em_analise' ? 'Inscrição em análise no CADEX' : impedida ? 'Inscrição com impedimento no CADEX' : 'Cadastrada no CADEX'}
-                  </p>
+                  <p className="font-semibold text-tinta-900">{tituloSituacao}</p>
                   <p className="mt-0.5 text-sm text-tinta-700">
-                    {declaracaoSituacaoPublica(l)}
-                    {!impedida && l.validade_ate ? ` Válida até ${dataBR(l.validade_ate)}.` : ''}
-                    {impedida && <> {oQueAEmpresaFaz(l)}</>}
+                    {semTituloRepetido(declaracaoSituacaoPublica(l), tituloSituacao)}
+                    {/* Só completa com o impedimento quando a declaração ainda não o disse. */}
+                    {impedida && !/não pode atuar/i.test(declaracaoSituacaoPublica(l)) && <> {oQueAEmpresaFaz(l)}</>}
                   </p>
                 </div>
               </div>
+              <div className="border-t border-tinta-100 px-5 py-4 sm:px-6">
+                <AcoesFichaPublica
+                  codigo={l.codigo_cadex}
+                  onExportar={() => void exportar()}
+                  exportando={exportando}
+                  exportacaoDisponivel={Boolean(ficha) && obrasCarregadas}
+                  pdfPronto={Boolean(pdfPronto)}
+                />
+              </div>
             </header>
 
-            <div className="mt-4">
+            {/* Sem obra, os números seriam dois zeros: o quadro de obras já diz que não há nenhuma. */}
+            {licenciadas.length > 0 && <div className="mt-4">
               <Indicadores itens={[
-                { rotulo: 'Obras no município', valor: licenciadas.length },
+                { rotulo: 'Obras licenciadas e executadas no município', valor: licenciadas.length },
                 { rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
-                { rotulo: 'Setores', valor: l.setores.length },
               ]} />
-              <p className="mt-2 text-sm text-tinta-600">
-                {licenciadas.length} {licenciadas.length === 1 ? 'obra licenciada e executada' : 'obras licenciadas e executadas'} em solo municipal.
-              </p>
-            </div>
+            </div>}
 
-            <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-              <section aria-label="Obras licenciadas no município" className="cadex-company-map overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-2">
-                <div className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">
-                  <PublicIcon name="map" className="text-marca-700" />
-                  <h2 className="font-display text-base font-bold text-tinta-900">Obras licenciadas no município</h2>
-                  <span className="ml-auto text-xs text-tinta-500">{licenciadas.length} {licenciadas.length === 1 ? 'obra' : 'obras'}</span>
-                </div>
-                {licenciadas.length > 0 ? (
-                  <Suspense fallback={<div className="h-72 bg-tinta-100" />}><MiniMapaEmpresa obras={licenciadas} /></Suspense>
-                ) : (
-                  <p className="px-5 py-10 text-center text-sm text-tinta-500">Nenhuma obra licenciada da empresa no município.</p>
-                )}
-              </section>
-              <article aria-label="Ficha da empresa" className="overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm lg:order-1">
+            <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_1.1fr]">
+              <article aria-label="Ficha da empresa" className="overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
                 <div className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">
                   <PublicIcon name="file" className="text-marca-700" />
                   <h2 className="font-display text-base font-bold text-tinta-900">Dados da inscrição</h2>
                 </div>
-                <p className="px-5 py-4 text-sm text-tinta-700"><span className="text-tinta-500">Setores:</span> {l.setores.map((s) => SETOR_LABEL[s]).join(', ') || 'Não informado'}</p>
 
                 {l.tipo === 'terceirizada' && (
-                  <div className="border-t border-tinta-100 p-5 text-sm text-tinta-800">
+                  <div className="border-b border-tinta-100 p-5 text-sm text-tinta-800">
                     <p className="font-semibold text-tinta-900">O que a empresa faz</p>
                     <p className="mt-1">{oQueAEmpresaFaz(l)}</p>
                   </div>
                 )}
 
-                <dl className="grid gap-x-8 gap-y-4 border-t border-tinta-100 p-5 text-sm sm:grid-cols-2">
-                  <div><dt className="text-tinta-500">Representante legal</dt><dd className="text-tinta-900">{ficha?.representante ? caixaNome(ficha.representante) : valorDaFicha(null, 'Não cadastrado')}</dd></div>
+                {/* Só o que está preenchido: campo vazio repetido ("Não informado") só polui a ficha. */}
+                <dl className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2">
                   <div><dt className="text-tinta-500">Código CADEX</dt><dd className="tabular font-semibold text-tinta-900">{l.codigo_cadex}</dd></div>
                   <div><dt className="text-tinta-500">CNPJ</dt><dd className="tabular text-tinta-900">{formatCnpj(l.cnpj)}</dd></div>
-                  <div><dt className="text-tinta-500">Validade da inscrição</dt><dd className="text-tinta-900">{l.validade_ate ? dataBR(l.validade_ate) : motivoSemValidadeInscricao(l.situacao)}</dd></div>
-                  <div><dt className="text-tinta-500">Processo de inscrição</dt><dd className="tabular text-tinta-900">{valorDaFicha(ficha?.processo_numero, 'Não informado')}</dd></div>
-                  <div><dt className="text-tinta-500">Data do requerimento</dt><dd className="text-tinta-900">{ficha?.data_requerimento ? dataBR(ficha.data_requerimento) : valorDaFicha(null, 'Não informada')}</dd></div>
-                  <div><dt className="text-tinta-500">Portaria</dt><dd className="text-tinta-900">{l.portaria_numero ?? 'Não publicada'}</dd></div>
-                  <div><dt className="text-tinta-500">Data de publicação</dt><dd className="text-tinta-900">{l.portaria_data ? dataBR(l.portaria_data) : l.portaria_numero ? 'Não informada' : 'Não publicada'}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-tinta-500">Setores</dt><dd className="text-tinta-900">{l.setores.map((s) => SETOR_LABEL[s]).join(', ') || 'Não informado'}</dd></div>
+                  {!l.validade_ate && (
+                    <div className="sm:col-span-2"><dt className="text-tinta-500">Validade da inscrição</dt><dd className="text-tinta-900">{motivoSemValidadeInscricao(l.situacao)}</dd></div>
+                  )}
+                  <div><dt className="text-tinta-500">Portaria</dt><dd className="text-tinta-900">{l.portaria_numero ? `${l.portaria_numero}${l.portaria_data ? `, de ${dataBR(l.portaria_data)}` : ''}` : 'Não publicada'}</dd></div>
+                  {ficha?.processo_numero?.trim() && (
+                    <div><dt className="text-tinta-500">Processo de inscrição</dt><dd className="tabular text-tinta-900">{ficha.processo_numero}</dd></div>
+                  )}
+                  {ficha?.data_requerimento && (
+                    <div><dt className="text-tinta-500">Data do requerimento</dt><dd className="text-tinta-900">{dataBR(ficha.data_requerimento)}</dd></div>
+                  )}
+                  {ficha?.representante && (
+                    <div><dt className="text-tinta-500">Representante legal</dt><dd className="text-tinta-900">{caixaNome(ficha.representante)}</dd></div>
+                  )}
                   {l.tipo === 'terceirizada' && (
                     <div className="sm:col-span-2"><dt className="text-tinta-500">Contratantes ativas</dt><dd className="text-tinta-900">{l.contratantes.length > 0 ? listaComE(l.contratantes) : 'Nenhuma contratante ativa vinculada'}</dd></div>
                   )}
@@ -259,11 +246,20 @@ export default function ConsultaEmpresa() {
                     <p className="mt-2 text-tinta-600">{ficha ? 'Nenhum responsável técnico ativo cadastrado.' : motivoFichaIndisponivel}</p>
                   )}
                 </div>
+              </article>
 
+              {/* Obras juntas: o mapa e, logo abaixo, a relação com o link para todas. */}
+              <section aria-label="Obras licenciadas no município" className="cadex-company-map overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">
+                  <PublicIcon name="map" className="text-marca-700" />
+                  <h2 className="font-display text-base font-bold text-tinta-900">Obras licenciadas no município</h2>
+                </div>
+                {licenciadas.length > 0 && (
+                  <Suspense fallback={<div className="h-72 bg-tinta-100" />}><MiniMapaEmpresa obras={licenciadas} /></Suspense>
+                )}
                 {participacao.total > 0 ? (
-                  <div className="border-t border-tinta-100 p-5 text-sm text-tinta-800">
-                    <p className="font-semibold text-tinta-900">Obras</p>
-                    <p className="mt-2">
+                  <div className="p-5 text-sm text-tinta-800">
+                    <p>
                       {participacao.total} {participacao.total === 1 ? 'obra licenciada' : 'obras licenciadas'}{detalheObras(participacao)}: {papelNasObras(participacao)}
                       {participacao.executou > 0 && (participacao.contratou === 0 || participacao.ambas === participacao.total) ? (
                         <> · <Link to={`/consulta/obras/executora/${encodeURIComponent(chave)}`} className={linkTexto}>Ver obras</Link></>
@@ -290,10 +286,11 @@ export default function ConsultaEmpresa() {
                       </ul>
                     )}
                   </div>
-                ) : null}
-              </article>
+                ) : (
+                  <p className="px-5 py-10 text-center text-sm text-tinta-500">Nenhuma obra licenciada da empresa no município.</p>
+                )}
+              </section>
             </div>
-
 
             <p className="mt-4 text-xs text-tinta-500">
               Esta ficha mostra dados da pessoa jurídica, da inscrição e dos responsáveis profissionais já publicados.
@@ -315,4 +312,9 @@ function detalheObras(a: ParticipacaoEmObras): string {
     encerradas > 0 ? `${encerradas} ${encerradas === 1 ? 'encerrada' : 'encerradas'}` : '',
   ].filter(Boolean);
   return partes.length ? ` (${partes.join(', ')})` : '';
+}
+
+/** A declaração começa, às vezes, com o próprio título ("Cadastrada no CADEX. Em dia…"): não repete. */
+function semTituloRepetido(texto: string, titulo: string): string {
+  return titulo && texto.startsWith(`${titulo}.`) ? texto.slice(titulo.length + 1).trim() : texto;
 }

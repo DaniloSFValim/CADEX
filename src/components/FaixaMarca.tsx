@@ -12,7 +12,7 @@ export function FaixaMarca({ itens, direita }: { itens: ItemMenu[]; direita?: Re
   useAbaAtivaVisivel(menu);
   const publicos: ItemMenu[] = [
     { rotulo: 'Serviços e obras', para: '/consulta/obras', tambem: ['/consulta/mapa'] },
-    { rotulo: 'Empresas executoras', para: '/consulta', fim: true },
+    { rotulo: 'Empresas executoras', para: '/consulta', fim: true, tambem: ['/consulta/empresa/'] },
   ];
   const navegacao = itens.length > 0 ? itens : publicos;
   const { pathname } = useLocation();

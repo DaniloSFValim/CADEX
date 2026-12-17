@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { PublicIcon } from '../components/PublicIcon';
 import { Indicadores } from '../components/Indicadores';
 import { SeloSituacao } from '../components/SeloSituacao';
-import { Empty, ErrorNote, inputClass, linkTexto } from '../components/ui';
+import { Empty, ErrorNote, inputClass } from '../components/ui';
 import { dataBR } from '../components/Situacao';
 import { formatCnpj, onlyDigits } from '../lib/cnpj';
 import {
@@ -48,8 +48,6 @@ export default function Consulta() {
     return [
       { rotulo: 'Empresas registradas', valor: l.length },
       { rotulo: 'Aptas a atuar', valor: l.filter(habilitadaParaAtuar).length },
-      { rotulo: 'Em análise', valor: l.filter((x) => seloPublico(x) === 'em_analise').length },
-      { rotulo: 'Setores atendidos', valor: SETORES.filter((s) => l.some((x) => atuaNoSetor(x, s))).length },
     ];
   }, [linhas]);
 
@@ -59,21 +57,16 @@ export default function Consulta() {
       <Cabecalho />
 
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:py-8">
-        <Link to="/" className={`${linkTexto} text-sm`}>← Início</Link>
-        <header className="mt-4 flex items-start gap-4">
-          <span className="grid h-12 w-12 flex-none place-items-center rounded-lg bg-marca-50 text-marca-700"><PublicIcon name="check" width={26} height={26} /></span>
+        {/* A aba do cabeçalho já leva de volta: sem "← Início" nem ícone decorativo no título. */}
+        <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-tinta-500">Consulta pública</p>
-            <h1 className="font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">Empresas registradas no CADEX</h1>
-            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Consulte empresas em todas as situações da inscrição, em análise, pendente de documentos e apta. Pela LGPD, a consulta mostra só dados da empresa e da inscrição.</p>
+            <h1 className="font-display text-2xl font-bold leading-tight text-tinta-900 sm:text-3xl">Empresas executoras</h1>
+            <p className="mt-1 max-w-2xl text-sm text-tinta-600">Quem está inscrito no CADEX e se pode trabalhar nas vias de Niterói. Abra a empresa para ver a ficha, as obras e o extrato em PDF.</p>
           </div>
+          {linhas && <div className="w-full sm:w-auto sm:min-w-[22rem]"><Indicadores itens={indicadores} colunas={2} /></div>}
         </header>
 
-        {linhas && (
-          <div className="mt-6"><Indicadores itens={indicadores} colunas={4} /></div>
-        )}
-
-        <div className="mt-4 grid gap-4 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_200px_200px]">
+        <div className="mt-6 grid gap-4 rounded-lg border border-tinta-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_200px_200px]">
           <label className="relative flex flex-col gap-1.5 text-sm font-medium text-tinta-700">
             Buscar
             <PublicIcon name="search" className="pointer-events-none absolute bottom-3.5 left-3 text-tinta-400" />
@@ -106,7 +99,7 @@ export default function Consulta() {
               {[0, 1, 2, 3, 4, 5].map((k) => <div key={k} className="h-14 rounded-md bg-tinta-200/60" />)}
             </div>
           )}
-          {/* Sem filtro, a linha não aparece. */}
+          {/* Com filtro, diz quantas sobraram. */}
           {linhas && filtradas.length !== linhas.length && (
             <p className="mb-3 text-sm text-tinta-500">
               {filtradas.length} de {linhas.length} empresas
@@ -141,9 +134,8 @@ export default function Consulta() {
                     <tr key={l.codigo_cadex} className="align-top transition-colors hover:bg-marca-50/40 max-lg:flex max-lg:flex-wrap max-lg:content-start max-lg:items-start max-lg:gap-x-3 max-lg:gap-y-3 max-lg:rounded-lg max-lg:border max-lg:border-tinta-200 max-lg:bg-white max-lg:p-4 max-lg:shadow-sm">
                       <td className="max-lg:order-2 max-lg:basis-full max-lg:p-0 lg:px-4 lg:py-3">
                         <div className="flex items-start gap-3">
-                          {l.logo_arquivo
-                            ? <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy" className="h-9 w-9 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />
-                            : <span className="grid h-9 w-9 flex-none place-items-center rounded-sm bg-marca-50 text-marca-700"><PublicIcon name="company" width={18} height={18} /></span>}
+                          {/* Logo só quando a empresa tem; sem ele, nenhum ícone repetido em cada linha. */}
+                          {l.logo_arquivo && <img src={urlLogo(l.logo_arquivo)} alt="" loading="lazy" className="h-9 w-9 flex-none rounded-sm border border-tinta-200 bg-white object-contain p-0.5" />}
                           <div className="min-w-0">
                             <Link to={`/consulta/empresa/${encodeURIComponent(l.codigo_cadex)}`} className="font-semibold leading-snug text-tinta-900 text-pretty underline-offset-2 hover:text-marca-700 hover:underline focus-visible:underline">{caixaNome(l.razao_social)}</Link>
                             {l.nome_fantasia && <div className="text-tinta-600">{caixaNome(l.nome_fantasia)}</div>}
@@ -177,6 +169,7 @@ export default function Consulta() {
               </table>
             </div>
           )}
+          <p className="mt-6 text-xs text-tinta-500">Pela LGPD, a consulta mostra só dados da empresa e da inscrição: nada de CPF, contatos, veículos ou documentos.</p>
         </section>
       </main>
       <Rodape />

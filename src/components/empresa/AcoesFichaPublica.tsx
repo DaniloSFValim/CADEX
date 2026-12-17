@@ -39,11 +39,8 @@ export function AcoesFichaPublica({ codigo, onExportar, exportando, exportacaoDi
         <Button variant="secondary" onClick={onExportar} disabled={exportando || !exportacaoDisponivel}>
           <PublicIcon name="file" />{exportando ? 'Gerando PDF…' : pdfPronto ? 'Baixar PDF' : 'Exportar PDF'}
         </Button>
-        <Button variant="secondary" onClick={() => window.print()}>
-          <PublicIcon name="print" />Imprimir ficha
-        </Button>
       </div>
-      <p className="mt-2 text-xs text-tinta-500">O PDF reúne a situação e os dados da inscrição, sem documentos, CPF, contatos ou arquivos.</p>
+      <p className="mt-2 text-xs text-tinta-500">O extrato em PDF traz a situação e os dados da inscrição desta ficha; serve também para imprimir.</p>
       {alternativa && (
         <label className="mt-3 block text-sm text-ink-muted">
           <span role="status">Não foi possível copiar automaticamente. Selecione e copie o link permanente:</span>
