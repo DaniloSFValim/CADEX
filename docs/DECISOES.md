@@ -377,6 +377,12 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - A lista "Agora na cidade", abaixo dos dois mapas, continua reunindo o que acontece hoje, obras e serviços, porque
   não é o mapa de serviços.
 
+### Backup sem plano pago (17/12/2026)
+- Não há orçamento para o plano pago do Supabase. O backup do CADEX é só a rotina diária do GitHub Actions
+  (`docs/BACKUP.md`), que até então nunca tinha rodado: faltavam os três segredos, e as 40 falhas passaram sem
+  aviso. O gestor cadastra os segredos no GitHub (nunca por chat), liga o aviso de workflow com falha e guarda
+  uma cópia mensal num drive da SECONSER.
+
 ### CISP só consulta (17/12/2026)
 - O gestor pediu o painel da programação para o CISP, que só pode ver: não altera nem cria nada. O painel já era
   aberto ao CISP (tela e banco liberam qualquer servidor) e é só leitura.
