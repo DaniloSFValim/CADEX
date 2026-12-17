@@ -171,7 +171,9 @@ test.describe('obras e serviços', () => {
     // em que a legenda sobe até o topo da tela.
     await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
     await expect(mapa).toBeInViewport();
-    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    // Rolagem instantânea: a página rola suave (scroll-behavior), e o clique seguinte interrompia a animação.
+    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await expect(mapa).not.toBeInViewport();
     await camada(page, /Emergência/).uncheck();
     await expect(mapa).not.toBeInViewport();
     // O botão acompanha a rolagem enquanto a legenda está na tela.
@@ -180,7 +182,7 @@ test.describe('obras e serviços', () => {
     await voltar.click();
     await expect(mapa).toBeInViewport();
     // Já no mapa, tocar em "Mapa" também leva de volta a ele.
-    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.getByRole('button', { name: 'Mapa', exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Mapa', exact: true }).click();
     await expect(mapa).toBeInViewport();
