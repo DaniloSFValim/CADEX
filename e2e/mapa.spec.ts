@@ -18,7 +18,7 @@ test.describe('mapa de consulta', () => {
         licenca({ origem_intervencao: 'municipio', orgao_contratante_id: 'pref', contratante_id: null, escopo: 'Pavimentação' }),
       ],
     });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/mapa?mapa=obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
   });
 
@@ -30,11 +30,11 @@ test.describe('mapa de consulta', () => {
         licenca({ inicio_previsto: dia(-90), fim_previsto: dia(-60), concluida_em: dia(-62) }),
       ],
     });
-    // As encerradas ficam no mapa de obras; o de serviços só mostra as que não terminaram.
+    // Obras só no mapa de obras; o de serviços não mostra nenhuma.
     await page.goto('/consulta/mapa?mapa=obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '3');
     await page.goto('/consulta/mapa');
-    await expect(noMapa(page)).toHaveAttribute('data-trechos', '1');
+    await expect(noMapa(page)).toHaveAttribute('data-trechos', '0');
   });
 
   test('o mapa abre com as obras dos últimos 12 meses e amplia para 24 e 36 meses e 5 anos', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('mapa de consulta', () => {
     // Na entrada pública, o mapa resumido abre nos serviços de hoje (zero também aparece) e,
     // em "Obras", mostra os últimos 12 meses, como o mapa completo.
     await page.goto('/consulta/obras');
-    await expect(page.getByText(/^0 serviços programados hoje · 0 emergências · 1 obra licenciada em andamento/)).toBeVisible();
+    await expect(page.getByText(/^0 serviços programados hoje · 0 emergências$/)).toBeVisible();
     await expect(page.getByText(/Não encontrou a equipe\? A emergência é comunicada primeiro ao CISP/)).toBeVisible();
     await page.getByRole('group', { name: 'Qual mapa' }).getByRole('button', { name: 'Obras', exact: true }).click();
     await expect(page.getByText('2 obras licenciadas nos últimos 12 meses')).toBeVisible();
@@ -93,7 +93,7 @@ test.describe('mapa de consulta', () => {
 
   test('licença sem localização fica fora do mapa', async ({ page }) => {
     await instalarBackend(page, { licencas: [licenca({}), licenca({ licenca_trechos: [] })] });
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/mapa?mapa=obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '1');
   });
 
@@ -117,7 +117,7 @@ test.describe('mapa de consulta', () => {
       await page.getByRole('button', { name: 'Criar licença' }).click();
       await expect.poll(() => backend.de('rpc/salvar_licenca').length).toBe(tipo === 'obra' ? 1 : 2);
     }
-    await page.goto('/consulta/mapa');
+    await page.goto('/consulta/mapa?mapa=obras');
     await expect(noMapa(page)).toHaveAttribute('data-trechos', '2');
 
     // O que o banco devolve a mais (a licença nova) chega ao mapa ao recarregar; a troca de coordenada

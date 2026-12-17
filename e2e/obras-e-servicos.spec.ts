@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { instalarBackend } from './apoio/backend';
 import { dia, licenca } from './apoio/dados';
 
-// "Serviços e obras": dois mapas (e suas listas). O principal, "Serviços nas vias", mostra serviços
-// programados e emergências com as obras em andamento; "Obras" tem o período e as encerradas.
+// "Serviços e obras": dois mapas (e suas listas). O principal, "Serviços nas vias", mostra só serviços
+// programados e emergências; "Obras" tem as licenciadas (com período e encerradas) e as da Prefeitura.
 // A legenda é o filtro e diz o que é cada coisa.
 
 const agora = new Date().toISOString();
@@ -67,12 +67,11 @@ test.describe('obras e serviços', () => {
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleName(/nenhum comunicado agora/);
     await expect(camada(page, /Emergência/)).toHaveAccessibleName(/nenhuma nos últimos 15 dias/);
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleDescription(/registrou no CADEX antes de começar/);
-    // As obras em andamento aparecem junto; as encerradas, não.
-    await expect(camada(page, /Obra licenciada em execução ou programada/)).toBeChecked();
-    await expect(camada(page, /Obra licenciada em execução ou programada/)).toHaveAccessibleName(/1$/);
-    await expect(camada(page, /Obra da Prefeitura/)).toHaveAccessibleName(/1$/);
-    await expect(camada(page, /Obra licenciada encerrada/)).toHaveCount(0);
-    await expect(page.getByText('2 registros no mapa')).toBeVisible();
+    // Nenhuma obra no mapa de serviços: nem licenciada, nem da Prefeitura.
+    await expect(camada(page, /Obra licenciada/)).toHaveCount(0);
+    await expect(camada(page, /Obra da Prefeitura/)).toHaveCount(0);
+    await expect(page.getByText('0 registros no mapa')).toBeVisible();
+    await expect(page.locator('[data-trechos]')).toHaveAttribute('data-trechos', '0');
 
     // O mapa de obras: período, encerradas, dados abertos, sem o aviso do CISP.
     await qualMapa(page, 'Obras').click();
@@ -83,6 +82,8 @@ test.describe('obras e serviços', () => {
     await expect(page.getByText('Camadas de redes')).toBeVisible();
     await expect(page.getByText('Não encontrou a equipe no mapa?')).toHaveCount(0);
     await expect(camada(page, /Serviço programado/)).toHaveCount(0);
+    await expect(camada(page, /Obra licenciada em execução ou programada/)).toHaveAccessibleName(/1$/);
+    await expect(camada(page, /Obra da Prefeitura/)).toHaveAccessibleName(/1$/);
     await expect(camada(page, /Obra licenciada encerrada/)).toHaveAccessibleName(/1$/);
     await expect(page.getByText('3 registros no mapa')).toBeVisible();
 
@@ -95,18 +96,17 @@ test.describe('obras e serviços', () => {
   test('a lista mostra os mesmos registros por momento, sem placas', async ({ page }) => {
     await visitante(page);
     await page.goto('/consulta/mapa');
-    await expect(page.getByText('4 registros no mapa')).toBeVisible();
+    await expect(page.getByText('2 registros no mapa')).toBeVisible();
     await page.getByRole('button', { name: 'Lista', exact: true }).click();
     await expect(page).toHaveURL(/vista=lista/);
-    await expect(page.getByText('4 registros na lista')).toBeVisible();
+    await expect(page.getByText('2 registros na lista')).toBeVisible();
 
     const agoraGrupo = page.getByRole('region', { name: /Acontecendo agora/ });
     const proximos = page.getByRole('region', { name: /^Próximos/ });
     const encerrados = page.getByRole('region', { name: /^Encerrados/ });
-    await expect(agoraGrupo.getByRole('listitem')).toHaveCount(3);
+    await expect(agoraGrupo.getByRole('listitem')).toHaveCount(1);
     await expect(agoraGrupo).toContainText('Emergência · Rompimento de cabo');
-    await expect(agoraGrupo).toContainText('Obra da Prefeitura');
-    await expect(agoraGrupo).toContainText('Obra licenciada · em execução');
+    await expect(agoraGrupo).not.toContainText('Obra');
     await expect(proximos.getByRole('listitem')).toHaveCount(1);
     await expect(proximos).toContainText('Serviço programado · Troca de poste');
     await expect(proximos.getByRole('link', { name: 'Ver no mapa' })).toHaveAttribute('href', '/consulta/mapa?categoria=programado');
@@ -115,18 +115,20 @@ test.describe('obras e serviços', () => {
 
     // A lista segue a legenda.
     await camada(page, /Emergência/).uncheck();
-    await expect(agoraGrupo.getByRole('listitem')).toHaveCount(2);
+    await expect(agoraGrupo.getByRole('listitem')).toHaveCount(0);
 
     // "Ver no mapa" de um serviço volta ao mapa só com a camada dele.
     await proximos.getByRole('link', { name: 'Ver no mapa' }).click();
     await expect(page.getByRole('button', { name: 'Mapa', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(camada(page, /Serviço programado/)).toBeChecked();
-    await expect(camada(page, /Obra licenciada em execução/)).not.toBeChecked();
+    await expect(camada(page, /Emergência/)).not.toBeChecked();
     await expect(page.getByText('1 registro no mapa')).toBeVisible();
 
-    // A obra encerrada está na lista do mapa de obras.
+    // As obras (em execução, encerrada e da Prefeitura) estão na lista do mapa de obras.
     await page.goto('/consulta/mapa?mapa=obras&vista=lista');
     await expect(page.getByText('3 registros na lista')).toBeVisible();
+    await expect(agoraGrupo).toContainText('Obra da Prefeitura');
+    await expect(agoraGrupo).toContainText('Obra licenciada · em execução');
     await expect(encerrados.getByRole('listitem')).toHaveCount(1);
     await expect(encerrados).toContainText('Obra licenciada · encerrada');
   });
@@ -165,9 +167,12 @@ test.describe('obras e serviços', () => {
     await visitante(page);
     await page.goto('/consulta/mapa');
     const mapa = page.locator('#mapa-tela-cheia');
+    // Com poucas camadas a legenda é curta e o mapa nem sai da tela; o espaço extra simula uma página longa,
+    // em que a legenda sobe até o topo da tela.
+    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
     await expect(mapa).toBeInViewport();
-    await camada(page, /Obra da Prefeitura/).scrollIntoViewIfNeeded();
-    await camada(page, /Obra da Prefeitura/).uncheck();
+    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await camada(page, /Emergência/).uncheck();
     await expect(mapa).not.toBeInViewport();
     // O botão acompanha a rolagem enquanto a legenda está na tela.
     const voltar = page.getByRole('button', { name: /^Ver no mapa/ });
@@ -175,7 +180,7 @@ test.describe('obras e serviços', () => {
     await voltar.click();
     await expect(mapa).toBeInViewport();
     // Já no mapa, tocar em "Mapa" também leva de volta a ele.
-    await camada(page, /Obra da Prefeitura/).scrollIntoViewIfNeeded();
+    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.getByRole('button', { name: 'Mapa', exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Mapa', exact: true }).click();
     await expect(mapa).toBeInViewport();

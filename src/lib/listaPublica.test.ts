@@ -56,7 +56,7 @@ describe('lista pública de obras e serviços', () => {
   });
 
   it('cada mapa abre com as camadas dele', () => {
-    expect(camadasIniciais('servicos', null)).toEqual(['programado', 'emergencia', 'obras_ativas', 'publica']);
+    expect(camadasIniciais('servicos', null)).toEqual(['programado', 'emergencia']);
     expect(camadasIniciais('obras', null)).toEqual(['obras_ativas', 'obras_encerradas', 'publica']);
     expect(camadasIniciais('servicos', 'emergencia')).toEqual(['emergencia']);
     expect(camadasIniciais('obras', 'licenciadas')).toEqual(['obras_ativas', 'obras_encerradas']);

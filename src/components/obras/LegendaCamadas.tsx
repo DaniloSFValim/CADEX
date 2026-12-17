@@ -14,12 +14,9 @@ function Marca({ c }: { c: DefinicaoCamada }) {
   );
 }
 
-/** Grupos da legenda em cada mapa: no de serviços, eles vêm antes e as obras são as em andamento. */
+/** Grupos da legenda em cada mapa: serviços num, obras no outro. */
 const GRUPOS: Record<MapaPublico, { valor: DefinicaoCamada['grupo']; titulo: string }[]> = {
-  servicos: [
-    { valor: 'servicos', titulo: 'Serviços das empresas' },
-    { valor: 'obras', titulo: 'Obras em andamento' },
-  ],
+  servicos: [{ valor: 'servicos', titulo: 'Serviços das empresas' }],
   obras: [{ valor: 'obras', titulo: 'Obras' }],
 };
 

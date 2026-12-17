@@ -357,7 +357,8 @@ export default function ConsultaObras({ tela = 'padrao', embutido = false }: { t
                    onSelecionar={(c) => { setIntervencaoSel(null); setFoco(c); }}
                    onIntervencao={(d) => { setFoco(null); setIntervencaoSel(d); setDestaqueIntervencao(d.id ?? null); }}
                    intervencaoFoco={destaqueIntervencao}
-                   onBairro={setBairro} onDestacar={setDestaque} onGrupo={setGrupo} cheia={cheia} />
+                   onBairro={setBairro} onDestacar={setDestaque} onGrupo={setGrupo} cheia={cheia}
+                   rotulo={mapaPub === 'servicos' ? 'Mapa dos serviços nas vias de Niterói' : 'Mapa das obras em Niterói'} />
         {!cheia && !selecionada && intervencaoSel && (
           <FichaIntervencao dados={intervencaoSel} onFechar={() => { setIntervencaoSel(null); setDestaqueIntervencao(null); }} />
         )}

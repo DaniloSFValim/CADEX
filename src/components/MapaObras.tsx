@@ -155,7 +155,9 @@ const SEM_COMUNICACOES: ComunicacaoPublica[] = [];
 const SEM_REDES: string[] = [];
 const SEM_INTERVENCOES: IntervencaoPublica[] = [];
 
-export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, intervencoes = SEM_INTERVENCOES, foco, destaque, modo = 'pontos', bairro, onSelecionar, onBairro, onDestacar, onGrupo, onIntervencao, intervencaoFoco = null, redesAtivas = SEM_REDES, cheia = false }: {
+export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, intervencoes = SEM_INTERVENCOES, foco, destaque, modo = 'pontos', bairro, onSelecionar, onBairro, onDestacar, onGrupo, onIntervencao, intervencaoFoco = null, redesAtivas = SEM_REDES, cheia = false, rotulo = 'Mapa das obras licenciadas em Niterói' }: {
+  /** Nome do mapa para leitores de tela. */
+  rotulo?: string;
   obras: ObraPublica[]; comunicacoes?: ComunicacaoPublica[]; intervencoes?: IntervencaoPublica[]; foco?: string | null; destaque?: string | null; modo?: 'pontos' | 'calor';
   /** Camadas de redes do SIGEO marcadas na caixa de camadas (ids de REDES_SIGEO). */
   redesAtivas?: string[];
@@ -926,7 +928,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
   return (
     <div className={cheia ? 'relative h-full' : 'relative'} data-trechos={desenhados}>
       <div ref={caixa} className={`${cheia ? "h-full min-h-[420px]" : "h-[calc(100svh-12rem)] min-h-[420px]"} w-full overflow-hidden rounded-sm border border-tinta-200 bg-tinta-50`}
-           role="region" aria-label="Mapa das obras licenciadas em Niterói" />
+           role="region" aria-label={rotulo} />
       {modo === 'calor' && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-tinta-600">
           <div className="flex items-center gap-2">

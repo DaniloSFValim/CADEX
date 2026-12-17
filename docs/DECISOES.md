@@ -366,6 +366,17 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
 - Em aberto: qual canal o cidadão ou a guarda usa quando a equipe não está no mapa. O CADEX não indica nenhum até o
   gestor definir.
 
+### Mapa de serviços só com serviços (17/12/2026)
+- Ao ver no ar o mapa "Serviços nas vias" com obras licenciadas e da Prefeitura (pontos verdes e rosa, o grupo
+  "Obras em andamento" na legenda e "As obras em andamento aparecem junto" na descrição), o gestor decidiu que ele
+  mostra só serviços programados e emergências. Isso revoga a parte da decisão anterior que punha as obras em
+  andamento nele.
+- As obras (licenciadas, em andamento ou encerradas, e as da Prefeitura) ficam só no mapa "Obras". O mapa-resumo da
+  página inicial segue a mesma regra e diz só "N serviços programados hoje · N emergências".
+- Custo aceito: quem fiscaliza uma equipe de obra confere no mapa "Obras"; o de serviços não responde por ela.
+- A lista "Agora na cidade", abaixo dos dois mapas, continua reunindo o que acontece hoje, obras e serviços, porque
+  não é o mapa de serviços.
+
 ### CISP só consulta (17/12/2026)
 - O gestor pediu o painel da programação para o CISP, que só pode ver: não altera nem cria nada. O painel já era
   aberto ao CISP (tela e banco liberam qualquer servidor) e é só leitura.

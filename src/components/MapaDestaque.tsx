@@ -10,8 +10,8 @@ import { MAPAS, ORDEM_MAPAS, type MapaPublico } from '../lib/camadasPublicas';
 
 /**
  * Mapa-resumo da entrada pública, com a mesma troca do mapa completo: serviços nas vias (padrão:
- * o que acontece hoje, com as obras em andamento) ou obras (últimos 12 meses, como o mapa completo
- * abre). Os controles avançados ficam no mapa completo.
+ * só serviços programados e emergências de hoje) ou obras (últimos 12 meses, como o mapa completo
+ * abre, e as da Prefeitura). Os controles avançados ficam no mapa completo.
  */
 export default function MapaDestaque() {
   const [mapa, setMapa] = useState<MapaPublico>('servicos');
@@ -35,9 +35,10 @@ export default function MapaDestaque() {
     return () => { ativo = false; };
   }, []);
   const servicos = mapa === 'servicos';
-  // No de serviços, só as obras que não terminaram: é o que pode estar na rua.
-  const obrasNoMapa = servicos ? obras.filter((o) => o.situacao !== 'encerrada') : obras;
+  // Serviços num mapa, obras no outro.
+  const obrasNoMapa = servicos ? [] : obras;
   const comunicacoesNoMapa = servicos ? comunicacoes : [];
+  const intervencoesNoMapa = servicos ? [] : intervencoes;
   return (
     <>
       <ErrorNote error={erro} />
@@ -51,12 +52,13 @@ export default function MapaDestaque() {
           ))}
         </div>
         <span className="text-ink-muted">
-          {loading ? 'Carregando…' : servicos ? resumoServicos(obrasNoMapa, comunicacoes, intervencoes) : resumoObras(obras, intervencoes)}
+          {loading ? 'Carregando…' : servicos ? resumoServicos(comunicacoes) : resumoObras(obras, intervencoes)}
         </span>
       </div>
       <div className="cadex-map-preview relative overflow-hidden rounded-lg border border-line bg-surface shadow-sm" aria-busy={loading}>
         <Link to={servicos ? '/consulta/mapa' : '/consulta/mapa?mapa=obras'} className="absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:text-action"><PublicIcon name="expand" />Tela cheia</Link>
-        <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoes}
+        <MapaObras obras={obrasNoMapa} comunicacoes={comunicacoesNoMapa} intervencoes={intervencoesNoMapa}
+          rotulo={servicos ? 'Mapa dos serviços nas vias de Niterói' : 'Mapa das obras em Niterói'}
           onSelecionar={(codigo) => navigate(`/consulta/mapa?obra=${encodeURIComponent(codigo)}`)}
           onIntervencao={(dados) => navigate(`/consulta/mapa?categoria=${dados.tipo === 'emergencia' ? 'emergencia' : dados.tipo === 'programado' ? 'programado' : 'sem_licenca'}`)} />
       </div>
@@ -71,16 +73,14 @@ export default function MapaDestaque() {
 
 const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-/** Serviços de hoje, sempre com o número (zero também diz algo a quem fiscaliza), e as obras em andamento. */
-function resumoServicos(obras: ObraPublica[], comunicacoes: ComunicacaoPublica[], intervencoes: IntervencaoPublica[]): string {
+/** Serviços de hoje, sempre com o número: zero também diz algo a quem fiscaliza. */
+function resumoServicos(comunicacoes: ComunicacaoPublica[]): string {
   const programados = comunicacoes.filter((c) => c.tipo === 'programado').length;
   const emergencias = comunicacoes.filter((c) => c.tipo === 'emergencia').length;
   return [
     contar(programados, 'serviço programado hoje', 'serviços programados hoje'),
     contar(emergencias, 'emergência', 'emergências'),
-    obras.length ? contar(obras.length, 'obra licenciada em andamento', 'obras licenciadas em andamento') : '',
-    intervencoes.length ? contar(intervencoes.length, 'obra da Prefeitura', 'obras da Prefeitura') : '',
-  ].filter(Boolean).join(' · ');
+  ].join(' · ');
 }
 
 /** Obras dos últimos 12 meses e, se houver, as da Prefeitura. */
