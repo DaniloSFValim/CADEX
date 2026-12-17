@@ -926,7 +926,7 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
   const desenhados = obrasParaGeoJSON(obras).features.length;
 
   return (
-    <div className={cheia ? 'relative h-full' : 'relative'} data-trechos={desenhados}>
+    <div className={cheia ? 'relative h-full' : 'relative'} data-trechos={desenhados} data-servicos={comunicacoes.length}>
       <div ref={caixa} className={`${cheia ? "h-full min-h-[420px]" : "h-[calc(100svh-12rem)] min-h-[420px]"} w-full overflow-hidden rounded-sm border border-tinta-200 bg-tinta-50`}
            role="region" aria-label={rotulo} />
       {modo === 'calor' && (

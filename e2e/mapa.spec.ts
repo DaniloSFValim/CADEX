@@ -72,7 +72,7 @@ test.describe('mapa de consulta', () => {
     // Na entrada pública, o mapa resumido abre nos serviços de hoje (zero também aparece) e,
     // em "Obras", mostra os últimos 12 meses, como o mapa completo.
     await page.goto('/consulta/obras');
-    await expect(page.getByText(/^0 serviços programados hoje · 0 emergências$/)).toBeVisible();
+    await expect(page.getByText(/^0 serviços programados · 0 emergências · nenhum hoje$/)).toBeVisible();
     await expect(page.getByText(/Não encontrou a equipe\? A emergência é comunicada primeiro ao CISP/)).toBeVisible();
     await page.getByRole('group', { name: 'Qual mapa' }).getByRole('button', { name: 'Obras', exact: true }).click();
     await expect(page.getByText('2 obras licenciadas nos últimos 12 meses')).toBeVisible();

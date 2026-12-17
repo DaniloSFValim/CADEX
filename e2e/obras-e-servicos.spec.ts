@@ -148,6 +148,17 @@ test.describe('obras e serviços', () => {
     await expect(agoraNaCidade).toContainText('1 serviço programado');
   });
 
+  test('o mapa-resumo da entrada mostra o mesmo que o mapa completo, inclusive o serviço que ainda vai começar', async ({ page }) => {
+    // Serviço programado para daqui a 5 dias: já está no mapa completo (15 dias antes), mas não acontece hoje.
+    await visitante(page, { comunicacoes: [COMUNICACOES[1]] });
+    await page.goto('/consulta/obras');
+    await expect(page.getByText(/^1 serviço programado · 0 emergências · nenhum hoje$/)).toBeVisible();
+    // data-servicos: quantos serviços (programados e emergências) o mapa recebeu.
+    await expect(page.locator('[data-servicos]').first()).toHaveAttribute('data-servicos', '1');
+    await page.goto('/consulta/mapa');
+    await expect(page.locator('[data-servicos]')).toHaveAttribute('data-servicos', '1');
+  });
+
   for (const [largura, vista] of [[390, 'lista'], [1280, 'lista'], [390, 'mapa']] as const) {
     test(`passa no axe e não rola na horizontal: ${vista} em ${largura}px`, async ({ page }) => {
       await visitante(page);
