@@ -34,8 +34,15 @@ describe('validarComunicacao: serviço programado', () => {
   it('recusa placa fora do padrão e mostra qual é', () => {
     expect(validarComunicacao({ ...base, placas: ['ABC1234', 'XYZ'] }, HOJE, AGORA)).toMatch(/XYZ/);
   });
+  it('aceita o serviço no próprio dia do registro (art. 17: antes de a equipe sair)', () => {
+    expect(validarComunicacao({ ...base, inicio_previsto: HOJE, fim_previsto: HOJE }, HOJE, AGORA)).toBeNull();
+  });
+  it('caminho precisa de dois pontos', () => {
+    expect(validarComunicacao({ ...base, trajeto: [[-43.1, -22.9]] }, HOJE, AGORA)).toMatch(/dois pontos/);
+    expect(validarComunicacao({ ...base, trajeto: [[-43.1, -22.9], [-43.101, -22.901]] }, HOJE, AGORA)).toBeNull();
+  });
   it('recusa início que já passou, porque o registro precisa ser prévio', () => {
-    expect(validarComunicacao({ ...base, inicio_previsto: '2026-11-30' }, HOJE, AGORA)).toMatch(/antes do início/);
+    expect(validarComunicacao({ ...base, inicio_previsto: '2026-11-30' }, HOJE, AGORA)).toMatch(/até o dia do serviço/);
   });
   it('recusa fim anterior ao início', () => {
     expect(validarComunicacao({ ...base, fim_previsto: '2026-12-09' }, HOJE, AGORA)).toMatch(/fim/);

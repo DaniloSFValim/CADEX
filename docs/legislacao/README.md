@@ -41,6 +41,7 @@ A regra interna do CADEX fixa validade de 30 dias a partir do início para todas
 - **Imagens e escopo executado:** o art. 20 exige imagens e escopo do serviço executado após a conclusão. O CADEX não tem campo de conclusão nem de imagens para a emergência.
 - **Ligação ao CISP ao sair para o atendimento (art. 19):** a tela orienta isso e lista o que informar (art. 19, § 1º). Está de acordo.
 - **Serviço programado (arts. 9º, II, e 17):** é autodeclaração prévia no CADEX, antes do deslocamento das equipes, e não passa pelo CISP. A tela e a consulta pública diziam "comunicação ao CISP" para tudo; corrigido em 16/12/2026.
+- **Antecedência (art. 17):** o texto diz "antes do deslocamento das equipes" e não fixa prazo. Até 18/12/2026 o CADEX exigia 24 horas e recusava o serviço do dia seguinte; desde `20261228120000` aceita até o próprio dia do serviço, e `comunicado_em` registra o momento exato. O art. 17 também pede "o roteiro do serviço": é o caminho (`trajeto`) que o formulário marca.
 
 ## Obra conjunta: prefeitura e concessionárias (em aberto)
 

@@ -42,7 +42,7 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
   const hoje = hojeISO();
   const semanas = semanasDisponiveis(hoje);
   const [semana, setSemana] = useState(proximaSemana(hoje));
-  const [form, setForm] = useState<'um' | 'lote' | null>(null);
+  const [form, setForm] = useState<'um' | 'lote' | 'avulso' | null>(null);
   const [abertaId, setAbertaId] = useState<string | null>(null);
   const [confirmarEnvio, setConfirmarEnvio] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -135,7 +135,7 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
           </Aviso>
         ) : atrasada ? (
           <Aviso tom="atencao" titulo={`O prazo terminou na quinta-feira, ${dataBR(quintaDoPrazo(semana))}, às 23h59`}>
-            O envio ainda é aceito e fica marcado como fora do prazo. Cada serviço continua precisando de 24 horas de antecedência.
+            O envio ainda é aceito e fica marcado como fora do prazo. Cada serviço precisa ser registrado até o dia dele, antes de a equipe sair.
           </Aviso>
         ) : (
           <Aviso titulo={`Envie até quinta-feira, ${dataBR(quintaDoPrazo(semana))}, às 23h59`}>
@@ -153,7 +153,7 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
                   <p className="font-medium text-tinta-900">{c.tipo_servico} · {c.local_servico}</p>
                   <p className="text-tinta-700">{c.descricao}</p>
                   <p className="text-xs text-tinta-500">
-                    {dataBR(c.inicio_previsto)} a {dataBR(c.fim_previsto)} · responsável {c.responsavel} · placas {c.placas.join(', ')}
+                    {dataBR(c.inicio_previsto)} a {dataBR(c.fim_previsto)}{c.ordem_servico ? ` · OS ${c.ordem_servico}` : ''} · responsável {c.responsavel} · placas {c.placas.join(', ')}
                   </p>
                 </div>
                 {enviada ? (
@@ -179,6 +179,13 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
           </div>
         )}
 
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-tinta-100 pt-3 text-sm text-tinta-700">
+          Serviço para hoje ou que surgiu depois do envio, como um cliente novo? Registre fora da programação, antes de a equipe sair.
+          <Button variant="secondary" className="px-3! py-1.5!" onClick={() => { setErro(null); setAviso(null); setForm('avulso'); }}>
+            Registrar serviço fora da programação
+          </Button>
+        </p>
+
         {anteriores.length > 0 && (
           <div>
             <h3 className="mb-2 font-display text-base font-bold text-tinta-900">Envios anteriores</h3>
@@ -197,6 +204,11 @@ export function SemanaProgramacao({ empresa, lista, programacoes, onAlterado }: 
 
       {form === 'um' && abertaId && (
         <FormComunicacao empresa={empresa} programacao={{ id: abertaId, semana }}
+          onRegistrado={async (m) => { setAviso(m); setForm(null); await onAlterado(); }}
+          onFechar={() => setForm(null)} />
+      )}
+      {form === 'avulso' && (
+        <FormComunicacao empresa={empresa}
           onRegistrado={async (m) => { setAviso(m); setForm(null); await onAlterado(); }}
           onFechar={() => setForm(null)} />
       )}

@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { hojeISO, somaDias } from './empresas';
 import type { Execucao } from './programacao';
+import { MAX_PONTOS_CAMINHO, type PontoMapa } from './caminho';
 
 /**
  * Registro de serviços no CADEX (Resolução Conjunta SECONSER/SEOP nº 001/2026, art. 9º), em duas modalidades:
@@ -18,6 +19,37 @@ export const TIPO_COMUNICACAO_LABEL: Record<TipoComunicacao, string> = {
   programado: 'Serviço programado',
   emergencia: 'Emergência',
 };
+
+/** Opção da lista que abre o campo para descrever o tipo de serviço. */
+export const OUTRO_TIPO = 'Outro';
+
+/**
+ * Tipos de serviço da lista suspensa. Programado: a manutenção rotineira do art. 15 da Resolução
+ * (ajuste e substituição de componentes, emenda de fios, passagem de cabos em dutos ou caixas
+ * existentes, manutenção preventiva em redes aéreas). Emergência: o que o art. 18 descreve (risco
+ * iminente ou serviço essencial interrompido). O banco guarda o texto: mudar a lista não altera
+ * registros antigos, e "Outro" grava o que a empresa descrever.
+ */
+export const TIPOS_SERVICO: Record<TipoComunicacao, string[]> = {
+  programado: [
+    'Lançamento ou passagem de cabos em rede existente',
+    'Emenda de fios ou cabos',
+    'Ajuste ou substituição de componentes',
+    'Manutenção preventiva em rede aérea',
+    'Manutenção em dutos ou caixas subterrâneas existentes',
+    'Retirada de cabos ou fios sem uso',
+  ],
+  emergencia: [
+    'Rompimento de cabo ou de rede',
+    'Cabo ou fio baixo, solto ou caído',
+    'Vazamento',
+    'Restabelecimento de serviço interrompido',
+    'Risco à segurança de pessoas ou do patrimônio',
+  ],
+};
+
+/** Ordem de serviço interna: até 60 caracteres, como no banco. */
+export const MAX_ORDEM_SERVICO = 60;
 
 export interface ComunicacaoServico {
   id: string;
@@ -37,6 +69,10 @@ export interface ComunicacaoServico {
   inicio_lng: number | null;
   fim_lat: number | null;
   fim_lng: number | null;
+  /** Caminho do serviço ([lng, lat], de onde o cabo sai até onde chega); nulo = um ponto só. */
+  trajeto?: PontoMapa[] | null;
+  /** Número da ordem de serviço interna da empresa (art. 25), a que a equipe leva em campo. */
+  ordem_servico?: string | null;
   /** Programação semanal de que o serviço faz parte; nulo = comunicação fora da programação. */
   programacao_id: string | null;
   /** Confirmação de execução: emergência já nasce executada. */
@@ -66,6 +102,10 @@ export interface NovaComunicacao {
   inicio_lng: number | null;
   fim_lat?: number | null;
   fim_lng?: number | null;
+  /** Caminho com vários pontos; o banco grava o primeiro e o último em início e fim. */
+  trajeto?: PontoMapa[] | null;
+  /** Ordem de serviço interna da empresa (opcional). */
+  ordem_servico?: string | null;
   /** Item de programação semanal ainda não enviada. */
   programacao_id?: string | null;
 }
@@ -91,8 +131,11 @@ export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora =
   const invalida = c.placas.find((p) => !PADRAO_PLACA.test(p));
   if (invalida) return `Placa inválida: ${invalida}. Use o padrão AAA0000 ou AAA0A00.`;
   if (!c.local_servico.trim()) return 'Informe a referência do local (rua, bairro ou número).';
+  if (c.trajeto && c.trajeto.length < 2) return 'O caminho precisa de pelo menos dois pontos: de onde sai e até onde chega.';
+  if (c.trajeto && c.trajeto.length > MAX_PONTOS_CAMINHO) return `O caminho pode ter até ${MAX_PONTOS_CAMINHO} pontos.`;
   if (c.inicio_lat == null || c.inicio_lng == null) return 'Marque o local no mapa ou cole as coordenadas.';
   if (!c.descricao.trim()) return 'Descreva o serviço.';
+  if ((c.ordem_servico?.trim().length ?? 0) > MAX_ORDEM_SERVICO) return `A ordem de serviço pode ter até ${MAX_ORDEM_SERVICO} caracteres.`;
 
   if (c.tipo === 'emergencia') {
     if (!c.ocorrido_em) return 'Informe a data e a hora em que a emergência começou.';
@@ -110,7 +153,7 @@ export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora =
   }
 
   if (!c.inicio_previsto) return 'Informe a data de início prevista.';
-  if (c.inicio_previsto < hoje) return 'Serviço programado precisa ser registrado antes do início. A data de início já passou.';
+  if (c.inicio_previsto < hoje) return 'Serviço programado precisa ser registrado até o dia do serviço, antes de a equipe sair. A data de início já passou.';
   if (!c.fim_previsto || c.fim_previsto < c.inicio_previsto) return 'A data de fim não pode ser anterior ao início.';
   if (semana && (c.inicio_previsto < semana || c.inicio_previsto > somaDias(semana, 6))) {
     return 'O início do serviço precisa estar na semana da programação.';
@@ -145,6 +188,8 @@ export function linhaComunicacao(c: NovaComunicacao) {
     inicio_lng: c.inicio_lng,
     fim_lat: c.fim_lat ?? null,
     fim_lng: c.fim_lng ?? null,
+    ...(c.trajeto && c.trajeto.length >= 2 ? { trajeto: c.trajeto } : {}),
+    ...(c.ordem_servico?.trim() ? { ordem_servico: c.ordem_servico.trim() } : {}),
     ...(c.programacao_id ? { programacao_id: c.programacao_id } : {}),
   };
 }

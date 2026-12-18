@@ -82,9 +82,11 @@ test.describe('painel da programação semanal', () => {
     await expect(servicos).not.toContainText('Rua Enviada');
     await expect(servicos).toContainText('Executado');
 
-    // A semana que as empresas programam agora: nenhuma enviou ainda e o prazo não venceu.
+    // A semana que as empresas programam agora: nenhuma enviou ainda. De sexta a domingo, o prazo
+    // (quinta, 23h59) já venceu e quem tem acesso aparece como não enviada.
     await page.getByRole('combobox', { name: 'Semana' }).selectOption(somar(segunda, 7));
-    await expect(envios.getByRole('row', { name: /Operadora Um/ })).toContainText('Aguardando envio');
+    const prazoVencido = [5, 6, 0].includes(new Date(`${dia(0)}T12:00:00Z`).getUTCDay());
+    await expect(envios.getByRole('row', { name: /Operadora Um/ })).toContainText(prazoVencido ? 'Não enviada' : 'Aguardando envio');
     await expect(page.getByText(`quinta-feira, ${br(somar(segunda, 3))}`)).toBeVisible();
   });
 

@@ -6,7 +6,7 @@ import { PublicIcon } from '../PublicIcon';
 import { SecaoFormulario } from '../SecaoFormulario';
 import { dataBR } from '../Situacao';
 import { Button, Empty, Field, inputClass } from '../ui';
-import { hojeISO, somaDias } from '../../lib/empresas';
+import { hojeISO } from '../../lib/empresas';
 import type { ComunicacaoServico } from '../../lib/comunicacoes';
 import {
   DIAS_UTEIS_CONFIRMACAO, aConfirmar, confirmacaoVencida, confirmarAte, confirmarExecucao, validarConfirmacao,
@@ -121,11 +121,11 @@ export function ConfirmacaoServicos({ lista, programacoes, onAlterado }: {
             )}
             {acao.execucao === 'adiada' && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Novo início" required hint="Com 24 horas de antecedência.">
-                  <input type="date" className={inputClass} required min={somaDias(hoje, 1)} value={novoInicio} onChange={(e) => setNovoInicio(e.target.value)} />
+                <Field label="Novo início" required hint="Pode ser hoje, desde que antes de a equipe sair.">
+                  <input type="date" className={inputClass} required min={hoje} value={novoInicio} onChange={(e) => setNovoInicio(e.target.value)} />
                 </Field>
                 <Field label="Novo fim" required>
-                  <input type="date" className={inputClass} required min={novoInicio || somaDias(hoje, 1)} value={novoFim} onChange={(e) => setNovoFim(e.target.value)} />
+                  <input type="date" className={inputClass} required min={novoInicio || hoje} value={novoFim} onChange={(e) => setNovoFim(e.target.value)} />
                 </Field>
               </div>
             )}

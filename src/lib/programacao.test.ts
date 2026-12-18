@@ -79,11 +79,13 @@ describe('validarConfirmacao', () => {
     expect(validarConfirmacao({ id: 'x', execucao: 'executada' }, s, '2026-12-21')).toMatch(/ainda não começou/);
     expect(validarConfirmacao({ id: 'x', execucao: 'executada' }, s, '2026-12-22')).toBeNull();
   });
-  it('cancelado e adiado pedem motivo; adiado pede nova data a partir de amanhã', () => {
+  it('cancelado e adiado pedem motivo; adiado pede nova data a partir de hoje', () => {
     expect(validarConfirmacao({ id: 'x', execucao: 'cancelada', motivo: ' ' }, s, '2026-12-21')).toMatch(/motivo do cancelamento/);
     expect(validarConfirmacao({ id: 'x', execucao: 'adiada', motivo: 'Chuva' }, s, '2026-12-21')).toMatch(/nova data/);
+    expect(validarConfirmacao({ id: 'x', execucao: 'adiada', motivo: 'Chuva', novoInicio: '2026-12-20', novoFim: '2026-12-21' }, s, '2026-12-21'))
+      .toMatch(/não pode ter passado/);
     expect(validarConfirmacao({ id: 'x', execucao: 'adiada', motivo: 'Chuva', novoInicio: '2026-12-21', novoFim: '2026-12-21' }, s, '2026-12-21'))
-      .toMatch(/a partir de amanhã/);
+      .toBeNull();
     expect(validarConfirmacao({ id: 'x', execucao: 'adiada', motivo: 'Chuva', novoInicio: '2026-12-28', novoFim: '2026-12-27' }, s, '2026-12-21'))
       .toMatch(/fim não pode/);
     expect(validarConfirmacao({ id: 'x', execucao: 'adiada', motivo: 'Chuva', novoInicio: '2026-12-28', novoFim: '2026-12-29' }, s, '2026-12-21'))

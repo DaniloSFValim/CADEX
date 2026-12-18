@@ -41,13 +41,13 @@ export const CAMADAS: DefinicaoCamada[] = [
   },
   {
     valor: 'programado', grupo: 'servicos', rotulo: 'Serviço programado', cor: '#eab308', marca: 'quadrado',
-    definicao: 'Manutenção que a empresa registrou no CADEX antes de começar. É uma declaração da empresa, não uma licença. Aparece 15 dias antes e até 7 dias depois.',
+    definicao: 'Manutenção que a empresa registrou no CADEX antes de começar. É uma declaração da empresa, não uma licença. Aparece até 15 dias antes e sai no dia seguinte ao fim.',
     vazio: 'nenhum comunicado agora',
   },
   {
     valor: 'emergencia', grupo: 'servicos', rotulo: 'Emergência', cor: '#b91c1c', marca: 'triangulo',
-    definicao: 'Reparo urgente: a empresa liga para o CISP (153) ao sair para o atendimento e registra no CADEX depois. Aparece por 15 dias.',
-    vazio: 'nenhuma nos últimos 15 dias',
+    definicao: 'Reparo urgente: a empresa liga para o CISP (153) ao sair para o atendimento e registra no CADEX depois. Aparece por 24 horas depois do registro no CADEX.',
+    vazio: 'nenhuma registrada nas últimas 24 horas',
   },
 ];
 

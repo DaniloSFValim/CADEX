@@ -139,7 +139,7 @@ export function validarConfirmacao(c: Confirmacao, servico: Pick<ComunicacaoServ
   if (!c.motivo?.trim()) return c.execucao === 'cancelada' ? 'Informe o motivo do cancelamento.' : 'Informe o motivo do adiamento.';
   if (c.execucao === 'adiada') {
     if (!c.novoInicio || !c.novoFim) return 'Informe a nova data de início e de fim.';
-    if (c.novoInicio <= hoje) return 'A nova data precisa ser a partir de amanhã: o serviço precisa ser comunicado com 24 horas de antecedência.';
+    if (c.novoInicio < hoje) return 'A nova data não pode ter passado: o serviço é registrado até o dia dele, antes de a equipe sair.';
     if (c.novoFim < c.novoInicio) return 'A data de fim não pode ser anterior ao início.';
   }
   return null;
