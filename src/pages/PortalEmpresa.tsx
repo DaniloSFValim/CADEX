@@ -15,8 +15,6 @@ import { hojeISO } from '../lib/empresas';
 import { SITUACAO_LICENCA_LABEL, type SituacaoLicenca } from '../lib/licencas';
 import { buscarMinhaEmpresa, listarLicencasDaEmpresa, venceEmBreve, type CadastroEmpresa, type LicencaEmpresa } from '../lib/portalEmpresa';
 
-const PAPEL_EMPRESA = { representante: 'Representante', operador: 'Operador' } as const;
-
 type Icone = ComponentProps<typeof PublicIcon>['name'];
 /** Menu lateral: cada item leva a uma seção da página (o portal é uma página só). */
 const MENU: { id: string; rotulo: string; icone: Icone; telecom?: boolean }[] = [
@@ -72,11 +70,11 @@ export default function PortalEmpresa() {
   return (
     <CascaLateral subtitulo="Portal das empresas" rotuloMenu="Portal das empresas"
       itens={MENU.filter((m) => !m.telecom || telecom).map((m) => ({ rotulo: m.rotulo, icone: m.icone, ancora: m.id }))}
-      papel={PAPEL_EMPRESA[empresa.papel]} titulo={cadastro?.razao_social ?? 'Portal das empresas'}
+      papel="Empresa" titulo={cadastro?.razao_social ?? 'Portal das empresas'}
       acoesRodape={(compacto) => <BotaoSair compacto={compacto} onSair={() => void signOut()} />}>
         <div className="mx-auto max-w-5xl space-y-6">
           <div id="visao-geral" className="scroll-mt-20">
-            <p className="text-sm font-medium text-tinta-500">Portal das empresas · {PAPEL_EMPRESA[empresa.papel]}</p>
+            <p className="text-sm font-medium text-tinta-500">Portal das empresas</p>
             <h1 className="mt-1 font-display text-2xl font-bold text-tinta-900 sm:text-3xl">{cadastro?.razao_social ?? 'Carregando…'}</h1>
           </div>
 

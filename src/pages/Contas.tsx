@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Spinner, inputClass, tabela } from '../components/ui';
-import { useAuth, type Papel } from '../lib/auth';
+import { PAPEL_LABEL, useAuth, type Papel } from '../lib/auth';
 import { RepresentantesEmpresa } from '../components/RepresentantesEmpresa';
 import {
   PERFIS, SENHA_MINIMA, criarConta, definirAcesso, definirAtivo, definirDadosFuncionais, excluirConta, gerarSenhaProvisoria, listarContas, redefinirSenha,
@@ -113,10 +113,27 @@ export default function Contas() {
   );
 }
 
-function SeletorPerfil({ valor, onChange, completo = false }: { valor: Papel; onChange: (p: Papel) => void; completo?: boolean }) {
+/** Perfis para os quais uma conta pode passar: só os do mesmo órgão (o CISP não se troca; o banco também recusa). */
+const perfisPossiveis = (atual: Papel) => {
+  const orgao = PERFIS.find((p) => p.valor === atual)?.orgao;
+  return PERFIS.filter((p) => p.orgao === orgao);
+};
+
+/** Perfis agrupados por órgão: SECONSER (gestor, fiscal, licenciador) e CISP. */
+function SeletorPerfil({ valor, onChange, completo = false, perfis = PERFIS }: {
+  valor: Papel; onChange: (p: Papel) => void; completo?: boolean; perfis?: typeof PERFIS;
+}) {
+  const orgaos = [...new Set(perfis.map((p) => p.orgao))];
   return (
-    <select className={inputClass} value={valor} onChange={(e) => onChange(e.target.value as Papel)} aria-label="Perfil">
-      {PERFIS.map((p) => <option key={p.valor} value={p.valor}>{completo ? `${p.rotulo} – ${p.descricao}` : p.rotulo}</option>)}
+    <select className={inputClass} value={valor} onChange={(e) => onChange(e.target.value as Papel)} aria-label="Perfil"
+            disabled={perfis.length < 2}>
+      {orgaos.map((o) => (
+        <optgroup key={o} label={o}>
+          {perfis.filter((p) => p.orgao === o).map((p) => (
+            <option key={p.valor} value={p.valor}>{completo ? `${p.rotulo} – ${p.descricao}` : p.rotulo}</option>
+          ))}
+        </optgroup>
+      ))}
     </select>
   );
 }
@@ -189,7 +206,7 @@ function NovaConta({ onCriada }: { onCriada: (msg: string) => void }) {
           <span>
             <span className="font-medium">Administrador de contas</span>
             <span className="block text-tinta-500">
-              Pode criar contas, mudar perfis e tirar acessos, inclusive de outros administradores. Só para o perfil SECONSER.
+              Pode criar contas, mudar perfis e tirar acessos, inclusive de outros administradores. Só para o Gestor da SECONSER: o Fiscal não administra o sistema.
             </span>
           </span>
         </label>
@@ -236,12 +253,12 @@ function LinhaConta({ conta, ehVoce, onMudou }: { conta: Conta; ehVoce: boolean;
             <div className="text-xs text-tinta-500">{[conta.matricula, conta.cargo].filter(Boolean).join(' · ')}</div>
           )}
         </td>
-        <td className={tabela.td}>{PERFIS.find((p) => p.valor === conta.papel)?.rotulo ?? conta.papel}</td>
+        <td className={tabela.td}>{conta.papel ? PAPEL_LABEL[conta.papel] : '—'}</td>
         <td className={tabela.td}>{conta.administrador ? 'Sim' : 'Não'}</td>
         <td className={tabela.td}>
           {conta.mfa_ativa
             ? <Badge tom="bom">Ativa</Badge>
-            : conta.papel === 'gestor'
+            : conta.papel !== 'cisp'
               ? <Badge tom="alerta">Cadastra no próximo acesso</Badge>
               : <span className="text-xs text-tinta-500">não exigida</span>}
         </td>
@@ -259,8 +276,11 @@ function LinhaConta({ conta, ehVoce, onMudou }: { conta: Conta; ehVoce: boolean;
               <Field label="Nome">
                 <input className={inputClass} value={nome} onChange={(e) => setNome(e.target.value)} aria-label="Nome" />
               </Field>
-              <Field label="Perfil">
-                <SeletorPerfil valor={papel} onChange={(p) => { setPapel(p); if (p !== 'gestor') setAdministrador(false); }} />
+              <Field label="Perfil" hint={conta.papel === 'cisp'
+                ? 'O perfil CISP não se troca. Para outro perfil, desative esta conta e crie uma nova.'
+                : 'Uma conta da SECONSER não vira CISP: o CISP recebe conta própria.'}>
+                <SeletorPerfil valor={papel} perfis={perfisPossiveis(conta.papel ?? 'gestor')}
+                               onChange={(p) => { setPapel(p); if (p !== 'gestor') setAdministrador(false); }} />
               </Field>
               <Field label="Matrícula">
                 <input className={inputClass} value={matricula} onChange={(e) => setMatricula(e.target.value)} aria-label="Matrícula" />
@@ -375,7 +395,7 @@ function LinhaDesativada({ conta, onMudou }: { conta: Conta; onMudou: (msg: stri
         <div className="font-medium text-tinta-900">{conta.nome}</div>
         <div className="text-xs text-tinta-500">{conta.email}</div>
       </td>
-      <td className={tabela.td}>{PERFIS.find((p) => p.valor === conta.papel)?.rotulo ?? conta.papel}</td>
+      <td className={tabela.td}>{conta.papel ? PAPEL_LABEL[conta.papel] : '—'}</td>
       <td className={`${tabela.td} tabular whitespace-nowrap text-xs text-tinta-600`}>{dataHora(conta.ultimo_acesso)}</td>
       <td className={`${tabela.td} text-right`}>
         <Button variant="secondary" className="px-3! py-1.5!" disabled={busy}
@@ -457,7 +477,7 @@ function PainelExclusao({ conta, onCancelar, onExcluida }: {
         <div className="flex gap-2"><dt className="w-24 flex-none text-tinta-500">Nome</dt><dd>{conta.nome ?? 'Sem acesso ao CADEX'}</dd></div>
         <div className="flex gap-2"><dt className="w-24 flex-none text-tinta-500">E-mail</dt><dd className="min-w-0 break-all">{conta.email}</dd></div>
         <div className="flex gap-2"><dt className="w-24 flex-none text-tinta-500">Perfil</dt>
-          <dd>{PERFIS.find((p) => p.valor === conta.papel)?.rotulo ?? '—'}{conta.administrador && ', administrador'}</dd></div>
+          <dd>{conta.papel ? PAPEL_LABEL[conta.papel] : '—'}{conta.administrador && ', administrador'}</dd></div>
         <div className="flex gap-2"><dt className="w-24 flex-none text-tinta-500">Último acesso</dt><dd>{dataHora(conta.ultimo_acesso)}</dd></div>
       </dl>
       <p className="mt-3 text-tinta-700">

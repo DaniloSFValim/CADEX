@@ -47,7 +47,7 @@ export interface Cenario {
   /** A conta de empresa ainda está com a senha provisória (rpc minha_senha_provisoria). */
   senhaProvisoria?: boolean;
   /** Quem entra é representante de empresa (sem cadastro de servidor): só vê a própria empresa. */
-  acessoEmpresa?: { empresa_id: string; papel: 'representante' | 'operador'; nome: string; email: string; ativo?: boolean };
+  acessoEmpresa?: { empresa_id: string; papel?: 'empresa'; nome: string; email: string; ativo?: boolean };
   /** Obras e serviços sem licença (tabela intervencoes_sem_licenca). */
   semLicenca?: Record<string, unknown>[];
   /** Obras públicas sem licença como o público as lê (view intervencoes_publicas). */
@@ -245,7 +245,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
     }
     if (caminho === 'empresa_usuarios' && estado.acessoEmpresa && req.method() === 'GET') {
       const a = estado.acessoEmpresa;
-      return lista([{ user_id: ID_USUARIO, empresa_id: a.empresa_id, papel: a.papel, ativo: a.ativo ?? true, nome: a.nome, email: a.email }]);
+      return lista([{ user_id: ID_USUARIO, empresa_id: a.empresa_id, papel: 'empresa', ativo: a.ativo ?? true, nome: a.nome, email: a.email }]);
     }
     if (caminho === 'empresa_licencas') {
       const emp = estado.acessoEmpresa?.empresa_id ?? '';
@@ -436,7 +436,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       }
       if (acao === 'criar_representante') {
         const p = corpo as { empresa_id: string; nome: string; email: string; papel: string };
-        const novo = { user_id: uuid(7000 + (estado.representantes?.length ?? 0) + 1), empresa_id: p.empresa_id, papel: p.papel, ativo: true, nome: p.nome, email: p.email, criado_em: new Date().toISOString(), desativado_em: null };
+        const novo = { user_id: uuid(7000 + (estado.representantes?.length ?? 0) + 1), empresa_id: p.empresa_id, papel: 'empresa', ativo: true, nome: p.nome, email: p.email, criado_em: new Date().toISOString(), desativado_em: null };
         estado.representantes = [...(estado.representantes ?? []), novo];
       }
       return responder({ ok: true });

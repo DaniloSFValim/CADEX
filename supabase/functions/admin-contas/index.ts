@@ -28,9 +28,10 @@ function cabecalhosCors(origem: string): Record<string, string> {
 }
 
 const SENHA_MINIMA = 10;
-const PAPEIS = ['gestor', 'cisp', 'licenciador'];
-// Representantes de empresa: acesso ao portal das empresas. Não são servidores.
-const PAPEIS_EMPRESA = ['representante', 'operador'];
+const PAPEIS = ['gestor', 'fiscal', 'licenciador', 'cisp'];
+// Conta de empresa: acesso ao portal das empresas, com perfil único "empresa". Não é servidor.
+// Telas antigas ainda podem mandar representante/operador (ou nada): o banco grava "empresa".
+const PAPEIS_EMPRESA = ['empresa', 'representante', 'operador', ''];
 
 /** Senha provisória legível para copiar: sem 0/O, 1/l/I (a mesma regra de lib/contas). */
 function gerarSenha(tamanho = 14): string {
@@ -104,7 +105,7 @@ Deno.serve(async (req) => {
     }
     // Vínculo, decisão e senha provisória com o token do gestor: o banco confere a regra e audita.
     const aprovado = await comoQuemChamou.rpc('aprovar_solicitacao_acesso', {
-      p_id: id, p_user_id: criado.data.user.id, p_papel: papel,
+      p_id: id, p_user_id: criado.data.user.id, p_papel: 'empresa',
     });
     if (aprovado.error) {
       // Sem o vínculo, a conta de login não dá acesso a nada: desfaz.
@@ -215,7 +216,7 @@ Deno.serve(async (req) => {
     // O vínculo é gravado com o token de quem chamou: a regra de gravação (gestor com
     // verificação em duas etapas) é conferida no banco, e a auditoria registra o gestor.
     const vinculo = await comoQuemChamou.from('empresa_usuarios').insert({
-      user_id: criado.data.user.id, empresa_id: empresaId, papel, ativo: true, nome, email,
+      user_id: criado.data.user.id, empresa_id: empresaId, papel: 'empresa', ativo: true, nome, email,
     });
     if (vinculo.error) {
       // Sem o vínculo, a conta de login não dá acesso a nada: desfaz.

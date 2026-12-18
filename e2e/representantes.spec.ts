@@ -9,7 +9,7 @@ test.describe('acessos de empresas (portal das empresas)', () => {
       administrador: true,
       empresas: empresasPadrao(),
       representantes: [{
-        user_id: uuid(501), empresa_id: emp.id, papel: 'representante', ativo: true,
+        user_id: uuid(501), empresa_id: emp.id, papel: 'empresa', ativo: true,
         nome: 'Maria Representante', email: 'maria@empresa.test', criado_em: '2026-10-01T10:00:00Z', desativado_em: null,
       }],
     });
@@ -42,7 +42,7 @@ test.describe('acessos de empresas (portal das empresas)', () => {
     await expect.poll(() => backend.de('functions/v1/admin-contas').length).toBe(1);
     const chamada = backend.de('functions/v1/admin-contas')[0].corpo as Record<string, unknown>;
     expect(chamada).toMatchObject({
-      acao: 'criar_representante', empresa_id: emp.id, nome: 'João Operador', email: 'joao@empresa.test', papel: 'representante',
+      acao: 'criar_representante', empresa_id: emp.id, nome: 'João Operador', email: 'joao@empresa.test', papel: 'empresa',
     });
     expect(String(chamada.senha).length).toBeGreaterThanOrEqual(12);
     await expect(page.getByRole('status').filter({ hasText: 'Acesso criado para João Operador' })).toContainText(String(chamada.senha));
@@ -54,7 +54,7 @@ test.describe('acessos de empresas (portal das empresas)', () => {
       administrador: true,
       empresas: empresasPadrao(),
       representantes: [{
-        user_id: uuid(502), empresa_id: emp.id, papel: 'representante', ativo: true,
+        user_id: uuid(502), empresa_id: emp.id, papel: 'empresa', ativo: true,
         nome: 'Ana Teste', email: 'ana@empresa.test', criado_em: '2026-10-01T10:00:00Z', desativado_em: null,
       }],
     });

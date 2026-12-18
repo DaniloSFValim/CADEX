@@ -26,7 +26,7 @@ function cenarioPainel(perfil: Perfil) {
   return {
     perfil, empresas: empresasPadrao(),
     // op1, op2 e ter1 têm acesso ao portal; op3 e inap, não.
-    representantes: ['op1', 'op2', 'ter1'].map((e, i) => ({ user_id: uuid(7000 + i), empresa_id: e, papel: 'representante', ativo: true, nome: `R${i}`, email: `r${i}@y.z` })),
+    representantes: ['op1', 'op2', 'ter1'].map((e, i) => ({ user_id: uuid(7000 + i), empresa_id: e, papel: 'empresa', ativo: true, nome: `R${i}`, email: `r${i}@y.z` })),
     programacoes: [
       prog(9601, 'op1', { enviada_em: `${somar(segunda, -5)}T14:00:00Z`, fora_do_prazo: false }),
       prog(9602, 'op2', { enviada_em: `${somar(segunda, -2)}T14:00:00Z`, fora_do_prazo: true }),

@@ -162,8 +162,9 @@ test.describe('administração: licenças e auditoria', () => {
     await instalarBackend(page, { administrador: true, contas: contas() });
     await page.goto('/admin/configuracoes');
     await expect(page.getByRole('heading', { name: 'Perfis de acesso' })).toBeVisible();
-    // Você (administrador, SECONSER) e o gestor comum: duas contas ativas no perfil SECONSER.
-    await expect(page.locator('tr', { hasText: 'SECONSER' }).first()).toContainText('2');
+    // Você (administrador, gestor) e o gestor comum: duas contas ativas no perfil Gestor da SECONSER.
+    await expect(page.locator('tr', { hasText: 'SECONSER · Gestor' })).toContainText('2');
+    await expect(page.locator('tr', { hasText: 'SECONSER · Fiscal' })).toContainText('0');
     await expect(page.getByText('Prazos e parâmetros')).toBeVisible();
   });
 });

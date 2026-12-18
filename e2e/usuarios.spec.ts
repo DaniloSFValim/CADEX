@@ -88,3 +88,27 @@ test.describe('exclusão de usuário', () => {
     await expect(linha.first()).toBeVisible();
   });
 });
+
+test.describe('perfis estanques', () => {
+  test('perfis por órgão: o CISP não troca de perfil, e ninguém da SECONSER vira CISP', async ({ page }) => {
+    await instalarBackend(page, {
+      administrador: true,
+      contas: [conta(1, 'Gestor Comum', 'gestor', true), conta(5, 'Agente Cisp', 'cisp', true)],
+    });
+    await page.goto('/admin');
+
+    const gestor = page.locator('tr', { hasText: 'gestor.comum@teste' });
+    await gestor.getByRole('button', { name: 'Editar' }).click();
+    const perfilGestor = gestor.locator('xpath=following-sibling::tr[1]').getByLabel('Perfil', { exact: true });
+    await expect(perfilGestor).toBeEnabled();
+    await expect(perfilGestor.locator('option')).toHaveText(['Gestor', 'Fiscal', 'Licenciador']);
+    await expect(perfilGestor.locator('optgroup')).toHaveAttribute('label', 'SECONSER');
+    await gestor.locator('xpath=following-sibling::tr[1]').getByRole('button', { name: 'Fechar' }).click();
+
+    const cisp = page.locator('tr', { hasText: 'agente.cisp@teste' });
+    await cisp.getByRole('button', { name: 'Editar' }).click();
+    const edicaoCisp = cisp.locator('xpath=following-sibling::tr[1]');
+    await expect(edicaoCisp.getByLabel('Perfil', { exact: true })).toBeDisabled();
+    await expect(edicaoCisp).toContainText('O perfil CISP não se troca');
+  });
+});

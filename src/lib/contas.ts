@@ -18,11 +18,16 @@ export interface Conta {
   mfa_ativa: boolean;
 }
 
-/** Perfis de acesso e o que cada um faz no cadastro. Ser administrador acrescenta só a gestão de contas. */
-export const PERFIS: { valor: Papel; rotulo: string; descricao: string }[] = [
-  { valor: 'gestor', rotulo: 'SECONSER', descricao: 'cadastra, altera e decide inscrições' },
-  { valor: 'licenciador', rotulo: 'Licenciamento', descricao: 'só registra licenças de obra' },
-  { valor: 'cisp', rotulo: 'CISP', descricao: 'só consulta, sem ver documentos' },
+/**
+ * Perfis de servidor e o que cada um faz no cadastro. Ser administrador acrescenta só a gestão de contas.
+ * O CISP é outro órgão (apoio à SECONSER na rua) e não se troca por outro perfil; conta de empresa não é
+ * conta de servidor e não aparece aqui.
+ */
+export const PERFIS: { valor: Papel; orgao: 'SECONSER' | 'CISP'; rotulo: string; descricao: string }[] = [
+  { valor: 'gestor', orgao: 'SECONSER', rotulo: 'Gestor', descricao: 'cadastra, altera, decide inscrições e pode administrar o sistema' },
+  { valor: 'fiscal', orgao: 'SECONSER', rotulo: 'Fiscal', descricao: 'faz o que o gestor faz, menos administrar o sistema' },
+  { valor: 'licenciador', orgao: 'SECONSER', rotulo: 'Licenciador', descricao: 'só registra licenças de obra' },
+  { valor: 'cisp', orgao: 'CISP', rotulo: 'CISP', descricao: 'apoio na rua: só consulta se a empresa está cadastrada, sem ver documentos' },
 ];
 
 export const SENHA_MINIMA = 10;
@@ -109,11 +114,10 @@ export function gerarSenhaProvisoria(tamanho = 12): string {
   return Array.from(bytes, (b) => letras[b % letras.length]).join('');
 }
 
-/** Representante (ou operador) de uma empresa, com o nome da empresa para a lista. */
+/** Conta de empresa (perfil único "empresa"), com o nome da empresa para a lista. */
 export interface Representante {
   user_id: string;
   empresa_id: string;
-  papel: 'representante' | 'operador';
   ativo: boolean;
   nome: string;
   email: string;
@@ -124,22 +128,22 @@ export interface Representante {
 
 export async function listarRepresentantes(): Promise<Representante[]> {
   const { data, error } = await supabase.from('empresa_usuarios')
-    .select('user_id, empresa_id, papel, ativo, nome, email, criado_em, desativado_em, empresas(razao_social, codigo_cadex)')
+    .select('user_id, empresa_id, ativo, nome, email, criado_em, desativado_em, empresas(razao_social, codigo_cadex)')
     .order('criado_em', { ascending: false });
   if (error) throw error;
   return (data ?? []) as unknown as Representante[];
 }
 
-export function criarRepresentante(p: { empresa_id: string; nome: string; email: string; papel: Representante['papel']; senha: string }) {
-  return chamarAdmin({ acao: 'criar_representante', ...p });
+export function criarRepresentante(p: { empresa_id: string; nome: string; email: string; senha: string }) {
+  return chamarAdmin({ acao: 'criar_representante', ...p, papel: 'empresa' });
 }
 
 /**
  * Aprova um pedido de acesso de empresa (só o gestor). A Edge Function cria a conta, grava o vínculo
  * com o token do gestor e devolve a senha provisória, que só aparece nesta resposta.
  */
-export async function aprovarSolicitacao(solicitacaoId: string, papel: Representante['papel']) {
-  const r = await chamarAdmin({ acao: 'aprovar_solicitacao', solicitacao_id: solicitacaoId, papel });
+export async function aprovarSolicitacao(solicitacaoId: string) {
+  const r = await chamarAdmin({ acao: 'aprovar_solicitacao', solicitacao_id: solicitacaoId, papel: 'empresa' });
   return r as { ok: boolean; user_id: string; email: string; senha: string };
 }
 

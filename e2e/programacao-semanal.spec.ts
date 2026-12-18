@@ -4,7 +4,7 @@ import { instalarBackend } from './apoio/backend';
 import { dia, empresasPadrao, uuid } from './apoio/dados';
 
 // Programação semanal no portal da empresa de telecom (a ter1 dos dados de teste atua em telecom).
-const acesso = { empresa_id: 'ter1', papel: 'representante' as const, nome: 'Maria Representante', email: 'maria@alfa.test' };
+const acesso = { empresa_id: 'ter1', nome: 'Maria Representante', email: 'maria@alfa.test' };
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Dias até a próxima segunda-feira (a semana que a empresa programa agora). */
