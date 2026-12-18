@@ -5,8 +5,9 @@ import { Button, Field, inputClass } from './ui';
 import { dataBR } from './Situacao';
 import { hojeISO, somaDias } from '../lib/empresas';
 import { coordenadaTexto, lerCoordenada } from '../lib/licencas';
+import { caminhoTexto, lerCaminho, metrosCaminho, textoDistancia } from '../lib/caminho';
 import {
-  PRAZO_EMERGENCIA_HORAS, criarComunicacao, normalizarPlacas, validarComunicacao,
+  MAX_ORDEM_SERVICO, OUTRO_TIPO, PRAZO_EMERGENCIA_HORAS, TIPOS_SERVICO, criarComunicacao, normalizarPlacas, validarComunicacao,
   type NovaComunicacao, type TipoComunicacao,
 } from '../lib/comunicacoes';
 
@@ -37,7 +38,9 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
   onFechar: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [tipoServico, setTipoServico] = useState('');
+  const [tipoEscolhido, setTipoEscolhido] = useState('');
+  const [tipoOutro, setTipoOutro] = useState('');
+  const [ordemServico, setOrdemServico] = useState('');
   const [responsavel, setResponsavel] = useState('');
   const [placasTexto, setPlacasTexto] = useState('');
   const [local, setLocal] = useState('');
@@ -47,22 +50,30 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
   const [ocorrido, setOcorrido] = useState('');
   const [protocolo, setProtocolo] = useState('');
   const [ponto, setPonto] = useState('');
-  const [trecho, setTrecho] = useState('');
-  const [usaTrecho, setUsaTrecho] = useState(false);
+  const [caminho, setCaminho] = useState('');
+  const [usaCaminho, setUsaCaminho] = useState(false);
   const [mapaAberto, setMapaAberto] = useState(false);
   const [problema, setProblema] = useState<string | null>(null);
 
   const hoje = hojeISO();
   const emergencia = !programacao && tipo === 'emergencia';
+  const tipos = TIPOS_SERVICO[emergencia ? 'emergencia' : 'programado'];
+  const tipoServico = tipoEscolhido === OUTRO_TIPO ? tipoOutro : tipoEscolhido;
   const titulo = programacao ? 'Novo serviço na programação' : emergencia ? 'Registrar emergência' : 'Registrar serviço programado';
-  // Na programação, o início fica na semana e nunca antes de amanhã (24 horas de antecedência).
-  const amanha = somaDias(hoje, 1);
-  const minInicio = programacao ? (programacao.semana > amanha ? programacao.semana : amanha) : hoje;
+  // O serviço pode ser registrado até o próprio dia, antes de a equipe sair (art. 17); na
+  // programação, o início fica dentro da semana.
+  const minInicio = programacao && programacao.semana > hoje ? programacao.semana : hoje;
+  const lidoCaminho = lerCaminho(caminho);
   const maxInicio = programacao ? somaDias(programacao.semana, 6) : undefined;
 
   const enviar = async () => {
-    const inicioPonto = lerCoordenada(ponto);
-    const fimPonto = usaTrecho ? lerCoordenada(trecho) : null;
+    if (usaCaminho && lidoCaminho.invalida) {
+      setProblema(`Coordenada inválida no caminho: "${lidoCaminho.invalida}". Use lat, lng de Niterói, um ponto por linha.`);
+      return;
+    }
+    const pontos = usaCaminho ? lidoCaminho.pontos : [];
+    const inicioPonto = usaCaminho ? (pontos[0] ? { lng: pontos[0][0], lat: pontos[0][1] } : null) : lerCoordenada(ponto);
+    const fimPonto = usaCaminho && pontos.length >= 2 ? { lng: pontos[pontos.length - 1][0], lat: pontos[pontos.length - 1][1] } : null;
     const dados: NovaComunicacao = {
       empresa_id: empresa.id,
       tipo: emergencia ? 'emergencia' : 'programado',
@@ -71,14 +82,16 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
       placas: normalizarPlacas(placasTexto),
       local_servico: local,
       descricao,
+      ordem_servico: ordemServico,
       inicio_previsto: emergencia ? '' : inicio,
       fim_previsto: emergencia ? (fim || '') : fim,
       ocorrido_em: emergencia ? isoDoCampo(ocorrido) : null,
       protocolo_cisp: emergencia ? protocolo : null,
       inicio_lat: inicioPonto?.lat ?? null,
       inicio_lng: inicioPonto?.lng ?? null,
-      fim_lat: usaTrecho ? (fimPonto?.lat ?? null) : null,
-      fim_lng: usaTrecho ? (fimPonto?.lng ?? null) : null,
+      fim_lat: fimPonto?.lat ?? null,
+      fim_lng: fimPonto?.lng ?? null,
+      trajeto: usaCaminho ? pontos : null,
       programacao_id: programacao?.id ?? null,
     };
     const msg = validarComunicacao(dados, hoje, new Date(), programacao?.semana);
@@ -107,40 +120,59 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
                  ? `Registro posterior da emergência já comunicada ao CISP (153) · cadastro ${empresa.codigo_cadex}`
                  : `Antes de a equipe sair · cadastro ${empresa.codigo_cadex}`}>
       <form aria-label={titulo} className="grid gap-4 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
-        <Field label="Tipo de serviço" required>
-          <input className={inputClass} required value={tipoServico} onChange={(e) => setTipoServico(e.target.value)} />
-        </Field>
+        <div className="space-y-3">
+          <Field label="Tipo de serviço" required>
+            <select className={inputClass} required value={tipoEscolhido} onChange={(e) => setTipoEscolhido(e.target.value)}>
+              <option value="" disabled>Escolha o tipo</option>
+              {tipos.map((t) => <option key={t} value={t}>{t}</option>)}
+              <option value={OUTRO_TIPO}>Outro (descrever)</option>
+            </select>
+          </Field>
+          {tipoEscolhido === OUTRO_TIPO && (
+            <Field label="Qual serviço" required>
+              <input className={inputClass} required value={tipoOutro} onChange={(e) => setTipoOutro(e.target.value)} />
+            </Field>
+          )}
+        </div>
         <Field label="Responsável" required>
           <input className={inputClass} required value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
         </Field>
         <Field label="Placas dos veículos" required hint="Separe por vírgula. Ex.: ABC1234, ABC1D23.">
           <input className={`${inputClass} tabular`} required value={placasTexto} onChange={(e) => setPlacasTexto(e.target.value)} />
         </Field>
-        <Field label="Local do serviço" required hint="Rua, bairro ou número. O local exato é marcado no mapa.">
+        <Field label="Local do serviço" required hint="Rua e número de referência. No mapa, abaixo, marque o ponto ou o caminho do cabo.">
           <input className={inputClass} required value={local} onChange={(e) => setLocal(e.target.value)} />
         </Field>
         <Field label="Descrição do serviço" required>
           <input className={inputClass} required value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </Field>
+        <Field label="Nº da ordem de serviço interna" hint="Opcional. A mesma ordem de serviço que a equipe leva em campo (art. 25).">
+          <input className={`${inputClass} tabular`} maxLength={MAX_ORDEM_SERVICO} value={ordemServico} onChange={(e) => setOrdemServico(e.target.value)} />
+        </Field>
 
         <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 md:col-span-2">
-          <legend className="mb-1 text-sm font-medium text-tinta-800">Local</legend>
+          <legend className="mb-1 text-sm font-medium text-tinta-800">Onde no mapa</legend>
           <label className="inline-flex items-center gap-2 text-sm text-tinta-800">
-            <input type="radio" name="forma-local" checked={!usaTrecho} onChange={() => setUsaTrecho(false)} className="accent-marca-600" />
-            Ponto
+            <input type="radio" name="forma-local" checked={!usaCaminho} onChange={() => setUsaCaminho(false)} className="accent-marca-600" />
+            Um ponto
           </label>
           <label className="inline-flex items-center gap-2 text-sm text-tinta-800">
-            <input type="radio" name="forma-local" checked={usaTrecho} onChange={() => setUsaTrecho(true)} className="accent-marca-600" />
-            Trecho em linha reta
+            <input type="radio" name="forma-local" checked={usaCaminho}
+                   onChange={() => { setUsaCaminho(true); setMapaAberto(true); }} className="accent-marca-600" />
+            Um caminho: de onde o cabo sai até onde chega
           </label>
         </fieldset>
-        <Field label={usaTrecho ? 'Início do trecho (coordenadas)' : 'Ponto (coordenadas)'} required
-               hint="Cole do Google Maps: lat, lng. Deve estar em Niterói.">
-          <input className={`${inputClass} tabular`} required placeholder="-22.895000, -43.123000" value={ponto} onChange={(e) => setPonto(e.target.value)} />
-        </Field>
-        {usaTrecho && (
-          <Field label="Fim do trecho (coordenadas)" required>
-            <input className={`${inputClass} tabular`} required placeholder="-22.895000, -43.123000" value={trecho} onChange={(e) => setTrecho(e.target.value)} />
+        {usaCaminho ? (
+          <Field label="Pontos do caminho (coordenadas)" required className="md:col-span-2"
+                 hint={lidoCaminho.pontos.length >= 2
+                   ? `${lidoCaminho.pontos.length} pontos, cerca de ${textoDistancia(metrosCaminho(lidoCaminho.pontos))}. Marque no mapa ou cole do Google Maps, um ponto por linha (lat, lng), na ordem do cabo.`
+                   : 'Marque no mapa ou cole do Google Maps, um ponto por linha (lat, lng), na ordem do cabo: por exemplo, da caixa de emenda ao prédio.'}>
+            <textarea className={`${inputClass} tabular`} required rows={3} placeholder={'-22.930560, -43.075163\n-22.930800, -43.074900'}
+                      value={caminho} onChange={(e) => setCaminho(e.target.value)} />
+          </Field>
+        ) : (
+          <Field label="Ponto (coordenadas)" required hint="Marque no mapa ou cole do Google Maps: lat, lng. Deve estar em Niterói.">
+            <input className={`${inputClass} tabular`} required placeholder="-22.895000, -43.123000" value={ponto} onChange={(e) => setPonto(e.target.value)} />
           </Field>
         )}
         <div className="md:col-span-2">
@@ -150,10 +182,11 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
           {mapaAberto && (
             <div className="mt-3">
               <Suspense fallback={<div className="h-[360px] rounded-sm border border-tinta-200 bg-tinta-50" />}>
-                <DesenhoArea tipo={usaTrecho ? 'segmento' : 'ponto'} inicio={lerPonto(ponto)} fim={lerPonto(trecho)} area={null} ro={false}
+                <DesenhoArea tipo={usaCaminho ? 'caminho' : 'ponto'} inicio={lerPonto(ponto)} fim={null} area={null} ro={false}
+                             caminho={lidoCaminho.pontos}
                              onChange={(p) => {
                                if (p.inicio !== undefined) setPonto(p.inicio ? coordenadaTexto(p.inicio[1], p.inicio[0]) : '');
-                               if (p.fim !== undefined) setTrecho(p.fim ? coordenadaTexto(p.fim[1], p.fim[0]) : '');
+                               if (p.caminho !== undefined) setCaminho(caminhoTexto(p.caminho));
                              }} />
               </Suspense>
             </div>
@@ -174,7 +207,8 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
           </>
         ) : (
           <>
-            <Field label="Início previsto" required hint={programacao ? 'Dentro da semana, com 24 horas de antecedência.' : undefined}>
+            <Field label="Início previsto" required
+                   hint={programacao ? 'Dentro da semana. Pode ser hoje, desde que antes de a equipe sair.' : 'Pode ser hoje, desde que antes de a equipe sair.'}>
               <input type="date" className={inputClass} required min={minInicio} max={maxInicio} value={inicio} onChange={(e) => setInicio(e.target.value)} />
             </Field>
             <Field label="Fim previsto" required>

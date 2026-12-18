@@ -11,6 +11,8 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 // O dia da semana é o de Brasília, como `dia()`: o processo de teste roda em UTC.
 const ateProximaSegunda = () => { const dow = new Date(`${dia(0)}T12:00:00Z`).getUTCDay() || 7; return 8 - dow; };
 const br = (d: string) => d.split('-').reverse().join('/');
+/** De sexta a domingo, o prazo da próxima semana (quinta, 23h59) já venceu: o envio fica fora do prazo. */
+const prazoVencido = () => [5, 6, 0].includes(new Date(`${dia(0)}T12:00:00Z`).getUTCDay());
 
 const servico = (o: Record<string, unknown>) => ({
   id: uuid(9501), empresa_id: 'ter1', tipo: 'programado', tipo_servico: 'Lançamento de cabo', responsavel: 'Fulano',
@@ -33,7 +35,7 @@ test.describe('programação semanal de serviços', () => {
     const secao = page.getByRole('region', { name: 'Programação semanal' });
     const segunda = dia(ateProximaSegunda());
     await expect(secao.getByLabel('Semana')).toHaveValue(segunda);
-    await expect(secao).toContainText('Envie até quinta-feira');
+    await expect(secao).toContainText(prazoVencido() ? 'O prazo terminou na quinta-feira' : 'Envie até quinta-feira');
     // Só olhar a semana não cria programação no banco.
     expect(backend.de('rpc/abrir_programacao')).toHaveLength(0);
 
@@ -44,7 +46,9 @@ test.describe('programação semanal de serviços', () => {
     await expect(formulario.getByRole('radio', { name: 'Emergência' })).toHaveCount(0);
     const campo = (nome: string) => formulario.getByLabel(new RegExp(`^${nome}`));
     const quarta = iso(new Date(new Date(`${segunda}T12:00:00`).getTime() + 2 * 86400_000));
-    await campo('Tipo de serviço').fill('Troca de poste');
+    // Tipo fora da lista: "Outro" abre o campo para descrever.
+    await campo('Tipo de serviço').selectOption({ label: 'Outro (descrever)' });
+    await campo('Qual serviço').fill('Troca de poste');
     await campo('Responsável').fill('Fulano de Tal');
     await campo('Placas dos veículos').fill('abc1234');
     await campo('Local do serviço').fill('Rua B, 20');
@@ -72,10 +76,44 @@ test.describe('programação semanal de serviços', () => {
 
     await expect(page.getByRole('status')).toContainText('1 serviço comunicado');
     await expect(secao).toContainText('Enviada em');
-    await expect(secao).toContainText('No prazo');
+    await expect(secao).toContainText(prazoVencido() ? 'Fora do prazo' : 'No prazo');
     await expect(secao.getByRole('button', { name: 'Adicionar serviço' })).toHaveCount(0);
     await expect(comunicacoes).toContainText('Troca de poste');
     await expect(comunicacoes).toContainText('Programação semanal');
+  });
+
+  test('serviço para hoje, fora da programação, com o caminho do cabo de ponta a ponta', async ({ page }) => {
+    const backend = await instalarBackend(page, { empresas: empresasPadrao(), acessoEmpresa: acesso });
+    await abrirPortal(page);
+
+    const secao = page.getByRole('region', { name: 'Programação semanal' });
+    await secao.getByRole('button', { name: 'Registrar serviço fora da programação' }).click();
+    const formulario = page.getByRole('form', { name: 'Registrar serviço programado' });
+    const campo = (nome: string) => formulario.getByLabel(new RegExp(`^${nome}`));
+    await campo('Tipo de serviço').selectOption({ label: 'Lançamento ou passagem de cabos em rede existente' });
+    await campo('Nº da ordem de serviço interna').fill('OS 2026/889');
+    await campo('Responsável').fill('Edson');
+    await campo('Placas dos veículos').fill('ABC1D23');
+    await campo('Local do serviço').fill('General Pereira da Silva, 87');
+    await campo('Descrição do serviço').fill('Atendimento a um novo cliente');
+    await formulario.getByRole('radio', { name: /Um caminho/ }).check();
+    await campo('Pontos do caminho').fill('-22.930560, -43.075163\n-22.930800, -43.074900\n-22.930600, -43.074600');
+    await expect(formulario).toContainText('3 pontos, cerca de');
+    // O serviço pode ser de hoje: o registro só precisa vir antes de a equipe sair.
+    await campo('Início previsto').fill(dia(0));
+    await campo('Fim previsto').fill(dia(0));
+    await formulario.getByRole('button', { name: 'Registrar serviço', exact: true }).click();
+
+    await expect.poll(() => backend.de('comunicacoes_servico', 'POST').length).toBe(1);
+    const corpo = backend.de('comunicacoes_servico', 'POST')[0].corpo as Record<string, unknown>;
+    expect(corpo).toMatchObject({
+      tipo: 'programado', inicio_previsto: dia(0), tipo_servico: 'Lançamento ou passagem de cabos em rede existente',
+      ordem_servico: 'OS 2026/889',
+      trajeto: [[-43.075163, -22.93056], [-43.0749, -22.9308], [-43.0746, -22.9306]],
+      inicio_lat: -22.93056, inicio_lng: -43.075163, fim_lat: -22.9306, fim_lng: -43.0746,
+    });
+    expect(corpo).not.toHaveProperty('programacao_id');
+    await expect(page.getByRole('status')).toContainText('Serviço programado registrado para Edson');
   });
 
   test('semana sem serviços: a empresa declara enviando a programação vazia', async ({ page }) => {

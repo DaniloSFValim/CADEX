@@ -19,6 +19,8 @@ export interface ComunicacaoPublica {
   inicio_previsto: string;
   fim_previsto: string;
   comunicado_em: string;
+  /** Caminho do serviço ([lng, lat]), quando a empresa marcou mais que um ponto. */
+  trajeto?: [number, number][] | null;
 }
 
 /** Limite da consulta: as comunicações mais recentes. */
@@ -59,7 +61,7 @@ export function quandoServico(c: Pick<ComunicacaoPublica, 'tipo' | 'ocorrido_em'
   return inicio === fim ? inicio : `${inicio} a ${fim}`;
 }
 
-/** Ponto de início (e linha até o fim, quando há trecho). Coordenadas no formato [lng, lat]. */
+/** Ponto de início e, quando há, a linha do caminho (ou do início ao fim). Coordenadas no formato [lng, lat]. */
 export function comunicacoesParaGeoJSON(lista: ComunicacaoPublica[]): FeatureCollection {
   const features: Feature[] = lista.flatMap((c): Feature[] => {
     if (c.inicio_lat == null || c.inicio_lng == null) return [];
@@ -72,11 +74,11 @@ export function comunicacoesParaGeoJSON(lista: ComunicacaoPublica[]): FeatureCol
       type: 'Feature', properties: propriedades,
       geometry: { type: 'Point', coordinates: [c.inicio_lng, c.inicio_lat] },
     };
-    if (c.fim_lat == null || c.fim_lng == null) return [ponto];
-    const trecho: Feature<LineString> = {
-      type: 'Feature', properties: propriedades,
-      geometry: { type: 'LineString', coordinates: [[c.inicio_lng, c.inicio_lat], [c.fim_lng, c.fim_lat]] },
-    };
+    const linha = c.trajeto && c.trajeto.length >= 2
+      ? c.trajeto
+      : c.fim_lat != null && c.fim_lng != null ? [[c.inicio_lng, c.inicio_lat], [c.fim_lng, c.fim_lat]] : null;
+    if (!linha) return [ponto];
+    const trecho: Feature<LineString> = { type: 'Feature', properties: propriedades, geometry: { type: 'LineString', coordinates: linha } };
     return [ponto, trecho];
   });
   return { type: 'FeatureCollection', features };
@@ -85,8 +87,11 @@ export function comunicacoesParaGeoJSON(lista: ComunicacaoPublica[]): FeatureCol
 /** Janela de exibição, em dias, nos dois sentidos (programado à frente, emergência para trás). */
 export const DIAS_JANELA = 15;
 
-/** Serviço programado segue no mapa por 7 dias depois do fim (depois, vai para o arquivo). */
-export const DIAS_APOS_FIM_PROGRAMADO = 7;
+/** Serviço programado segue no mapa até o fim do dia seguinte ao último dia do serviço. */
+export const DIAS_APOS_FIM_PROGRAMADO = 1;
+
+/** Emergência fica no mapa por 24 horas contadas do registro no CADEX (não do fato). */
+export const HORAS_EMERGENCIA_NO_MAPA = 24;
 
 /** Dia de hoje em Niterói, em AAAA-MM-DD, independentemente do fuso de quem consulta. */
 export function hojeNiteroi(agora: Date = new Date()): string {
@@ -106,20 +111,20 @@ export function acontecendoEm(c: ComunicacaoPublica, dia: string): boolean {
 }
 
 /**
- * Janela de cada modalidade: programado de 15 dias à frente até 7 dias depois do fim;
- * emergência de 15 dias atrás até hoje. Espelha a view comunicacoes_publicas.
+ * Janela de cada modalidade: programado de 15 dias à frente até o dia seguinte ao fim;
+ * emergência por 24 horas do registro no CADEX. Espelha a view comunicacoes_publicas.
  */
-export function naJanela(c: ComunicacaoPublica, hoje: string): boolean {
+export function naJanela(c: ComunicacaoPublica, hoje: string, agora: Date = new Date()): boolean {
   if (c.tipo === 'programado') {
     return c.fim_previsto >= somarDias(hoje, -DIAS_APOS_FIM_PROGRAMADO) && c.inicio_previsto <= somarDias(hoje, DIAS_JANELA);
   }
-  return c.fim_previsto >= somarDias(hoje, -DIAS_JANELA) && c.inicio_previsto <= hoje;
+  return agora.getTime() - new Date(c.comunicado_em).getTime() <= HORAS_EMERGENCIA_NO_MAPA * 3_600_000;
 }
 
 /**
  * O que o mapa mostra. Por padrão, só o que acontece hoje. Com o filtro
- * ampliado, a janela de 15 dias de cada modalidade.
+ * ampliado, a janela de cada modalidade.
  */
-export function filtrarComunicacoes(lista: ComunicacaoPublica[], ampliado: boolean, hoje: string): ComunicacaoPublica[] {
-  return ampliado ? lista.filter((c) => naJanela(c, hoje)) : lista.filter((c) => acontecendoEm(c, hoje));
+export function filtrarComunicacoes(lista: ComunicacaoPublica[], ampliado: boolean, hoje: string, agora: Date = new Date()): ComunicacaoPublica[] {
+  return ampliado ? lista.filter((c) => naJanela(c, hoje, agora)) : lista.filter((c) => acontecendoEm(c, hoje));
 }

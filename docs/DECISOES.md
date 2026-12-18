@@ -421,3 +421,35 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   agora dizem "Seu perfil é só de consulta.", como já fazia a de empresa nova. Na ficha da licença, o CISP vê só a
   prévia com marca d'água, sem aparecer como fiscal emissor nem preencher o nome da secretária.
 - O CISP continua trocando a própria senha em "Minha conta": é segurança da conta dele, não alteração do cadastro.
+
+### Serviço até o dia, caminho do cabo e mapa curto (18/12/2026)
+- Uma empresa de telecom (cliente novo, serviço que surge na véspera) disse que é difícil saber os serviços com tanta
+  antecedência. Conferido no Diário Oficial: o art. 17 da Resolução Conjunta nº 001/2026 manda registrar "antes do
+  deslocamento das equipes" e não fixa 24 horas. O CADEX exigia 24 horas contadas da meia-noite do dia do serviço (na
+  prática, até o fim do dia retrasado) e recusava todo serviço para o dia seguinte, enquanto a tela deixava escolher a
+  data e o erro só vinha no fim. O gestor decidiu aceitar até a véspera ou o próprio dia do serviço. O banco grava o
+  momento do registro (`comunicado_em`), que prova se ele veio antes ou depois da equipe na rua; não há campo de hora.
+  Vale para o avulso, para o item de programação (no envio, nenhum item pode ter começado antes) e para a nova data de
+  um adiamento (migração `20261228120000`, teste `85`). A programação semanal e o prazo de quinta continuam.
+- O formulário troca "Ponto / Trecho em linha reta" por "Um ponto / Um caminho: de onde o cabo sai até onde chega":
+  cada clique no mapa acrescenta um ponto (ou cola-se um ponto por linha), com o comprimento aproximado. O caminho
+  (`trajeto`, 2 a 100 pontos em Niterói) é o "roteiro do serviço" do art. 17; início e fim repetem as pontas. A dica
+  "O local exato é marcado no mapa" saiu: confundia o endereço do cliente com o lugar do serviço.
+- Na seção da programação há "Registrar serviço fora da programação", e "Serviços e emergências" lembra que cliente
+  novo é serviço programado, não emergência (art. 18): sem o registro no próprio dia, a saída fácil seria a emergência.
+- Mapa público: o gestor decidiu que o serviço fica pouco tempo. Programado: até o fim do dia seguinte ao último dia
+  (antes, 7 dias depois do fim), para não sumir com a equipe ainda na rua num serviço de vários dias. Emergência: 24
+  horas contadas do registro no CADEX (antes, 15 dias do fato), porque o registro chega até 72 horas depois do fato e
+  contar do fato esconderia a emergência registrada no dia seguinte.
+- Tipo de serviço virou lista suspensa (`TIPOS_SERVICO`): para o programado, a manutenção do art. 15 (lançamento ou
+  passagem de cabos em rede existente, emenda, ajuste ou troca de componentes, manutenção em rede aérea e em dutos ou
+  caixas existentes, retirada de cabos sem uso); para a emergência, o que o art. 18 descreve. "Outro" abre um campo
+  para descrever. O banco segue guardando texto, então a lista muda sem migração e os registros antigos ficam. O
+  lote continua com o tipo escrito em cada linha.
+- Nova "ordem de serviço interna" (`ordem_servico`, opcional, até 60 caracteres): o número da ordem que a equipe leva
+  em campo (art. 25), para o fiscal conferir o registro com o papel da equipe. Fica fora da consulta pública, como
+  placas e responsável, e o adiamento a copia.
+- Em aberto: placas e responsável continuam obrigatórios já na programação da semana anterior, embora o art. 17 não
+  os exija para a manutenção (aparecem nos arts. 19 e 25). Se as empresas reclamarem, decidir se podem ser
+  completados até a saída da equipe. Também em aberto: se "lançamento de rede" para cliente novo é manutenção
+  (art. 15, passagem de cabos) ou obra (art. 10, expansão estrutural de redes, com licença).

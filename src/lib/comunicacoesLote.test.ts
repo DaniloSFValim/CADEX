@@ -40,6 +40,6 @@ describe('montarLote', () => {
     const m = montarLote(linhas, { ...base, inicio_previsto: '2026-11-30' }, HOJE, AGORA);
     expect(m.comunicacoes).toEqual([]);
     expect(m.erros).toHaveLength(2);
-    expect(m.erros[0].mensagem).toMatch(/antes do início/);
+    expect(m.erros[0].mensagem).toMatch(/até o dia do serviço/);
   });
 });

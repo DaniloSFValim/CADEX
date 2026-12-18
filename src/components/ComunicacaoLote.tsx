@@ -28,8 +28,8 @@ export default function ComunicacaoLote({ empresaId, onRegistrado, programacao }
   const [prontas, setProntas] = useState<number | null>(null);
   const [problema, setProblema] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const amanha = somaDias(hojeISO(), 1);
-  const minInicio = programacao ? (programacao.semana > amanha ? programacao.semana : amanha) : hojeISO();
+  // Até o próprio dia do serviço, antes de a equipe sair; na programação, dentro da semana.
+  const minInicio = programacao && programacao.semana > hojeISO() ? programacao.semana : hojeISO();
   const maxInicio = programacao ? somaDias(programacao.semana, 6) : undefined;
 
   const base = () => ({

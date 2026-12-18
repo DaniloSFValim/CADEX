@@ -67,7 +67,7 @@ test.describe('obras e serviços', () => {
 
     // Sem nenhuma comunicação, as camadas de serviço continuam na legenda, dizendo que não há nada.
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleName(/nenhum comunicado agora/);
-    await expect(camada(page, /Emergência/)).toHaveAccessibleName(/nenhuma nos últimos 15 dias/);
+    await expect(camada(page, /Emergência/)).toHaveAccessibleName(/nenhuma registrada nas últimas 24 horas/);
     await expect(camada(page, /Serviço programado/)).toHaveAccessibleDescription(/registrou no CADEX antes de começar/);
     // Nenhuma obra no mapa de serviços: nem licenciada, nem da Prefeitura.
     await expect(camada(page, /Obra licenciada/)).toHaveCount(0);

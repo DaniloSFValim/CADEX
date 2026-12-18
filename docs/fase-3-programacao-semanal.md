@@ -20,7 +20,7 @@ Este documento registra como as empresas de telecom informam a programação de 
   - Há uma programação por empresa e semana, sempre começando na segunda-feira.
   - A empresa grava só pelas funções. `abrir_programacao(semana)` aceita da semana atual até 4 semanas à frente e só para empresa de telecom. `enviar_programacao(id)` registra o envio.
   - No envio, o `comunicado_em` dos itens passa a ser o momento do envio.
-  - Cada item ainda exige 24 horas de antecedência. Por isso o envio é recusado enquanto houver item que comece em menos de 24 horas.
+  - Cada item pode ser registrado e enviado até o próprio dia do início (art. 17: antes de a equipe sair). O envio é recusado se algum item começou em dia anterior ao do envio. Até 18/12/2026 eram 24 horas de antecedência (`20261228120000`).
   - Uma programação vazia enviada declara que não haverá serviço na semana.
 - **Rascunho**
   - Itens de programação não enviada não aparecem no mapa público.
@@ -29,7 +29,7 @@ Este documento registra como as empresas de telecom informam a programação de 
 - **Confirmação (`confirmar_execucao`)**
   - A situação só pode ser `executada`, `cancelada` ou `adiada`.
   - `executada` só vale depois do início. Cancelamento e adiamento exigem motivo.
-  - O adiamento cria uma nova comunicação com a nova data, ligada à original por `remarcada_de`. A nova comunicação também exige 24 horas de antecedência.
+  - O adiamento cria uma nova comunicação com a nova data (a partir de hoje) e o mesmo local ou caminho, ligada à original por `remarcada_de`.
   - A confirmação é definitiva. Nem o gestor a altera depois.
   - Só a empresa confirma os próprios serviços. Gestor, CISP e licenciador só leem (decisão de 16/12/2026, migração `20261219120000_confirmacao_so_empresa`, teste `76_confirmacao_so_empresa`): `confirmar_execucao` aceita apenas quem responde pela empresa, e o gatilho `csp_confirmacao_so_empresa` barra qualquer outra pessoa conectada que tente tirar o serviço de "prevista", inclusive por UPDATE direto. Manutenção sem usuário na requisição (SQL editor, chave de serviço) não é barrada.
   - Emergência já nasce `executada`.
@@ -42,7 +42,7 @@ Este documento registra como as empresas de telecom informam a programação de 
   - Colunas e janela não mudam.
 - **Consulta pública "Obras e serviços"** (decisão do gestor de 16/12/2026)
   - Obras e serviços ficam juntos, num mapa e numa lista (`/consulta/mapa`, `?vista=lista`). A legenda é o filtro: obra licenciada (em execução ou programada; encerrada), obra pública sem licença, serviço programado e emergência, cada um com contagem e uma definição prática. Camada vazia continua na legenda dizendo que não há nada.
-  - Os serviços seguem a janela da view (programado: 15 dias antes a 7 depois; emergência: 15 dias). O período de 12 meses a 5 anos vale só para as obras licenciadas.
+  - Os serviços seguem a janela da view (programado: 15 dias antes até o dia seguinte ao fim; emergência: 24 horas do registro, desde 18/12/2026). O período de 12 meses a 5 anos vale só para as obras licenciadas.
   - As placas dos veículos saíram da view pública (`20261222120000_placas_fora_da_consulta`); o CISP e os servidores continuam vendo-as na área restrita.
   - `/consulta/servicos` leva à lista. Não há página própria por serviço: a comunicação é aviso da empresa, não licença.
 - **Painel (`painel_programacao(semana)`)**

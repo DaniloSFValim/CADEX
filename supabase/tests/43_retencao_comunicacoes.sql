@@ -46,10 +46,20 @@ begin
     hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1),
     ('00000000-0000-4000-8000-000000004313', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua F', 'Reparo',
     hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1);
-  update comunicacoes_servico set inicio_previsto = hoje - 10, fim_previsto = hoje - 10
+  -- No mapa, a emergência conta 24 horas do registro (não do fato): 4312 tem o
+  -- fato de 2 dias atrás, mas acabou de ser registrada; 4313 foi registrada há 25 horas.
+  update comunicacoes_servico set inicio_previsto = hoje - 2, fim_previsto = hoje - 2
    where id = '00000000-0000-4000-8000-000000004312';
-  update comunicacoes_servico set inicio_previsto = hoje - 20, fim_previsto = hoje - 20
+  update comunicacoes_servico set comunicado_em = now() - interval '25 hours'
    where id = '00000000-0000-4000-8000-000000004313';
+
+  -- Programado que terminou ontem (ainda no mapa) e anteontem (já saiu).
+  insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
+    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
+  values ('00000000-0000-4000-8000-000000004304', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua G', 'Manutenção',
+    hoje - 3, hoje - 1, now() - interval '5 days', -22.9, -43.1),
+    ('00000000-0000-4000-8000-000000004305', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua H', 'Manutenção',
+    hoje - 3, hoje - 2, now() - interval '5 days', -22.9, -43.1);
 
   -- Janela pública.
   select count(*) into n from comunicacoes_publicas
@@ -59,9 +69,13 @@ begin
   perform pg_temp.assert(n = 0, 'programado a 20 dias não deveria aparecer');
   select count(*) into n from comunicacoes_publicas
    where id in ('00000000-0000-4000-8000-000000004311', '00000000-0000-4000-8000-000000004312');
-  perform pg_temp.assert(n = 2, 'emergência de hoje e de 10 dias atrás deveria estar na janela');
+  perform pg_temp.assert(n = 2, 'emergência registrada agora deveria estar no mapa, mesmo com o fato de 2 dias atrás');
   select count(*) into n from comunicacoes_publicas where id = '00000000-0000-4000-8000-000000004313';
-  perform pg_temp.assert(n = 0, 'emergência de 20 dias atrás não deveria aparecer');
+  perform pg_temp.assert(n = 0, 'emergência registrada há 25 horas não deveria aparecer');
+  select count(*) into n from comunicacoes_publicas where id = '00000000-0000-4000-8000-000000004304';
+  perform pg_temp.assert(n = 1, 'programado que terminou ontem deveria seguir no mapa');
+  select count(*) into n from comunicacoes_publicas where id = '00000000-0000-4000-8000-000000004305';
+  perform pg_temp.assert(n = 0, 'programado que terminou anteontem não deveria aparecer');
 
   -- Retenção: venceu há 5 anos e 10 dias (sai); venceu há 30 dias e há
   -- 5 anos menos 1 dia (ficam).

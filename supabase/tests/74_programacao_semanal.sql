@@ -207,7 +207,7 @@ begin
     'programação da semana em curso deveria ficar fora do prazo');
 end $$;
 
--- 6. Envio recusado com item a menos de 24 horas (dados ajustados como dono da tabela).
+-- 6. Envio recusado com item que começou antes do dia do envio (dados ajustados como dono da tabela).
 do $$
 declare
   semana date := semana_atual_niteroi() + 14;
@@ -224,12 +224,12 @@ begin
   returning id into item;
   reset role;
   alter table comunicacoes_servico disable trigger user;
-  update comunicacoes_servico set inicio_previsto = hoje_niteroi(), fim_previsto = hoje_niteroi() where id = item;
+  update comunicacoes_servico set inicio_previsto = hoje_niteroi() - 1, fim_previsto = hoje_niteroi() where id = item;
   alter table comunicacoes_servico enable trigger user;
   set local role cadex_test_app;
   perform set_config('cadex.test_user_id', '00000000-0000-4000-8000-000000007402', true);
   perform set_config('cadex.test_aal', 'aal2', true);
-  perform pg_temp.recusa(format('select enviar_programacao(%L)', prog), 'menos de 24 horas');
+  perform pg_temp.recusa(format('select enviar_programacao(%L)', prog), 'antes do envio');
   perform remover_item_programacao(item);
   perform enviar_programacao(prog);
   reset role;

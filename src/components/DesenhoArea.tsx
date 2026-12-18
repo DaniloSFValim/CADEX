@@ -4,6 +4,7 @@ import { estiloBase } from './MapaObras';
 import { problemaArea, type Anel, type Segmento } from '../lib/areaTrecho';
 import { Button } from './ui';
 import { MAPA_LOCALE } from '../lib/mapaLocale';
+import { metrosCaminho, textoDistancia } from '../lib/caminho';
 
 export type TipoTrecho = 'ponto' | 'segmento' | 'area';
 type Ponto = [number, number]; // [longitude, latitude]
@@ -21,11 +22,13 @@ const NITEROI: maplibregl.LngLatBoundsLike = [[-43.135, -22.995], [-42.955, -22.
 /**
  * Com "segmentos" informado (só o formulário de licença), o tipo segmento marca vários trechos
  * de rua no mesmo trecho: cada par de cliques é um segmento, e o próximo clique começa outro.
+ * O tipo caminho (registro de serviço) é uma linha só: cada clique acrescenta um ponto, na ordem
+ * do cabo, de onde ele sai até onde chega.
  */
-export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascunho = [], onChange, ro }: {
-  tipo: TipoTrecho; inicio: Ponto | null; fim: Ponto | null; area: Anel | null;
-  segmentos?: Segmento[]; rascunho?: Ponto[];
-  onChange: (p: { inicio?: Ponto | null; fim?: Ponto | null; area?: Anel | null; segmentos?: Segmento[]; rascunho?: Ponto[] }) => void;
+export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascunho = [], caminho = [], onChange, ro }: {
+  tipo: TipoTrecho | 'caminho'; inicio: Ponto | null; fim: Ponto | null; area: Anel | null;
+  segmentos?: Segmento[]; rascunho?: Ponto[]; caminho?: Ponto[];
+  onChange: (p: { inicio?: Ponto | null; fim?: Ponto | null; area?: Anel | null; segmentos?: Segmento[]; rascunho?: Ponto[]; caminho?: Ponto[] }) => void;
   ro: boolean;
 }) {
   const multi = tipo === 'segmento' && segmentos !== undefined;
@@ -33,8 +36,8 @@ export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascun
   const mapa = useRef<maplibregl.Map | null>(null);
   const pronto = useRef(false);
   // O evento de clique é registrado uma vez: a referência garante que ele use o valor atual.
-  const atual = useRef({ tipo, inicio, fim, area, segmentos, rascunho, multi, onChange, ro });
-  atual.current = { tipo, inicio, fim, area, segmentos, rascunho, multi, onChange, ro };
+  const atual = useRef({ tipo, inicio, fim, area, segmentos, rascunho, caminho, multi, onChange, ro });
+  atual.current = { tipo, inicio, fim, area, segmentos, rascunho, caminho, multi, onChange, ro };
 
   useEffect(() => {
     let vivo = true;
@@ -61,6 +64,7 @@ export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascun
         if (v.ro) return;
         const c: Ponto = [e.lngLat.lng, e.lngLat.lat];
         if (v.tipo === 'ponto') v.onChange({ inicio: c, fim: null });
+        else if (v.tipo === 'caminho') v.onChange({ caminho: [...v.caminho, c] });
         else if (v.multi) {
           // Como no Google Earth: cada clique acrescenta um ponto ao traçado; "Concluir segmento" o fecha.
           v.onChange({ rascunho: [...(v.rascunho ?? []), c] });
@@ -80,19 +84,22 @@ export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascun
   }, []);
 
   // Redesenha sempre que o formulário muda a marcação.
-  useEffect(() => { desenhar(); }, [tipo, inicio, fim, area, segmentos, rascunho]);
+  useEffect(() => { desenhar(); }, [tipo, inicio, fim, area, segmentos, rascunho, caminho]);
 
   // Lê a marcação pela referência: o mapa carrega depois dos dados, e a função registrada no
   // carregamento desenharia a marcação da primeira renderização, já vencida.
   function desenhar() {
-    const { tipo, inicio, fim, area, segmentos, rascunho, multi } = atual.current;
+    const { tipo, inicio, fim, area, segmentos, rascunho, caminho, multi } = atual.current;
     const m = mapa.current;
     if (!m || !pronto.current) return;
     const fonte = m.getSource('marcas') as maplibregl.GeoJSONSource | undefined;
     if (!fonte) return;
     const features: GeoJSON.Feature[] = [];
     const ponto = (c: Ponto): GeoJSON.Feature => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } });
-    if (multi) {
+    if (tipo === 'caminho') {
+      if (caminho.length >= 2) features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: caminho } });
+      for (const c of caminho) features.push(ponto(c));
+    } else if (multi) {
       for (const seg of segmentos ?? []) {
         features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: seg } });
         for (const c of seg) features.push(ponto(c));
@@ -114,6 +121,12 @@ export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascun
   const qtdSegmentos = segmentos?.length ?? 0;
   const instrucao = tipo === 'ponto'
     ? (inicio ? 'Ponto marcado. Clique de novo para trocar.' : 'Clique no mapa para marcar o ponto.')
+    : tipo === 'caminho'
+      ? (caminho.length === 0
+          ? 'Clique onde o cabo sai (por exemplo, a caixa de emenda) e depois em cada dobra, até onde ele chega.'
+          : caminho.length === 1
+            ? 'Clique no próximo ponto do caminho.'
+            : `${caminho.length} pontos, cerca de ${textoDistancia(metrosCaminho(caminho))}. Clique para continuar o caminho.`)
     : multi
       ? (rascunho.length === 0
           ? (qtdSegmentos
@@ -174,7 +187,17 @@ export default function DesenhoArea({ tipo, inicio, fim, area, segmentos, rascun
             </Button>
           </>
         )}
-        {!ro && !multi && tipo !== 'area' && (inicio || fim) && (
+        {!ro && tipo === 'caminho' && caminho.length > 0 && (
+          <>
+            <Button variant="secondary" className="px-3! py-1.5!" onClick={() => onChange({ caminho: caminho.slice(0, -1) })}>
+              Desfazer último ponto
+            </Button>
+            <Button variant="secondary" className="px-3! py-1.5!" onClick={() => onChange({ caminho: [] })}>
+              Limpar caminho
+            </Button>
+          </>
+        )}
+        {!ro && !multi && tipo !== 'area' && tipo !== 'caminho' && (inicio || fim) && (
           <Button variant="secondary" className="px-3! py-1.5!" onClick={() => onChange({ inicio: null, fim: null })}>
             Limpar marcação
           </Button>

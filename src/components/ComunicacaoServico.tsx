@@ -71,13 +71,13 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
           <p className="font-display text-base font-bold text-tinta-900">Serviço programado: registrar no CADEX antes de a equipe sair</p>
           <p className="mt-1 text-sm text-tinta-800">
             Manutenção rotineira não tem licença: a empresa declara no CADEX o local e o período do serviço{' '}
-            <strong className="text-tinta-900">antes</strong> de a equipe sair (Resolução Conjunta nº 001/2026, art. 17).
-            Pode registrar um serviço por vez ou vários locais de uma vez. <strong className="text-tinta-900">Não se comunica ao CISP.</strong>
+            <strong className="text-tinta-900">antes</strong> de a equipe sair (Resolução Conjunta nº 001/2026, art. 17), até no próprio dia
+            do serviço. Pode registrar um serviço por vez ou vários locais de uma vez. <strong className="text-tinta-900">Não se comunica ao CISP.</strong>
           </p>
           {programacaoSemanal && (
             <p className="mt-1 text-sm text-tinta-800">
-              Os serviços da semana vão na <strong className="text-tinta-900">programação semanal</strong>. Registre aqui só o que surgir
-              depois do envio: fica marcado como fora da programação.
+              Os serviços já previstos para a semana vão na <strong className="text-tinta-900">programação semanal</strong>. O que surgir
+              depois do envio (um cliente novo, por exemplo) é registrado aqui, até o dia do serviço: fica marcado como fora da programação.
             </p>
           )}
         </div>
@@ -92,6 +92,10 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
           <p className="mt-1 text-sm text-tinta-800">
             <strong className="text-tinta-900">2.</strong> Depois, registre a emergência no CADEX com esse protocolo, em até {PRAZO_EMERGENCIA_HORAS} horas
             do fato. O registro no CADEX não substitui a ligação.
+          </p>
+          <p className="mt-1 text-sm text-tinta-800">
+            Emergência é só o que não podia ser programado: risco iminente à vida, à segurança ou ao patrimônio, ou serviço essencial
+            interrompido para a coletividade (art. 18). Instalar um cliente novo é serviço programado.
           </p>
         </div>
       </div>
@@ -121,6 +125,7 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
                 {c.tipo === 'emergencia' && c.ocorrido_em
                   ? `Fato em ${new Date(c.ocorrido_em).toLocaleString('pt-BR')}`
                   : `${dataBR(c.inicio_previsto)} a ${dataBR(c.fim_previsto)}`}
+                {c.ordem_servico ? ` · OS ${c.ordem_servico}` : ''}
                 {' · '}responsável {c.responsavel} · placas {c.placas.join(', ')}
                 {c.tipo === 'emergencia' ? (c.protocolo_cisp ? ` · protocolo CISP ${c.protocolo_cisp}` : ' · sem protocolo CISP') : ''}
                 {c.execucao_motivo ? ` · motivo: ${c.execucao_motivo}` : ''}

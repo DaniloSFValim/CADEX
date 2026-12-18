@@ -37,7 +37,8 @@ test.describe('portal das empresas', () => {
     const campo = (nome: string) => formulario.getByLabel(new RegExp(`^${nome}`));
     const amanha = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
     const depois = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
-    await campo('Tipo de serviço').fill('Reparo de rede');
+    await campo('Tipo de serviço').selectOption({ label: 'Emenda de fios ou cabos' });
+    await campo('Nº da ordem de serviço interna').fill('OS-4471');
     await campo('Responsável').fill('Fulano de Tal');
     await campo('Ponto \\(coordenadas\\)').fill('-22.900000, -43.120000');
     await campo('Placas dos veículos').fill('abc-1234');
@@ -49,7 +50,10 @@ test.describe('portal das empresas', () => {
 
     await expect.poll(() => backend.de('comunicacoes_servico', 'POST').length).toBe(1);
     const corpo = backend.de('comunicacoes_servico', 'POST')[0].corpo as Record<string, unknown>;
-    expect(corpo).toMatchObject({ empresa_id: 'ter1', responsavel: 'Fulano de Tal', placas: ['ABC1234'], tipo: 'programado' });
+    expect(corpo).toMatchObject({
+      empresa_id: 'ter1', responsavel: 'Fulano de Tal', placas: ['ABC1234'], tipo: 'programado',
+      tipo_servico: 'Emenda de fios ou cabos', ordem_servico: 'OS-4471',
+    });
     await expect(page.getByRole('status')).toContainText('Serviço programado registrado para Fulano de Tal');
   });
 
@@ -71,7 +75,7 @@ test.describe('portal das empresas', () => {
     await expect(formulario.getByRole('radio')).toHaveCount(2); // só ponto ou trecho: o tipo vem do botão
     const campo = (nome: string) => formulario.getByLabel(new RegExp(`^${nome}`));
     const termino = new Date(Date.now() + 86400_000).toISOString().slice(0, 10);
-    await campo('Tipo de serviço').fill('Rompimento de cabo');
+    await campo('Tipo de serviço').selectOption({ label: 'Rompimento de cabo ou de rede' });
     await campo('Responsável').fill('Plantão');
     await campo('Placas dos veículos').fill('abc1234');
     await campo('Local do serviço').fill('Rua B, 20');
@@ -95,7 +99,7 @@ test.describe('portal das empresas', () => {
     await expect.poll(() => backend.de('comunicacoes_servico', 'POST').length).toBe(1);
     const corpo = backend.de('comunicacoes_servico', 'POST')[0].corpo as Record<string, unknown>;
     expect(corpo).toMatchObject({
-      empresa_id: 'ter1', tipo: 'emergencia', tipo_servico: 'Rompimento de cabo', placas: ['ABC1234'],
+      empresa_id: 'ter1', tipo: 'emergencia', tipo_servico: 'Rompimento de cabo ou de rede', placas: ['ABC1234'],
       protocolo_cisp: 'PROTO-2026-77', inicio_lat: -22.9, inicio_lng: -43.12, inicio_previsto: expect.any(String),
     });
     expect(typeof corpo.ocorrido_em).toBe('string');
@@ -146,7 +150,7 @@ test.describe('portal das empresas', () => {
     const campo = (nome: string) => formulario.getByLabel(new RegExp(`^${nome}`));
     const amanha = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
     const depois = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
-    await campo('Tipo de serviço').fill('Manutenção de rede');
+    await campo('Tipo de serviço').selectOption({ label: 'Manutenção preventiva em rede aérea' });
     await campo('Responsável').fill('Fulano de Tal');
     await campo('Ponto \\(coordenadas\\)').fill('-22.900000, -43.120000');
     await campo('Placas dos veículos').fill('XYZ');
