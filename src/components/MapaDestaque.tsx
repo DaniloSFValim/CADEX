@@ -145,11 +145,6 @@ export default function MapaDestaque() {
           onIntervencao={(dados) => { setFoco(null); setIntervencaoSel(dados); }} />
         {intervencaoSel && <FichaIntervencao dados={intervencaoSel} onFechar={() => setIntervencaoSel(null)} />}
       </div>
-      {servicos && (
-        <p className="mt-2 text-xs text-ink-muted">
-          Não encontrou a equipe? A emergência é comunicada primeiro ao CISP (153) e pode entrar no CADEX até 72 horas depois do fato.
-        </p>
-      )}
       <div className="mt-6">
         <RelacaoMapa
           titulo={servicos ? 'Serviços no mapa' : 'Obras no mapa'}
@@ -157,6 +152,12 @@ export default function MapaDestaque() {
           vazio={servicos ? 'Nenhum serviço programado ou emergência no mapa agora.' : 'Nenhuma obra no mapa nos últimos 12 meses.'}
           verTodos={{ href: servicos ? '/consulta/mapa?vista=lista' : '/consulta/mapa?mapa=obras&vista=lista' }} />
       </div>
+      {/* Nota de pé, depois da relação: o mapa e o que está nele vêm primeiro. */}
+      {servicos && (
+        <p className="mt-3 text-xs text-ink-muted">
+          Não encontrou a equipe? A emergência é comunicada primeiro ao CISP (153) e pode entrar no CADEX até 72 horas depois do fato.
+        </p>
+      )}
     </>
   );
 }

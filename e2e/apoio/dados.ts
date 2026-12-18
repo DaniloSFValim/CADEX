@@ -4,11 +4,18 @@ import type { LicencaComTrechos } from '../../src/lib/licencas';
 /** Id no formato de UUID, estável e legível: uuid(7) → 00000000-0000-4000-8000-000000000007. */
 export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** Data de hoje mais n dias (a aplicação usa a data real; os dados de teste andam junto). */
-export const dia = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+/**
+ * Data de hoje em Niterói mais n dias (a aplicação usa a data real de Brasília; os dados de teste andam
+ * junto). O processo dos testes roda em UTC e o navegador em America/Sao_Paulo: entre 21h e meia-noite
+ * de Brasília, o dia local do processo já seria o seguinte e a emergência "de hoje" cairia no futuro.
+ */
+export const dia = (n: number) => {
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const d = new Date(`${hoje}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 
 export function empresa(id: string, razao: string, tipo: Empresa['tipo'], extra: Partial<Empresa> = {}): Empresa {
   return {
