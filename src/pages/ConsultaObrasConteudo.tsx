@@ -12,7 +12,6 @@ import { consultaPublica } from '../lib/empresas';
 import { buscarComunicacoesPublicas, hojeNiteroi, naJanela, type ComunicacaoPublica } from '../lib/comunicacoesPublicas';
 import { buscarIntervencoesPublicas, intervencoesParaGeoJSON, type IntervencaoPublica } from '../lib/intervencoesPublicas';
 import { MAPAS, ORDEM_MAPAS, camadasIniciais, mapaDaUrl, type Camada, type MapaPublico } from '../lib/camadasPublicas';
-import { Aviso } from '../components/Aviso';
 import type { ItemLista } from '../lib/listaPublica';
 import { RelacaoMapa } from '../components/obras/RelacaoMapa';
 import { itemDeComunicacao, itemDeIntervencao, itemDeObra, type EmpresaDoItem } from '../lib/itensPublicos';
@@ -277,7 +276,8 @@ export default function ConsultaObras() {
   }
 
   const comPeriodo = mapaPub === 'obras' && marcadas.some((c) => c.startsWith('obras'));
-  const avisoVazio = semRegistro && (
+  // Só depois de carregar: antes disso, "nada no mapa" piscava acima da legenda e a empurrava.
+  const avisoVazio = obras !== null && semRegistro && (
     <p role="status" className="text-sm text-tinta-600">
       Nada {lista ? 'na lista' : 'no mapa'} com as camadas marcadas{comPeriodo ? ' e o período escolhido' : ''}. Marque outras camadas na legenda{comPeriodo ? ' ou escolha um período maior' : ''}.
     </p>
@@ -318,9 +318,10 @@ export default function ConsultaObras() {
               <div className="relative min-h-0 flex-1">{mapa}</div>
             </section>
           )}
-          {/* Painel lateral: a ficha do que foi clicado, a relação do que está no mapa, a legenda (que é o
-              filtro) e os dados abertos. No celular o painel fica abaixo do mapa, então a relação vem logo
-              depois dele. Na lista, a legenda vem antes, para o filtro não ficar no fim da página. */}
+          {/* Painel lateral: a ficha do que foi clicado, a legenda (que é o filtro), a relação do que está
+              no mapa, os dados abertos e, no pé, o aviso para quem fiscaliza. No celular o painel fica abaixo
+              do mapa, então a legenda vem logo depois dele. Na lista, o painel vem antes, para o filtro não
+              ficar no fim da página. */}
           <aside aria-label="Detalhes" className={`flex flex-col gap-4 border-t border-tinta-200 bg-tinta-50 p-4 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 ${lista ? 'max-lg:order-first max-lg:border-b max-lg:border-t-0' : ''}`}>
             {!lista && selecionada && (
               <FichaObra obra={selecionada} onFechar={() => setFoco(null)} detalhes={detalhesDaObra(selecionada, rotulos)} lateral />
@@ -330,19 +331,21 @@ export default function ConsultaObras() {
             )}
             <ErrorNote error={error} />
             {avisoVazio}
+            <LegendaCamadas mapa={mapaPub} marcadas={marcadas} contagens={contagens} onMudar={setCamadasMarcadas} />
             {!lista && !semRegistro && (
               <RelacaoMapa titulo={mapaPub === 'servicos' ? 'Serviços no mapa' : 'Obras no mapa'}
                            itens={itensLista} hoje={hoje} onVer={verNoMapa} vazio=""
                            verTodos={{ onClick: () => mudarVista(true) }} />
             )}
-            {/* O mapa não mostra a emergência no instante em que ela acontece: quem fiscaliza precisa saber disso. */}
-            {mapaPub === 'servicos' && (
-              <Aviso titulo="Não encontrou a equipe no mapa?">
-                A manutenção programada precisa estar no CADEX antes de a equipe sair. A emergência é comunicada primeiro ao CISP (153) e pode entrar no CADEX até 72 horas depois do fato.
-              </Aviso>
-            )}
-            <LegendaCamadas mapa={mapaPub} marcadas={marcadas} contagens={contagens} onMudar={setCamadasMarcadas} />
             {mapaPub === 'obras' && linkDados}
+            {/* O mapa não mostra a emergência no instante em que ela acontece: quem fiscaliza precisa saber
+                disso, mas como nota de pé, sem disputar com a legenda e a relação. */}
+            {mapaPub === 'servicos' && (
+              <p className="text-xs text-tinta-600">
+                <strong className="font-semibold text-tinta-700">Não encontrou a equipe no mapa?</strong>{' '}
+                A manutenção programada precisa estar no CADEX antes de a equipe sair. A emergência é comunicada primeiro ao CISP (153) e pode entrar no CADEX até 72 horas depois do fato.
+              </p>
+            )}
             {/* Celular: a legenda fica abaixo do mapa; o botão acompanha a rolagem para voltar a ele. */}
             {!lista && !mapaNaTela && (
               <button type="button" onClick={irAoMapa}

@@ -8,7 +8,8 @@ const acesso = { empresa_id: 'ter1', papel: 'representante' as const, nome: 'Mar
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Dias até a próxima segunda-feira (a semana que a empresa programa agora). */
-const ateProximaSegunda = () => { const dow = new Date().getDay() || 7; return 8 - dow; };
+// O dia da semana é o de Brasília, como `dia()`: o processo de teste roda em UTC.
+const ateProximaSegunda = () => { const dow = new Date(`${dia(0)}T12:00:00Z`).getUTCDay() || 7; return 8 - dow; };
 const br = (d: string) => d.split('-').reverse().join('/');
 
 const servico = (o: Record<string, unknown>) => ({

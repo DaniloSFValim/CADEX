@@ -5,7 +5,7 @@ import type { LicencaComTrechos } from '../../src/lib/licencas';
 import type { Orgao } from '../../src/lib/orgaos';
 import type { Conta } from '../../src/lib/contas';
 import type { EventoAuditoria } from '../../src/lib/auditoria';
-import { empresasPadrao, uuid } from './dados';
+import { dia, empresasPadrao, uuid } from './dados';
 
 /** Dificuldade do captcha nos testes: baixa, para não pesar (produção usa 18 bits). */
 const BITS_E2E = 4;
@@ -306,7 +306,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
     // Painel da programação (servidores): uma linha por empresa de telecom ativa, como painel_programacao.
     if (caminho === 'rpc/painel_programacao') {
       const semana = (corpo as { p_semana: string }).p_semana;
-      const hoje = new Date().toISOString().slice(0, 10);
+      const hoje = dia(0);
       const quinta = new Date(`${semana}T12:00:00Z`); quinta.setUTCDate(quinta.getUTCDate() - 4);
       const prazo = `${quinta.toISOString().slice(0, 10)}T23:59:59-03:00`;
       return responder(estado.empresas
@@ -344,7 +344,8 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       estado.programacoes = (estado.programacoes ?? []).map((p) => {
         if (p.id !== id) return p;
         const quinta = new Date(`${String(p.semana_inicio)}T12:00:00`); quinta.setDate(quinta.getDate() - 4);
-        const d = new Date(); const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        // Como o banco, o dia é o de Niterói (o processo de teste roda em UTC).
+        const hoje = dia(0);
         const q = `${quinta.getFullYear()}-${String(quinta.getMonth() + 1).padStart(2, '0')}-${String(quinta.getDate()).padStart(2, '0')}`;
         return { ...p, enviada_em: agora, fora_do_prazo: hoje > q };
       });
@@ -589,8 +590,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
       if (!achada) return responder(null);
       const { executora: _executora, ...resto } = achada;
       void _executora;
-      const d = new Date();
-      const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const hoje = dia(0);
       return responder({ ...resto, contratante: null, trechos: [], numero: achada.numero, hoje });
     }
 
@@ -609,7 +609,7 @@ export async function instalarBackend(page: Page, parcial: Partial<Cenario> = {}
 
 /** Espelha obras_publicas() do banco: só deferidas e canceladas, com a situação derivada das datas. */
 function obrasPublicas(estado: Cenario) {
-  const d = new Date(); const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const hoje = dia(0);
   const nome = (e?: Empresa) => (e ? (e.nome_fantasia?.trim() || e.razao_social) : null);
   return estado.licencas.filter((l) => !l.excluida_em && (l.situacao === 'deferida' || l.situacao === 'cancelada')).map((l) => {
     const og = estado.orgaos.find((o) => o.id === l.orgao_contratante_id);

@@ -175,6 +175,12 @@ test.describe('obras e serviços', () => {
     await visitante(page);
     await page.goto('/consulta/mapa');
     const relacao = page.getByRole('region', { name: /Serviços no mapa/ });
+    // Ordem do painel: legenda logo abaixo do mapa, depois a relação e, no pé, o aviso para quem fiscaliza.
+    await page.setViewportSize({ width: 820, height: 1180 });
+    const y = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!.y;
+    const aviso = page.getByText('Não encontrou a equipe no mapa?');
+    expect(await y(legenda(page))).toBeLessThan(await y(relacao));
+    expect(await y(relacao)).toBeLessThan(await y(aviso));
     await relacao.getByRole('button', { name: 'Ver no mapa: Rua Moreira César, Icaraí' }).click();
     await expect(page.locator('.maplibregl-popup')).toContainText('Rompimento de cabo');
   });
@@ -213,8 +219,12 @@ test.describe('obras e serviços', () => {
     // em que a legenda sobe até o topo da tela.
     await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
     await expect(mapa).toBeInViewport();
+    // Espera os dados: a relação entra abaixo da legenda e nada mais muda acima dela.
+    await expect(page.getByRole('region', { name: /Serviços no mapa/ })).toBeVisible();
     // Rolagem instantânea: a página rola suave (scroll-behavior), e o clique seguinte interrompia a animação.
-    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    // Põe a legenda rente ao topo: com ela logo abaixo do mapa, o scroll-padding da página deixava uma faixa do mapa.
+    const legendaNoTopo = () => legenda(page).evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top, behavior: 'instant' }));
+    await legendaNoTopo();
     await expect(mapa).not.toBeInViewport();
     await camada(page, /Emergência/).uncheck();
     await expect(mapa).not.toBeInViewport();
@@ -224,7 +234,7 @@ test.describe('obras e serviços', () => {
     await voltar.click();
     await expect(mapa).toBeInViewport();
     // Já no mapa, tocar em "Mapa" também leva de volta a ele.
-    await legenda(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await legendaNoTopo();
     await page.getByRole('button', { name: 'Mapa', exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Mapa', exact: true }).click();
     await expect(mapa).toBeInViewport();
