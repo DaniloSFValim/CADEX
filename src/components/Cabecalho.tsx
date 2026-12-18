@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { PAPEL_LABEL, useAuth, type Servidor } from '../lib/auth';
+import { PAPEL_LABEL, ehGestao, useAuth, type Servidor } from '../lib/auth';
 import { FaixaMarca, type ItemMenu } from './FaixaMarca';
 import { PublicIcon } from './PublicIcon';
 import { Button } from './ui';
@@ -10,7 +10,7 @@ export type { ItemMenu };
 
 /** Menu da área restrita, conforme o papel de quem está conectado. */
 export function itensRestritos(servidor: Servidor | null | undefined): ItemMenu[] {
-  const isGestor = servidor?.papel === 'gestor';
+  const isGestor = ehGestao(servidor?.papel);
   if (servidor?.papel === 'licenciador') {
     return [
       { rotulo: 'Obras', para: '/obras', fim: true },

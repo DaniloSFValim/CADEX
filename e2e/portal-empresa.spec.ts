@@ -4,7 +4,7 @@ import { empresasPadrao, licenca } from './apoio/dados';
 
 // Representante de empresa: entra pelo portal, sem cadastro de servidor. A empresa de teste é a ter1.
 const acesso = (ativo = true) => ({
-  empresa_id: 'ter1', papel: 'representante' as const, nome: 'Maria Representante', email: 'maria@alfa.test', ativo,
+  empresa_id: 'ter1', nome: 'Maria Representante', email: 'maria@alfa.test', ativo,
 });
 
 const licencas = () => [
@@ -18,7 +18,7 @@ test.describe('portal das empresas', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: 'Terceirizada Alfa Ltda.' })).toBeVisible();
-    await expect(page.getByText('Portal das empresas · Representante')).toBeVisible();
+    await expect(page.locator('#visao-geral').getByText('Portal das empresas', { exact: true })).toBeVisible();
     await expect(page.getByText('Licença LIC-DA-EMPRESA')).toBeVisible();
     await expect(page.getByText('LIC-DE-OUTRA')).toHaveCount(0);
     await expect(page.getByText('Operadora Um S.A.')).toHaveCount(0);

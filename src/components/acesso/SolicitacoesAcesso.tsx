@@ -4,7 +4,7 @@ import { AvisoFlutuante } from '../AvisoFlutuante';
 import { Dialogo } from '../Dialogo';
 import { SecaoFormulario } from '../SecaoFormulario';
 import { Badge, Button, Empty, ErrorNote, Field, Spinner, inputClass, tabela } from '../ui';
-import { aprovarSolicitacao, type Representante } from '../../lib/contas';
+import { aprovarSolicitacao } from '../../lib/contas';
 import {
   dominio, listarSolicitacoes, mensagemDeAcesso, recusarSolicitacao, type SolicitacaoAcesso,
 } from '../../lib/solicitacoesAcesso';
@@ -113,19 +113,18 @@ export function SolicitacoesAcesso() {
 }
 
 function DialogoAprovar({ pedido, onFechar }: { pedido: SolicitacaoAcesso | null; onFechar: (houveAprovacao: boolean) => void }) {
-  const [papel, setPapel] = useState<Representante['papel']>('representante');
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const [aprovado, setAprovado] = useState<Aprovado | null>(null);
   const [copiado, setCopiado] = useState(false);
 
-  useEffect(() => { setPapel('representante'); setErro(null); setAprovado(null); setCopiado(false); }, [pedido]);
+  useEffect(() => { setErro(null); setAprovado(null); setCopiado(false); }, [pedido]);
 
   const aprovar = async () => {
     if (!pedido) return;
     setBusy(true); setErro(null);
     try {
-      const r = await aprovarSolicitacao(pedido.id, papel);
+      const r = await aprovarSolicitacao(pedido.id);
       setAprovado({ nome: pedido.nome, email: r.email, razaoSocial: pedido.empresas?.razao_social ?? 'sua empresa', senha: r.senha });
     } catch (err) { setErro(err); } finally { setBusy(false); }
   };
@@ -166,12 +165,6 @@ function DialogoAprovar({ pedido, onFechar }: { pedido: SolicitacaoAcesso | null
             <div><dt className="text-tinta-500">E-mail</dt><dd className="break-all text-tinta-900">{pedido.email}</dd></div>
             <div className="sm:col-span-2"><dt className="text-tinta-500">Conferência</dt><dd className="text-tinta-900">{conferencia(pedido)}</dd></div>
           </dl>
-          <Field label="Papel no portal" required>
-            <select className={inputClass} value={papel} onChange={(e) => setPapel(e.target.value as Representante['papel'])}>
-              <option value="representante">Representante</option>
-              <option value="operador">Operador</option>
-            </select>
-          </Field>
           <p className="text-tinta-600">
             A conta é criada com uma senha provisória. No primeiro acesso, a pessoa cadastra a verificação em duas etapas e troca
             a senha; até lá, o portal não mostra nenhum dado da empresa.

@@ -63,18 +63,19 @@ set search_path = public as $$
   with hoje as (
     select coalesce(p_hoje, (now() at time zone 'America/Sao_Paulo')::date) as d
   ),
-  -- E-mail da empresa e dos representantes ativos do portal.
+  -- E-mail da empresa e das contas ativas do portal (perfil único "empresa" desde 20261227120000;
+  -- esta migração ainda não foi aplicada em produção, por isso a regra nova entra aqui).
   contatos_empresa as (
     select e.id as empresa_id, lower(btrim(e.email)) as email from public.empresas e
     union
     select eu.empresa_id, lower(btrim(u.email))
       from public.empresa_usuarios eu join auth.users u on u.id = eu.user_id
-     where eu.ativo and eu.papel = 'representante' and u.email is not null
+     where eu.ativo and u.email is not null
   ),
   gestores as (
     select lower(btrim(u.email)) as email
       from public.servidores s join auth.users u on u.id = s.user_id
-     where s.ativo and s.papel = 'gestor' and u.email is not null
+     where s.ativo and s.papel in ('gestor', 'fiscal') and u.email is not null
   ),
   cadastro as (
     select 'cadastro_vencendo'::text as tipo, e.id as referencia_id,

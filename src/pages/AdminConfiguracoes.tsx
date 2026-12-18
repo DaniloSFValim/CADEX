@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, ErrorNote, Spinner, inputClass, linkTexto, tabela } from '../components/ui';
 import { PERFIS, listarContas, type Conta } from '../lib/contas';
+import { PAPEL_LABEL } from '../lib/auth';
 import { DIAS_AVISO } from '../lib/empresas';
 import { listarOrgaos, type Orgao } from '../lib/orgaos';
 import { CAMADAS_BASE, MAPAS_BASE, definirMapaBase, lerMapaBase, type CamadaBase } from '../lib/mapaBase';
@@ -107,7 +108,7 @@ export default function AdminConfiguracoes() {
             <tbody>
               {PERFIS.map((p) => (
                 <tr key={p.valor} className={tabela.linha}>
-                  <td className={`${tabela.td} font-medium text-tinta-900`}>{p.rotulo}</td>
+                  <td className={`${tabela.td} font-medium text-tinta-900`}>{PAPEL_LABEL[p.valor]}</td>
                   <td className={tabela.td}>{p.descricao}</td>
                   <td className={tabela.td}>{p.valor === 'cisp' ? 'não exigida' : 'exigida'}</td>
                   <td className={`${tabela.td} tabular text-right`}>{ativos.filter((c) => c.papel === p.valor).length}</td>
@@ -115,7 +116,7 @@ export default function AdminConfiguracoes() {
               ))}
               <tr className={tabela.linha}>
                 <td className={`${tabela.td} font-medium text-tinta-900`}>Administrador</td>
-                <td className={tabela.td}>perfil SECONSER que também gerencia contas, empresas e auditoria</td>
+                <td className={tabela.td}>Gestor da SECONSER que também gerencia contas, empresas e auditoria (o Fiscal não administra)</td>
                 <td className={tabela.td}>exigida</td>
                 <td className={`${tabela.td} tabular text-right`}>{administradores}</td>
               </tr>

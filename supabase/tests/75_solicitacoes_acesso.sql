@@ -181,7 +181,7 @@ begin
   reset role;
 
   perform pg_temp.assert(exists (select 1 from empresa_usuarios where user_id = '00000000-0000-4000-8000-000000007510'
-    and empresa_id = '00000000-0000-4000-8000-00000000a075' and papel = 'representante' and ativo
+    and empresa_id = '00000000-0000-4000-8000-00000000a075' and papel = 'empresa' and ativo
     and nome = 'Fulano de Tal' and cargo = 'Gerente de Rede' and email = 'fulano@telecom-a.test'), 'vínculo criado com os dados do pedido');
   perform pg_temp.assert((select situacao = 'aprovada' and user_id = '00000000-0000-4000-8000-000000007510'
     from solicitacoes_acesso where id = v_id), 'pedido aprovado com a conta');

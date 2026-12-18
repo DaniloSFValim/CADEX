@@ -3,13 +3,18 @@ import type { Session } from '@supabase/supabase-js';
 import { registrarAtividade } from './sessao';
 import { supabase } from './supabase';
 
-export type Papel = 'gestor' | 'cisp' | 'licenciador';
+/** Perfis de servidor. SECONSER: gestor, fiscal e licenciador. CISP: cisp (órgão de apoio, só consulta). */
+export type Papel = 'gestor' | 'fiscal' | 'licenciador' | 'cisp';
 
 export const PAPEL_LABEL: Record<Papel, string> = {
-  gestor: 'SECONSER',
+  gestor: 'SECONSER · Gestor',
+  fiscal: 'SECONSER · Fiscal',
+  licenciador: 'SECONSER · Licenciador',
   cisp: 'CISP',
-  licenciador: 'Licenciamento',
 };
+
+/** Gestor ou fiscal: o fiscal faz tudo o que o gestor faz, menos administrar o sistema (contas e configurações). */
+export const ehGestao = (papel: Papel | null | undefined) => papel === 'gestor' || papel === 'fiscal';
 
 export interface Servidor {
   nome: string;
@@ -23,10 +28,9 @@ export interface Servidor {
   cargo: string | null;
 }
 
-/** Representante (ou operador) de uma empresa: acesso ao portal das empresas. Não é servidor. */
+/** Conta de empresa (perfil único "empresa"): acesso ao portal das empresas. Não é servidor. */
 export interface AcessoEmpresa {
   empresaId: string;
-  papel: 'representante' | 'operador';
 }
 
 /** Verificação em duas etapas (aplicativo autenticador) da sessão atual. */
@@ -102,10 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Sem cadastro de servidor, procura o acesso de empresa (portal das empresas).
         if (!sv && !falhou) {
           const { data: vinculo, error: erroVinculo } = await supabase
-            .from('empresa_usuarios').select('empresa_id, papel, ativo').eq('user_id', s.user.id).maybeSingle();
+            .from('empresa_usuarios').select('empresa_id, ativo').eq('user_id', s.user.id).maybeSingle();
           falhou = Boolean(erroVinculo);
-          const v = vinculo as { empresa_id: string; papel: AcessoEmpresa['papel']; ativo: boolean } | null;
-          ea = v?.ativo === true ? { empresaId: v.empresa_id, papel: v.papel } : null;
+          const v = vinculo as { empresa_id: string; ativo: boolean } | null;
+          ea = v?.ativo === true ? { empresaId: v.empresa_id } : null;
           if (ea && !falhou) {
             const { data: p, error: erroSenha } = await supabase.rpc('minha_senha_provisoria');
             falhou = Boolean(erroSenha);
@@ -123,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const fator = fatores.data?.totp[0] ?? null;
         m = {
           // Empresa também usa verificação em duas etapas: o banco exige aal2 para tudo.
-          exigida: sv ? (sv.papel === 'gestor' || sv.papel === 'licenciador') : true,
+          exigida: sv ? sv.papel !== 'cisp' : true,
           cadastrada: Boolean(fator),
           confirmada: nivel.data?.currentLevel === 'aal2',
           fatorId: fator?.id ?? null,
@@ -161,8 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthState>(() => ({
-    session, erroPerfil, servidor, empresa, mfa, loading, podeEditar: servidor?.papel === 'gestor',
-    podeLicenciar: servidor?.papel === 'gestor' || servidor?.papel === 'licenciador',
+    session, erroPerfil, servidor, empresa, mfa, loading, podeEditar: ehGestao(servidor?.papel),
+    podeLicenciar: ehGestao(servidor?.papel) || servidor?.papel === 'licenciador',
     signIn: async (email, password) => {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;

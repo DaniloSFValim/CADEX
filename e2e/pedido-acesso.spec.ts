@@ -4,7 +4,7 @@ import { instalarBackend } from './apoio/backend';
 import { empresasPadrao, uuid } from './apoio/dados';
 
 // Pedido de acesso das empresas ao portal, decisão do gestor e troca obrigatória da senha provisória.
-const acesso = { empresa_id: 'ter1', papel: 'representante' as const, nome: 'Maria Representante', email: 'maria@alfa.test' };
+const acesso = { empresa_id: 'ter1', nome: 'Maria Representante', email: 'maria@alfa.test' };
 
 const pedido = (o: Record<string, unknown>) => ({
   id: uuid(7601), empresa_id: 'ter1', nome: 'Fulano de Tal', cargo: 'Gerente de Rede', email: 'fulano@y.z',
@@ -131,11 +131,10 @@ test.describe('pedido de acesso das empresas', () => {
 
     await pendentes.getByRole('button', { name: 'Aprovar o pedido de Fulano de Tal' }).click();
     const dialogo = page.getByRole('dialog', { name: 'Aprovar pedido de acesso' });
-    await dialogo.getByLabel(/^Papel no portal/).selectOption('operador');
     await dialogo.getByRole('button', { name: 'Aprovar e criar a conta' }).click();
 
     await expect.poll(() => backend.de('functions/v1/admin-contas').length).toBe(1);
-    expect(backend.de('functions/v1/admin-contas')[0].corpo).toEqual({ acao: 'aprovar_solicitacao', solicitacao_id: uuid(7601), papel: 'operador' });
+    expect(backend.de('functions/v1/admin-contas')[0].corpo).toEqual({ acao: 'aprovar_solicitacao', solicitacao_id: uuid(7601), papel: 'empresa' });
     const aprovado = page.getByRole('dialog', { name: 'Acesso aprovado' });
     await expect(aprovado).toContainText('Provisoria2345xy');
     await expect(aprovado.getByLabel('Mensagem para o e-mail institucional')).toHaveValue(/Senha provisória: Provisoria2345xy/);

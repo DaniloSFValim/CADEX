@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { GuardaSessao } from './components/GuardaSessao';
 import { Layout } from './components/Layout';
 import { Button, Spinner } from './components/ui';
-import { useAuth } from './lib/auth';
+import { ehGestao, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import { lerMotivo } from './lib/sessao';
 
@@ -161,7 +161,7 @@ function AreaRestrita() {
       <Route path="obras/:id/placa" element={<PlacaLicenca />} />
       <Route element={<Layout />}>
         {/* Home por papel: o gestor abre no Painel; o CISP, nas Empresas. */}
-        <Route index element={<Navigate to={servidor.papel === 'gestor' ? '/dashboard' : '/empresas'} replace />} />
+        <Route index element={<Navigate to={ehGestao(servidor.papel) ? '/dashboard' : '/empresas'} replace />} />
         <Route path="empresas" element={<Empresas />} />
         <Route path="dashboard" element={<Painel />} />
         <Route path="dashboard/registros" element={<Painel aba="registros" />} />

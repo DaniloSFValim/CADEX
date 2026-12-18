@@ -4,7 +4,7 @@ import { Badge, Card, Empty, ErrorNote, Spinner, Titulo, inputClass, linkTexto, 
 import { Indicadores } from '../components/Indicadores';
 import { BotoesExportar } from '../components/BotoesExportar';
 import { SituacaoBadge } from '../components/Situacao';
-import { useAuth } from '../lib/auth';
+import { ehGestao, useAuth } from '../lib/auth';
 import { formatCnpj } from '../lib/cnpj';
 import { SITUACAO_LABEL, hojeISO, listarEmpresas, nomeEmpresa, situacaoEfetiva, type Empresa } from '../lib/empresas';
 import { agrupar, type Relatorio } from '../lib/relatorio';
@@ -30,7 +30,7 @@ const pct = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1,
  */
 export default function CruzamentoAnatel() {
   const { servidor } = useAuth();
-  const gestor = servidor?.papel === 'gestor';
+  const gestor = ehGestao(servidor?.papel);
   const [anatel, setAnatel] = useState<MunicipioAnatel | null>(null);
   const [empresas, setEmpresas] = useState<Empresa[] | null>(null);
   const [error, setError] = useState<unknown>(null);

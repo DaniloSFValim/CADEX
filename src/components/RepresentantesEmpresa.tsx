@@ -9,8 +9,6 @@ import {
   zerarMfa, type Representante,
 } from '../lib/contas';
 
-const ROTULO_PAPEL: Record<Representante['papel'], string> = { representante: 'Representante', operador: 'Operador' };
-
 /**
  * Acessos de empresa ao portal. Só a SECONSER cadastra: o representante é validado pelo servidor
  * antes de receber a senha provisória. Sem acesso de servidor, a empresa não entra em nada.
@@ -25,7 +23,6 @@ export function RepresentantesEmpresa() {
   const [empresaId, setEmpresaId] = useState('');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
-  const [papel, setPapel] = useState<Representante['papel']>('representante');
   const [senha, setSenha] = useState(gerarSenhaProvisoria);
   /** Senha provisória a repassar: fica na tela até o administrador fechar (o aviso flutuante some sozinho). */
   const [entregue, setEntregue] = useState<string | null>(null);
@@ -41,10 +38,10 @@ export function RepresentantesEmpresa() {
     e.preventDefault();
     setBusy(true); setErro(null); setAviso(null); setEntregue(null);
     try {
-      await criarRepresentante({ empresa_id: empresaId, nome: nome.trim(), email: email.trim(), papel, senha });
+      await criarRepresentante({ empresa_id: empresaId, nome: nome.trim(), email: email.trim(), senha });
       const empresa = empresas.find((x) => x.id === empresaId);
       setEntregue(`Acesso criado para ${nome.trim()} (${empresa?.razao_social ?? 'empresa'}). Passe o e-mail ${email.trim()} e a senha provisória ${senha}. Ele troca a senha e cadastra o aplicativo de verificação no primeiro acesso.`);
-      setNome(''); setEmail(''); setPapel('representante'); setSenha(gerarSenhaProvisoria());
+      setNome(''); setEmail(''); setSenha(gerarSenhaProvisoria());
       setAberto(false);
       await carregar();
     } catch (err) {
@@ -110,12 +107,6 @@ export function RepresentantesEmpresa() {
                 {empresas.map((x) => <option key={x.id} value={x.id}>{x.razao_social} ({x.codigo_cadex})</option>)}
               </select>
             </Field>
-            <Field label="Papel" required>
-              <select className={inputClass} value={papel} onChange={(e) => setPapel(e.target.value as Representante['papel'])}>
-                <option value="representante">Representante</option>
-                <option value="operador">Operador</option>
-              </select>
-            </Field>
             <Field label="Nome do representante" required>
               <input className={inputClass} required value={nome} onChange={(e) => setNome(e.target.value)} />
             </Field>
@@ -144,7 +135,6 @@ export function RepresentantesEmpresa() {
               <tr>
                 <th className={tabela.th}>Empresa</th>
                 <th className={tabela.th}>Representante</th>
-                <th className={tabela.th}>Papel</th>
                 <th className={tabela.th}>Acesso</th>
                 <th className={tabela.th}><span className="sr-only">Ação</span></th>
               </tr>
@@ -161,7 +151,6 @@ export function RepresentantesEmpresa() {
                     <div className="text-tinta-900">{r.nome}</div>
                     <div className="text-xs text-tinta-500">{r.email}</div>
                   </td>
-                  <td className={tabela.td}>{ROTULO_PAPEL[r.papel]}</td>
                   <td className={tabela.td}>
                     {r.ativo ? <Badge tom="bom">Ativo</Badge> : <Badge tom="alerta">Desativado em {dataBR(r.desativado_em)}</Badge>}
                   </td>
@@ -185,7 +174,7 @@ export function RepresentantesEmpresa() {
                 </tr>
                 {acao?.userId === r.user_id && (
                   <tr className={tabela.linha}>
-                    <td colSpan={5} className={`${tabela.td} bg-tinta-50`}>
+                    <td colSpan={4} className={`${tabela.td} bg-tinta-50`}>
                       <div className="flex flex-col items-start gap-2 text-sm">
                         <span className="text-tinta-700">
                           {acao.tipo === 'senha'

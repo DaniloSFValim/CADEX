@@ -57,9 +57,12 @@ describe('cadastro de empresas: só o gestor da Prefeitura grava', () => {
     }
   });
 
-  it('is_gestor() exige papel de gestor e segundo fator', () => {
+  it('is_gestor() exige papel de gestor ou fiscal da SECONSER, acesso ativo e segundo fator', () => {
     const corpo = ultimaFuncao('is_gestor');
-    expect(corpo).toContain("papel = 'gestor'");
+    // O fiscal faz o que o gestor faz, menos administrar o sistema; o CISP e o licenciador nunca entram.
+    expect(corpo).toContain("papel in ('gestor', 'fiscal')");
+    expect(corpo).not.toMatch(/cisp|licenciador/);
+    expect(corpo).toContain('and ativo');
     expect(corpo).toContain('aal2');
   });
 });
