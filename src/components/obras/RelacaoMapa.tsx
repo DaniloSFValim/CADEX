@@ -41,16 +41,19 @@ export function RelacaoMapa({ titulo, itens, hoje, vazio, onVer, verTodos }: {
         <ul className="divide-y divide-tinta-200 rounded-lg border border-tinta-200 bg-white">
           {visiveis.map(({ item, momento }) => (
             <li key={item.chave} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm">
-              <div className="min-w-0 flex-1 basis-56">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-tinta-700">
+              {/* No celular o texto ocupa a largura toda e "Ver no mapa" vai para a linha de baixo. */}
+              <div className="min-w-0 flex-1 basis-full sm:basis-56">
+                <p className="flex items-center gap-2 text-xs font-semibold text-tinta-700">
                   <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: item.cor }} />
                   {item.categoria}
-                  {/* Obra já diz a situação na categoria; serviço ganha o selo de quando acontece. */}
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-tinta-900">
+                  {item.local}
+                  {/* Obra já diz a situação na categoria; serviço ganha o selo de quando acontece, junto ao local. */}
                   {item.alvo?.tipo === 'servico' && (
                     <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${SELO[momento].classe}`}>{SELO[momento].texto}</span>
                   )}
                 </p>
-                <p className="mt-1 font-semibold text-tinta-900">{item.local}</p>
                 <p className="mt-0.5 text-xs text-tinta-600">
                   {item.empresa && (item.empresa.codigo
                     ? <Link to={`/consulta/empresa/${encodeURIComponent(item.empresa.codigo)}`} className={linkTexto}>{item.empresa.nome}</Link>

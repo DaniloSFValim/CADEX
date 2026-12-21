@@ -26,7 +26,7 @@ export interface DefinicaoCamada {
 export const CAMADAS: DefinicaoCamada[] = [
   {
     valor: 'obras_ativas', grupo: 'obras', rotulo: 'Obra licenciada em execução ou programada', cor: COR_SITUACAO.vigente, marca: 'obra',
-    definicao: 'Tem licença da Prefeitura (SECONSER) para aquele trecho. A placa no local mostra o número da licença.',
+    definicao: 'Licença da SECONSER para o trecho; o número está na placa da obra.',
     vazio: 'nenhuma no período',
   },
   {
@@ -36,17 +36,17 @@ export const CAMADAS: DefinicaoCamada[] = [
   },
   {
     valor: 'publica', grupo: 'obras', rotulo: 'Obra da Prefeitura', cor: '#db2777', marca: 'circulo',
-    definicao: 'Obra feita pela Prefeitura de Niterói ou por órgão dela, como a ION. É registrada pela SECONSER e não passa pelo licenciamento das empresas no CADEX.',
+    definicao: 'Feita pela Prefeitura ou por órgão dela, como a ION; registrada pela SECONSER, sem licença de empresa.',
     vazio: 'nenhuma registrada',
   },
   {
     valor: 'programado', grupo: 'servicos', rotulo: 'Serviço programado', cor: '#eab308', marca: 'quadrado',
-    definicao: 'Manutenção que a empresa registrou no CADEX antes de começar. É uma declaração da empresa, não uma licença. Aparece até 15 dias antes e sai no dia seguinte ao fim.',
+    definicao: 'Manutenção que a empresa registrou no CADEX antes de começar; não é licença. No mapa de 15 dias antes até o dia seguinte ao fim.',
     vazio: 'nenhum comunicado agora',
   },
   {
     valor: 'emergencia', grupo: 'servicos', rotulo: 'Emergência', cor: '#b91c1c', marca: 'triangulo',
-    definicao: 'Reparo urgente: a empresa liga para o CISP (153) ao sair para o atendimento e registra no CADEX depois. Aparece por 24 horas depois do registro no CADEX.',
+    definicao: 'Reparo urgente avisado ao CISP (153) na saída da equipe e registrado no CADEX depois. Fica 24 horas no mapa após o registro.',
     vazio: 'nenhuma registrada nas últimas 24 horas',
   },
 ];
@@ -87,12 +87,12 @@ export interface DefinicaoMapa {
 export const MAPAS: Record<MapaPublico, DefinicaoMapa> = {
   servicos: {
     valor: 'servicos', rotulo: 'Serviços nas vias',
-    descricao: 'Empresas e concessionárias só podem trabalhar nas vias de Niterói inscritas no CADEX e com o serviço registrado antes de começar ou, na emergência, comunicado ao CISP (153). Obras ficam no mapa "Obras".',
+    descricao: 'Empresas só podem trabalhar nas vias de Niterói inscritas no CADEX e com o serviço registrado antes ou, na emergência, comunicado ao CISP (153).',
     camadas: ['programado', 'emergencia'],
   },
   obras: {
     valor: 'obras', rotulo: 'Obras',
-    descricao: 'Obras nas vias precisam de licença da Prefeitura (SECONSER). Escolha o período para ver também as já encerradas.',
+    descricao: 'Obras nas vias precisam de licença da Prefeitura (SECONSER). O período mostra também as encerradas.',
     camadas: ['obras_ativas', 'obras_encerradas', 'publica'],
   },
 };

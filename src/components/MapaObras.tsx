@@ -445,6 +445,21 @@ export default function MapaObras({ obras, comunicacoes = SEM_COMUNICACOES, inte
         showUserLocation: true, trackUserLocation: false, showAccuracyCircle: true,
       });
       m.addControl(localizacao, 'top-right');
+      // Créditos do mapa-base recolhidos no "i": abertos, cobriam quatro linhas do mapa no celular.
+      // O MapLibre os abre uma vez, quando chegam os créditos do mapa-base, e só os fecha no primeiro
+      // arrasto; fechamos nessa primeira abertura, e o "i" continua abrindo os créditos inteiros.
+      const creditos = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
+      if (creditos) {
+        const fechar = () => {
+          if (!creditos.classList.contains('maplibregl-compact-show')) return false;
+          creditos.classList.remove('maplibregl-compact-show');
+          return true;
+        };
+        const observador = new MutationObserver(() => { if (fechar()) observador.disconnect(); });
+        if (!fechar()) observador.observe(creditos, { attributes: true, attributeFilter: ['class'] });
+        // Depois de mexer no mapa, o "i" é de quem usa: o observador para de agir.
+        m.once('movestart', () => observador.disconnect());
+      }
       m.once('load', () => {
         if (!vivo || !navigator.geolocation) return;
         navigator.geolocation.getCurrentPosition((p) => {

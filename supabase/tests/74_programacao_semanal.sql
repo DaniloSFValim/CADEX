@@ -253,7 +253,9 @@ begin
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'cancelada', '  ')$q$, item), 'motivo');
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'adiada', 'Chuva')$q$, item), 'nova data');
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'concluida', 'x')$q$, item), 'inválida');
-  nova := confirmar_execucao(item, 'adiada', 'Chuva forte', proxima + 9, proxima + 10);
+  -- Nova data a no máximo 15 dias de hoje em qualquer dia da semana (a janela do mapa público):
+  -- proxima + 9 dava 16 dias quando o teste rodava numa segunda-feira.
+  nova := confirmar_execucao(item, 'adiada', 'Chuva forte', proxima + 8, proxima + 9);
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'cancelada', 'Desistência')$q$, item), 'já foi confirmada');
   -- Sem permissão de UPDATE para ninguém da API (20261220120000): só pelas funções.
   perform pg_temp.recusa(format($q$update comunicacoes_servico set execucao_motivo = 'outro' where id = %L$q$, item),
@@ -280,7 +282,7 @@ begin
                                  and execucao_por = '00000000-0000-4000-8000-000000007402' and execucao_em is not null
                             from comunicacoes_servico where id = item), 'item adiado não registrou a confirmação');
   perform pg_temp.assert((select remarcada_de = item and programacao_id is null and execucao = 'prevista'
-                                 and inicio_previsto = proxima + 9 and fim_previsto = proxima + 10
+                                 and inicio_previsto = proxima + 8 and fim_previsto = proxima + 9
                                  and local_servico = 'Rua A, 1' and registrado_por = '00000000-0000-4000-8000-000000007402'
                             from comunicacoes_servico where id = nova), 'nova comunicação do adiamento errada');
   select count(*) into n from comunicacoes_publicas where id in (item, avulso);

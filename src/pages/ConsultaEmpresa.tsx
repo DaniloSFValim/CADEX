@@ -4,7 +4,6 @@ import { Cabecalho } from '../components/Cabecalho';
 import { Rodape } from '../components/Rodape';
 import { ErrorNote, linkTexto } from '../components/ui';
 import { PublicIcon } from '../components/PublicIcon';
-import { Indicadores } from '../components/Indicadores';
 import { SeloSituacao } from '../components/SeloSituacao';
 import { AcoesFichaPublica } from '../components/empresa/AcoesFichaPublica';
 import { dataBR } from '../components/Situacao';
@@ -187,14 +186,7 @@ export default function ConsultaEmpresa() {
               </div>
             </header>
 
-            {/* Sem obra, os números seriam dois zeros: o quadro de obras já diz que não há nenhuma. */}
-            {licenciadas.length > 0 && <div className="mt-4">
-              <Indicadores itens={[
-                { rotulo: 'Obras licenciadas e executadas no município', valor: licenciadas.length },
-                { rotulo: 'Em andamento hoje', valor: emAndamento, tom: 'alta' },
-              ]} />
-            </div>}
-
+            {/* Sem quadro de números: o total e as em andamento já estão na frase do quadro de obras. */}
             <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_1.1fr]">
               <article aria-label="Ficha da empresa" className="overflow-hidden rounded-lg border border-tinta-200 bg-white shadow-sm">
                 <div className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">

@@ -453,3 +453,19 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   os exija para a manutenção (aparecem nos arts. 19 e 25). Se as empresas reclamarem, decidir se podem ser
   completados até a saída da equipe. Também em aberto: se "lançamento de rede" para cliente novo é manutenção
   (art. 15, passagem de cabos) ou obra (art. 10, expansão estrutural de redes, com licença).
+
+### Páginas públicas mais limpas, sem perder função (21/12/2026)
+
+O gestor achou o sistema "robusto até demais" e pediu páginas mais limpas, sem perder funcionalidade; começou pelas
+públicas. Nada saiu: mudou o peso visual do que repetia ou ocupava a tela à toa.
+- Banner de avisos: sem a linha "Avisos da Prefeitura · 1 de 2" acima do aviso (o nome segue na região, para leitor
+  de tela); barra de tempo, pontos, setas e pausa numa linha só, discreta, abaixo dele. O pulso do ponto saiu.
+- Mapa em tela cheia: descrição de uma frase, sem a dica "clique num ponto"; no celular, "Qual mapa" e "Mapa | Lista"
+  cabem numa linha (os ícones de Mapa e Lista somem ali), e o mapa sobe.
+- Créditos do mapa-base começam recolhidos no "i" (abertos, cobriam quatro linhas do mapa no celular); o "i" abre os
+  créditos inteiros, como pede a licença do mapa-base.
+- Legenda: definições de uma frase; a camada vazia diz que não há nada numa linha própria (antes o texto ficava por
+  cima do nome "Emergência"); sem o título do grupo, porque cada mapa tem um grupo só.
+- Relação: o selo "Hoje/Próximo" fica junto do local; no celular, "Ver no mapa" vai para a linha de baixo.
+- Ficha pública da empresa: sem o quadro "Obras licenciadas e executadas / Em andamento hoje", que repetia a frase do
+  quadro de obras ("24 obras licenciadas (24 encerradas)").

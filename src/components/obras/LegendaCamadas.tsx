@@ -36,31 +36,33 @@ export function LegendaCamadas({ mapa, marcadas, contagens, onMudar }: {
       <legend className="float-left mb-3 inline-flex w-full items-center gap-2 text-sm font-semibold text-tinta-900">
         <PublicIcon name="layers" className="text-marca-700" />Legenda
       </legend>
+      {/* Cada mapa tem um grupo só: o título dele fica para o leitor de tela, sem repetir na tela. */}
       <div className="clear-both flex flex-col gap-4">
         {GRUPOS[mapa].map((g) => (
-          <div key={g.valor}>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-tinta-500">{g.titulo}</p>
-            <ul className="flex flex-col gap-3" aria-label={`Legenda: ${g.titulo.toLowerCase()}`}>
-              {CAMADAS.filter((c) => c.grupo === g.valor && doMapa.includes(c.valor)).map((c) => {
-                const n = contagens[c.valor];
-                const id = `camada-${c.valor}`;
-                return (
-                  <li key={c.valor}>
-                    <label className="flex cursor-pointer items-start gap-2 text-sm text-tinta-800">
-                      <input type="checkbox" className="mt-0.5 h-4 w-4 flex-none accent-marca-700" aria-describedby={`${id}-def`}
-                             checked={marcadas.includes(c.valor)} onChange={(e) => alternar(c.valor, e.target.checked)} />
-                      <span className="mt-0.5"><Marca c={c} /></span>
-                      <span className="min-w-0 flex-1 font-medium leading-snug">{c.rotulo}</span>
-                      <span className={`tabular flex-none text-right text-xs ${n > 0 ? 'font-semibold text-tinta-900' : 'text-tinta-500'}`}>
-                        {n > 0 ? n : c.vazio}
+          <ul key={g.valor} className="flex flex-col gap-3" aria-label={`Legenda: ${g.titulo.toLowerCase()}`}>
+            {CAMADAS.filter((c) => c.grupo === g.valor && doMapa.includes(c.valor)).map((c) => {
+              const n = contagens[c.valor];
+              const id = `camada-${c.valor}`;
+              return (
+                <li key={c.valor}>
+                  <label className="flex cursor-pointer items-start gap-2 text-sm text-tinta-800">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 flex-none accent-marca-700" aria-describedby={`${id}-def`}
+                           checked={marcadas.includes(c.valor)} onChange={(e) => alternar(c.valor, e.target.checked)} />
+                    <span className="mt-0.5"><Marca c={c} /></span>
+                    {/* Vazia, a camada diz que não há nada numa linha própria, sem disputar espaço com o nome. */}
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="font-medium">{c.rotulo}</span>
+                        {n > 0 && <span className="tabular flex-none text-xs font-semibold text-tinta-900">{n}</span>}
                       </span>
-                    </label>
-                    <p id={`${id}-def`} className="mt-1 pl-[3.25rem] text-xs leading-snug text-tinta-600">{c.definicao}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                      {n === 0 && <span className="block text-xs text-tinta-500">{c.vazio}</span>}
+                    </span>
+                  </label>
+                  <p id={`${id}-def`} className="mt-1 pl-[3.25rem] text-xs leading-snug text-tinta-600">{c.definicao}</p>
+                </li>
+              );
+            })}
+          </ul>
         ))}
       </div>
     </fieldset>

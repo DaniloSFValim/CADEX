@@ -5,6 +5,7 @@ import { linkTexto } from './ui';
 import { NIVEL_AVISO, buscarAvisosNoAr, dataHoraNiteroi, type AvisoPublico, type DadosAviso } from '../lib/avisosPublicos';
 
 const TOM: Record<AvisoPublico['nivel'], TomAviso> = { informativo: 'info', atencao: 'atencao', urgente: 'erro' };
+/** Cor do aviso na barra de tempo e nos pontos. */
 const COR_PONTO: Record<AvisoPublico['nivel'], string> = { informativo: 'bg-marca-600', atencao: 'bg-atencao', urgente: 'bg-baixa' };
 
 /** Tempo de cada aviso na tela antes de passar ao próximo. */
@@ -23,7 +24,8 @@ export function ItemAviso({ aviso }: { aviso: DadosAviso }) {
   );
 }
 
-const botao = 'grid h-8 w-8 place-items-center rounded-md text-tinta-700 ring-1 ring-inset ring-tinta-300 bg-white hover:bg-tinta-50 hover:ring-tinta-400';
+// Botões discretos: o aviso é o conteúdo, os controles só o acompanham.
+const botao = 'grid h-7 w-7 place-items-center rounded-md text-tinta-600 hover:bg-tinta-100 hover:text-tinta-900';
 
 /**
  * Banner da página inicial: os avisos no ar giram sozinhos, deslizando, com a barra do tempo
@@ -75,33 +77,6 @@ export default function BannerAvisos() {
                const fim = e.changedTouches[0]?.clientX;
                if (varios && ini != null && fim != null && Math.abs(fim - ini) > 40) ir(fim < ini ? 1 : -1);
              }}>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-tinta-600">
-          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-            <span className={`cadex-aviso-pulso absolute inset-0 rounded-full ${COR_PONTO[avisos[indice].nivel]}`} />
-            <span className={`relative h-2.5 w-2.5 rounded-full ${COR_PONTO[avisos[indice].nivel]}`} />
-          </span>
-          Avisos da Prefeitura
-          {varios && <span className="font-normal normal-case tracking-normal text-tinta-500">· {indice + 1} de {total}</span>}
-        </p>
-        {varios && (
-          <div className="flex items-center gap-1.5">
-            <button type="button" className={botao} onClick={() => ir(-1)} aria-label="Aviso anterior">
-              <span aria-hidden="true" className="text-lg leading-none">‹</span>
-            </button>
-            <button type="button" className={botao} onClick={() => setPausado((p) => !p)}
-                    aria-label={pausado ? 'Retomar a troca automática dos avisos' : 'Pausar a troca automática dos avisos'} aria-pressed={pausado}>
-              {pausado
-                ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>
-                : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>}
-            </button>
-            <button type="button" className={botao} onClick={() => ir(1)} aria-label="Próximo aviso">
-              <span aria-hidden="true" className="text-lg leading-none">›</span>
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Girando, o leitor de tela não é interrompido a cada troca; parado, anuncia o aviso escolhido. */}
       <div className="overflow-hidden" aria-live={varios && !parado ? 'off' : 'polite'}>
         {avisos.map((a, i) => (
@@ -113,9 +88,10 @@ export default function BannerAvisos() {
         ))}
       </div>
 
+      {/* Controles numa linha só, abaixo do aviso: o tempo até o próximo, os pontos e as setas. */}
       {varios && (
-        <div className="mt-2 flex items-center gap-3">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-tinta-200" aria-hidden="true">
+        <div className="mt-2 flex items-center gap-2">
+          <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-tinta-200" aria-hidden="true">
             <div key={`${indice}-${trocas}`} className={`cadex-aviso-tempo h-full ${COR_PONTO[avisos[indice].nivel]}`}
                  style={{ ['--cadex-aviso-duracao' as string]: `${DURACAO_AVISO_MS}ms` }}
                  data-pausado={parado ? '' : undefined}
@@ -124,11 +100,23 @@ export default function BannerAvisos() {
           <div className="flex gap-0.5">
             {avisos.map((a, i) => (
               <button key={a.id} type="button" onClick={() => irPara(i)} aria-label={`Mostrar o aviso ${i + 1}: ${a.titulo}`}
-                      aria-current={i === indice ? 'true' : undefined} className="group grid h-6 place-items-center px-0.5">
-                <span className={`block h-2.5 rounded-full transition-all ${i === indice ? `w-6 ${COR_PONTO[a.nivel]}` : 'w-2.5 bg-tinta-300 group-hover:bg-tinta-500'}`} />
+                      aria-current={i === indice ? 'true' : undefined} className="group grid h-7 place-items-center px-0.5">
+                <span className={`block h-2 rounded-full transition-all ${i === indice ? `w-5 ${COR_PONTO[a.nivel]}` : 'w-2 bg-tinta-300 group-hover:bg-tinta-500'}`} />
               </button>
             ))}
           </div>
+          <button type="button" className={botao} onClick={() => ir(-1)} aria-label="Aviso anterior">
+            <span aria-hidden="true" className="text-lg leading-none">‹</span>
+          </button>
+          <button type="button" className={botao} onClick={() => setPausado((p) => !p)}
+                  aria-label={pausado ? 'Retomar a troca automática dos avisos' : 'Pausar a troca automática dos avisos'} aria-pressed={pausado}>
+            {pausado
+              ? <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>
+              : <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>}
+          </button>
+          <button type="button" className={botao} onClick={() => ir(1)} aria-label="Próximo aviso">
+            <span aria-hidden="true" className="text-lg leading-none">›</span>
+          </button>
         </div>
       )}
     </section>
