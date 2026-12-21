@@ -116,8 +116,8 @@ export default function ConsultaObras() {
 
   const [intervencoes, setIntervencoes] = useState<IntervencaoPublica[]>([]);
   useEffect(() => { buscarIntervencoesPublicas().then(setIntervencoes).catch(() => setIntervencoes([])); }, []);
-  // Serviços na janela pública de cada tipo (programado: 15 dias antes a 7 depois; emergência: 15 dias),
-  // a mesma da view; a legenda diz isso. Não seguem o período das obras: não há histórico público de serviços.
+  // Serviços na janela pública de cada tipo (programado: 15 dias antes até o dia seguinte ao fim;
+  // emergência: 24 horas do registro), a mesma da view; a legenda diz isso. Não seguem o período das obras: não há histórico público de serviços.
   const comunicacoesNaJanela = useMemo(() => comunicacoes.filter((c) => naJanela(c, hojeNiteroi())), [comunicacoes]);
   const hoje = hojeNiteroi();
   // ?obra=CÓDIGO abre o mapa já na obra (vem de "Localizar no mapa" na ficha da licença).
@@ -184,7 +184,7 @@ export default function ConsultaObras() {
 
   // Qual mapa; o período (só no de obras, onde vale); o que mostrar fica na legenda; mapa ou lista ao lado.
   const filtros = (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-2 sm:gap-3">
       {/* taste-skill-ignore: troca de mapa */}<div role="group" aria-label="Qual mapa" className="inline-flex rounded-lg border border-tinta-300 bg-white p-0.5 text-sm font-semibold">
         {ORDEM_MAPAS.map((m) => (
           <button key={m} type="button" aria-pressed={mapaPub === m} onClick={() => mudarMapa(m)}
@@ -204,7 +204,8 @@ export default function ConsultaObras() {
         {([['Mapa', false, 'map'], ['Lista', true, 'menu']] as const).map(([rotulo, ehLista, icone]) => (
           <button key={rotulo} type="button" aria-pressed={lista === ehLista} onClick={() => mudarVista(ehLista)}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 ${lista === ehLista ? 'bg-marca-700 text-white' : 'text-tinta-700 hover:text-tinta-900'}`}>
-            <PublicIcon name={icone} width={16} height={16} />{rotulo}
+            {/* No celular, sem ícone: as duas trocas cabem numa linha só, e o mapa sobe. */}
+            <PublicIcon name={icone} width={16} height={16} className="max-sm:hidden" />{rotulo}
           </button>
         ))}
       </div>
@@ -303,7 +304,7 @@ export default function ConsultaObras() {
             <h1 className="font-display text-xl font-bold text-tinta-900">{MAPAS[mapaPub].rotulo}</h1>
             <p className="text-xs text-tinta-600">{MAPAS[mapaPub].descricao}</p>
             <p className="text-xs text-tinta-500">
-              {totalNoMapa} {totalNoMapa === 1 ? 'registro' : 'registros'} {lista ? 'na lista' : 'no mapa'}{lista ? '' : ' · clique num ponto para ver os detalhes'}
+              {totalNoMapa} {totalNoMapa === 1 ? 'registro' : 'registros'} {lista ? 'na lista' : 'no mapa'}
             </p>
           </div>
           {filtros}
