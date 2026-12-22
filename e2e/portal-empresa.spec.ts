@@ -69,7 +69,9 @@ test.describe('portal das empresas', () => {
 
     // Primeiro o CISP (153), depois o CADEX; o serviço programado não passa pelo CISP.
     await expect(page.getByRole('note')).toContainText('primeiro o CISP (153), depois o CADEX');
-    await expect(page.getByRole('note')).toContainText('Não se comunica ao CISP.');
+    // Só a emergência tem aviso; o serviço programado dispensa explicação.
+    await expect(page.getByRole('note')).toHaveCount(1);
+    await expect(page.getByRole('note')).not.toContainText('Serviço programado');
     await page.getByRole('button', { name: 'Registrar emergência' }).click();
     const formulario = page.getByRole('form', { name: 'Registrar emergência' });
     await expect(formulario.getByRole('radio')).toHaveCount(2); // só ponto ou trecho: o tipo vem do botão

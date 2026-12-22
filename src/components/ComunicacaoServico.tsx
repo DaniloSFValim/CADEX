@@ -55,17 +55,12 @@ export default function ComunicacaoServico({ empresa, podeEditar, versao = 0, on
           <p className="mt-0.5 text-sm text-tinta-500">Registro no CADEX dos serviços de manutenção e das emergências da empresa.</p>
         </div>
       </header>
-      <div role="note" className="mb-5 space-y-3">
-        <div className="rounded-lg border border-atencao/30 bg-atencao/5 px-4 py-3">
-          <p className="font-display text-base font-bold text-tinta-900">Serviço programado: registrar no CADEX antes de a equipe sair</p>
-          <p className="mt-1 text-sm text-tinta-800">
-            Manutenção rotineira não tem licença: a empresa declara no CADEX o local e o período do serviço{' '}
-            <strong className="text-tinta-900">antes</strong> de a equipe sair (Resolução Conjunta nº 001/2026, art. 17), até no próprio dia
-            do serviço. <strong className="text-tinta-900">Não se comunica ao CISP.</strong>
-          </p>
-        </div>
-        <div className="rounded-lg border border-baixa/30 bg-baixa/5 px-4 py-3">
-          <p className="font-display text-base font-bold text-tinta-900">Emergência: primeiro o CISP (153), depois o CADEX</p>
+      {/* Só a emergência tem aviso (decisão do gestor de 22/12/2026): o serviço programado dispensa
+          explicação. Vermelho opaco (bg-baixa-suave), nunca translúcido, pelo contraste. */}
+      <div role="note" className="mb-5 flex items-start gap-3 rounded-lg border border-baixa/40 border-l-4 border-l-baixa bg-baixa-suave px-4 py-3">
+        <PublicIcon name="alert" className="mt-1 flex-none text-baixa" />
+        <div className="min-w-0">
+          <p className="font-display text-base font-bold text-baixa">Emergência: primeiro o CISP (153), depois o CADEX</p>
           <p className="mt-1 text-sm text-tinta-800">
             <strong className="text-tinta-900">1.</strong> Ao sair para o atendimento, ligue para o <strong className="text-tinta-900">153</strong>{' '}
             (Centro Integrado de Segurança Pública). É obrigatório (art. 19). Informe o número de cadastro{' '}
