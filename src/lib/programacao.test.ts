@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  aConfirmar, confirmacaoVencida, confirmarAte, diaIso, diaUtilMais, domingoDaSemana, prazoPassou, proximaSemana,
-  quintaDoPrazo, rascunho, segundaDaSemana, semanasDisponiveis, validarConfirmacao, type ProgramacaoSemanal,
+  aConfirmar, confirmacaoVencida, confirmarAte, diaIso, diaUtilMais, domingoDaSemana, segundaDaSemana, validarConfirmacao,
 } from './programacao';
-import { validarComunicacao, type ComunicacaoServico, type NovaComunicacao } from './comunicacoes';
+import type { ComunicacaoServico } from './comunicacoes';
 
-describe('semanas da programação (segunda a domingo)', () => {
+describe('semanas (segunda a domingo)', () => {
   it('acha a segunda-feira de qualquer dia, inclusive domingo', () => {
     expect(diaIso('2026-12-21')).toBe(1);
     expect(diaIso('2026-12-27')).toBe(7);
@@ -13,20 +12,6 @@ describe('semanas da programação (segunda a domingo)', () => {
     expect(segundaDaSemana('2026-12-20')).toBe('2026-12-14');
     expect(segundaDaSemana('2026-12-21')).toBe('2026-12-21');
     expect(domingoDaSemana('2026-12-21')).toBe('2026-12-27');
-  });
-
-  it('a próxima semana vira o ano sem erro', () => {
-    expect(proximaSemana('2026-12-30')).toBe('2027-01-04');
-  });
-
-  it('oferece a semana atual e as quatro seguintes', () => {
-    expect(semanasDisponiveis('2026-12-17')).toEqual(['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11']);
-  });
-
-  it('o prazo é a quinta-feira anterior, e só passa depois dela', () => {
-    expect(quintaDoPrazo('2026-12-21')).toBe('2026-12-17');
-    expect(prazoPassou('2026-12-21', '2026-12-17')).toBe(false);
-    expect(prazoPassou('2026-12-21', '2026-12-18')).toBe(true);
   });
 });
 
@@ -45,10 +30,6 @@ describe('prazo de confirmação: 2 dias úteis depois do fim, sem feriados', ()
   });
 });
 
-const prog = (id: string, enviada: boolean): ProgramacaoSemanal => ({
-  id, empresa_id: 'e', semana_inicio: '2026-12-21', aberta_em: '2026-12-15T10:00:00Z',
-  enviada_em: enviada ? '2026-12-16T10:00:00Z' : null, fora_do_prazo: enviada ? false : null,
-});
 const servico = (o: Partial<ComunicacaoServico>): ComunicacaoServico => ({
   id: 'x', empresa_id: 'e', tipo: 'programado', tipo_servico: 'Cabo', responsavel: 'F', placas: ['ABC1234'],
   local_servico: 'Rua A', descricao: 'd', inicio_previsto: '2026-12-22', fim_previsto: '2026-12-22',
@@ -58,18 +39,14 @@ const servico = (o: Partial<ComunicacaoServico>): ComunicacaoServico => ({
 });
 
 describe('serviços à espera de confirmação', () => {
-  it('rascunho não conta; enviados e avulsos previstos contam, em ordem de início', () => {
-    const programacoes = [prog('p1', true), prog('p2', false)];
+  it('só programados previstos, em ordem de início', () => {
     const lista = [
       servico({ id: 'b', programacao_id: 'p1', inicio_previsto: '2026-12-23' }),
       servico({ id: 'a', inicio_previsto: '2026-12-21' }),
-      servico({ id: 'rascunho', programacao_id: 'p2' }),
       servico({ id: 'feito', execucao: 'executada' }),
       servico({ id: 'emerg', tipo: 'emergencia', execucao: 'executada' }),
     ];
-    expect(rascunho(lista[2], programacoes)).toBe(true);
-    expect(rascunho(lista[0], programacoes)).toBe(false);
-    expect(aConfirmar(lista, programacoes).map((c) => c.id)).toEqual(['a', 'b']);
+    expect(aConfirmar(lista).map((c) => c.id)).toEqual(['a', 'b']);
   });
 });
 
@@ -90,19 +67,5 @@ describe('validarConfirmacao', () => {
       .toMatch(/fim não pode/);
     expect(validarConfirmacao({ id: 'x', execucao: 'adiada', motivo: 'Chuva', novoInicio: '2026-12-28', novoFim: '2026-12-29' }, s, '2026-12-21'))
       .toBeNull();
-  });
-});
-
-describe('item de programação: início dentro da semana', () => {
-  const base: NovaComunicacao = {
-    empresa_id: 'e', tipo: 'programado', tipo_servico: 'Cabo', responsavel: 'F', placas: ['ABC1234'], local_servico: 'Rua A',
-    descricao: 'd', inicio_previsto: '2026-12-28', fim_previsto: '2026-12-28', inicio_lat: -22.9, inicio_lng: -43.1,
-    ordem_servico: 'OS 1',
-  };
-  it('recusa início fora da semana e aceita dentro', () => {
-    const agora = new Date('2026-12-16T12:00:00Z');
-    expect(validarComunicacao(base, '2026-12-16', agora, '2026-12-21')).toMatch(/semana da programação/);
-    expect(validarComunicacao({ ...base, inicio_previsto: '2026-12-27', fim_previsto: '2026-12-29' }, '2026-12-16', agora, '2026-12-21')).toBeNull();
-    expect(validarComunicacao(base, '2026-12-16', agora)).toBeNull();
   });
 });

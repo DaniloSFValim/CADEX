@@ -476,8 +476,29 @@ O gestor decidiu que a ordem de serviço interna é obrigatória. Sem ela, o fis
 equipe leva em campo (art. 25) com o que a empresa declarou no CADEX.
 - Vale para todo registro novo: serviço programado (avulso, em lote ou na programação semanal) e emergência. Na
   emergência, o registro no CADEX vem depois do fato, quando a ordem já foi emitida.
-- No lote, cada linha traz a sua: `latitude; longitude; tipo de serviço; nº da OS`, porque pontos diferentes costumam
-  ser clientes e ordens diferentes; quando a ordem é a mesma, a empresa repete.
+- No lote, cada linha trazia a sua (`latitude; longitude; tipo de serviço; nº da OS`); o lote saiu do portal no mesmo
+  dia (ver abaixo).
 - O banco impõe a regra no gatilho `comunicacoes_servico_exige_ordem_servico` (migração `20261229120000`, teste `86`),
   só na inclusão: o serviço já gravado sem ordem (havia um em produção) continua válido, e a nova data de um adiamento
   copia o que o original tinha, porque `confirmar_execucao` não pede a ordem de novo.
+
+### Portal sem programação semanal e sem lote (22/12/2026)
+
+O gestor decidiu que, no portal das empresas, não há "serviço programado por semana": todo serviço é programado e pode
+ser registrado até no próprio dia, antes de a equipe sair (art. 17). Saiu também o envio de "vários locais de uma vez".
+O objetivo é facilitar o trabalho das empresas e da fiscalização.
+- **Portal:** saíram a seção "Programação semanal" (escolha da semana, envio até quinta-feira, "fora do prazo",
+  "Declarar semana sem serviços", rascunho) e os botões "Vários locais de uma vez" e "Vários serviços de uma vez". Cada
+  serviço é um registro em "Serviços e emergências", com o formulário que já existia (ponto ou caminho no mapa, OS
+  obrigatória).
+- **Confirmação de execução:** continua (executado, cancelado ou adiado, em até 2 dias úteis depois do fim). Antes só
+  aparecia para empresas de telecom, dentro da programação; agora é uma seção própria, "Confirmação dos serviços", para
+  toda empresa ativa, porque qualquer serviço programado vira pendência quando não é confirmado.
+- **Painel da SECONSER e do CISP:** o menu "Programação" virou "Serviços" e a página, "Serviços das empresas". Saíram a
+  tabela "Envio da programação", o prazo de quinta-feira e os indicadores de envio (no prazo, fora do prazo, não
+  enviaram), que passariam a marcar toda empresa como atrasada. Ficam os serviços da semana, as emergências e as
+  confirmações vencidas.
+- **Banco:** sem migração. `programacoes_semanais`, `abrir_programacao`, `enviar_programacao`,
+  `remover_item_programacao` e `painel_programacao` ficam, sem uso pela tela, com o histórico (3 programações enviadas
+  em produção em 22/12/2026, nenhuma em rascunho). Os itens de programações enviadas seguem como registros comuns e
+  aparecem como "Programação semanal" no histórico e no relatório de execução.

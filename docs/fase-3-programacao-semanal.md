@@ -2,6 +2,11 @@
 
 Este documento registra como as empresas de telecom informam a programação de serviços da semana e depois confirmam o que foi feito.
 
+> **Atualização de 22/12/2026:** o gestor tirou a programação semanal e o lote do portal. Todo serviço é registrado um a
+> um, até no próprio dia, em "Serviços e emergências"; a confirmação de execução continua, para toda empresa, e o painel
+> virou "Serviços das empresas", sem o envio da programação. As tabelas e funções abaixo ficaram no banco, com o
+> histórico. Ver `docs/DECISOES.md`, "Portal sem programação semanal e sem lote".
+
 ## Decisões do responsável pelo produto (15/12/2026)
 | Tema | Decisão |
 | --- | --- |

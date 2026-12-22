@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { instalarBackend, type Perfil } from './apoio/backend';
 import { dia, empresasPadrao, uuid } from './apoio/dados';
 
-// Painel da programação semanal (SECONSER e CISP), na semana atual dos dados de teste.
+// Painel dos serviços das empresas (SECONSER e CISP), na semana atual dos dados de teste. A
+// programação semanal saiu do portal em 22/12/2026; o painel ainda esconde rascunhos antigos.
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const segunda = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() || 7) - 1)); return iso(d); })();
 const somar = (s: string, n: number) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return iso(d); };
@@ -45,29 +46,23 @@ function cenarioPainel(perfil: Perfil) {
 
 async function abrirPainel(page: Page) {
   await page.goto('/programacao');
-  await expect(page.getByRole('heading', { name: 'Programação semanal', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Serviços das empresas', level: 1 })).toBeVisible();
 }
 
-test.describe('painel da programação semanal', () => {
-  test('o gestor vê quem enviou, quem atrasou, quem não enviou e as pendências de confirmação', async ({ page }) => {
+test.describe('painel dos serviços das empresas', () => {
+  test('o gestor vê os serviços da semana e as pendências de confirmação, sem envio de programação', async ({ page }) => {
     await instalarBackend(page, cenarioPainel('gestor'));
     await page.goto('/dashboard');
-    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Programação' }).click();
-    await expect(page.getByRole('heading', { name: 'Programação semanal', level: 1 })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Serviços' }).click();
+    await expect(page.getByRole('heading', { name: 'Serviços das empresas', level: 1 })).toBeVisible();
 
     await expect(page.getByRole('combobox', { name: 'Semana' })).toHaveValue(segunda);
-    const envios = page.getByRole('region', { name: 'Envio da programação' });
-    await expect(envios.getByRole('row', { name: /Operadora Um/ })).toContainText('Enviada no prazo');
-    await expect(envios.getByRole('row', { name: /Operadora Dois/ })).toContainText('Enviada fora do prazo');
-    await expect(envios.getByRole('row', { name: /Terceirizada Alfa/ })).toContainText('Não enviada');
-    await expect(envios.getByRole('row', { name: /Terceirizada Alfa/ })).toContainText('1 em rascunho');
-    await expect(envios.getByRole('row', { name: /Operadora Três/ })).toContainText('Sem acesso ao portal');
-    // A mais grave primeiro.
-    await expect(envios.getByRole('row').nth(1)).toContainText('Terceirizada Alfa');
-
-    const kpis = page.getByRole('definition');
-    await expect(kpis.first()).toBeVisible();
-    await expect(page.getByText('Não enviaram')).toBeVisible();
+    // Não há mais programação a enviar: nem tabela de envio, nem prazo de quinta-feira.
+    await expect(page.getByRole('region', { name: 'Envio da programação' })).toHaveCount(0);
+    await expect(page.getByText('Não enviaram')).toHaveCount(0);
+    await expect(page.getByText(/Prazo de envio/)).toHaveCount(0);
+    await expect(page.getByText('Serviços programados', { exact: true })).toBeVisible();
+    await expect(page.getByText('Emergências', { exact: true })).toBeVisible();
 
     const vencidas = page.getByRole('list', { name: 'Confirmações vencidas' });
     await expect(vencidas).toContainText('Rua Esquecida');
@@ -82,20 +77,17 @@ test.describe('painel da programação semanal', () => {
     await expect(servicos).not.toContainText('Rua Enviada');
     await expect(servicos).toContainText('Executado');
 
-    // A semana que as empresas programam agora: nenhuma enviou ainda. De sexta a domingo, o prazo
-    // (quinta, 23h59) já venceu e quem tem acesso aparece como não enviada.
+    // A próxima semana: nada registrado ainda.
     await page.getByRole('combobox', { name: 'Semana' }).selectOption(somar(segunda, 7));
-    const prazoVencido = [5, 6, 0].includes(new Date(`${dia(0)}T12:00:00Z`).getUTCDay());
-    await expect(envios.getByRole('row', { name: /Operadora Um/ })).toContainText(prazoVencido ? 'Não enviada' : 'Aguardando envio');
-    await expect(page.getByText(`quinta-feira, ${br(somar(segunda, 3))}`)).toBeVisible();
+    await expect(servicos).toContainText('Nenhum serviço registrado para esta semana.');
   });
 
-  test('o CISP também acompanha a programação, só vendo', async ({ page }) => {
+  test('o CISP também acompanha os serviços, só vendo', async ({ page }) => {
     const backend = await instalarBackend(page, cenarioPainel('cisp'));
     await page.goto('/dashboard');
-    await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Programação' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Serviços' })).toBeVisible();
     await abrirPainel(page);
-    await expect(page.getByRole('region', { name: 'Envio da programação' })).toContainText('Enviada no prazo');
+    await expect(page.getByRole('region', { name: /Serviços da semana/ })).toContainText('Rua Enviada');
     // Nada para confirmar, enviar ou remover: o painel é só leitura, e nenhuma gravação sai do navegador.
     await expect(page.getByRole('main').getByRole('button', { name: /Confirmar|Enviar|Remover|Excluir|Salvar|Registrar/ })).toHaveCount(0);
     const gravacoes = backend.chamadas.filter((c) => ['PATCH', 'PUT', 'DELETE'].includes(c.metodo)
@@ -104,13 +96,13 @@ test.describe('painel da programação semanal', () => {
     expect(gravacoes).toEqual([]);
   });
 
-  test('o licenciador não vê a programação', async ({ page }) => {
+  test('o licenciador não vê o painel dos serviços', async ({ page }) => {
     await instalarBackend(page, cenarioPainel('licenciador'));
     // As rotas do licenciador são só as de obras: o endereço do painel cai na lista de obras.
     await page.goto('/programacao');
     await expect(page.getByRole('heading', { name: 'Obras licenciadas', level: 1 })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Programação semanal' })).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Programação' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Serviços das empresas' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Serviços' })).toHaveCount(0);
   });
 
   test('o painel não tem violações de acessibilidade', async ({ page }) => {
@@ -131,6 +123,6 @@ test.describe('painel da programação semanal', () => {
     await expect(lista).toContainText(/a mais antiga vencida há 1[67] dias/);
     // O rascunho da ter1 e o serviço da op1 ainda no prazo não são pendência.
     await expect(lista.getByRole('listitem')).toHaveCount(1);
-    await expect(page.getByRole('region', { name: 'Confirmações de execução vencidas' }).getByRole('link', { name: 'Ver a programação' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Confirmações de execução vencidas' }).getByRole('link', { name: 'Ver os serviços' })).toBeVisible();
   });
 });
