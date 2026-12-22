@@ -446,7 +446,7 @@ próprio (ex.: analista de licenciamento), as políticas de `licencas` e
   caixas existentes, retirada de cabos sem uso); para a emergência, o que o art. 18 descreve. "Outro" abre um campo
   para descrever. O banco segue guardando texto, então a lista muda sem migração e os registros antigos ficam. O
   lote continua com o tipo escrito em cada linha.
-- Nova "ordem de serviço interna" (`ordem_servico`, opcional, até 60 caracteres): o número da ordem que a equipe leva
+- Nova "ordem de serviço interna" (`ordem_servico`, até 60 caracteres; opcional até 22/12/2026, ver abaixo): o número da ordem que a equipe leva
   em campo (art. 25), para o fiscal conferir o registro com o papel da equipe. Fica fora da consulta pública, como
   placas e responsável, e o adiamento a copia.
 - Em aberto: placas e responsável continuam obrigatórios já na programação da semana anterior, embora o art. 17 não
@@ -469,3 +469,15 @@ públicas. Nada saiu: mudou o peso visual do que repetia ou ocupava a tela à to
 - Relação: o selo "Hoje/Próximo" fica junto do local; no celular, "Ver no mapa" vai para a linha de baixo.
 - Ficha pública da empresa: sem o quadro "Obras licenciadas e executadas / Em andamento hoje", que repetia a frase do
   quadro de obras ("24 obras licenciadas (24 encerradas)").
+
+### Ordem de serviço interna obrigatória (22/12/2026)
+
+O gestor decidiu que a ordem de serviço interna é obrigatória. Sem ela, o fiscal não tem como conferir o papel que a
+equipe leva em campo (art. 25) com o que a empresa declarou no CADEX.
+- Vale para todo registro novo: serviço programado (avulso, em lote ou na programação semanal) e emergência. Na
+  emergência, o registro no CADEX vem depois do fato, quando a ordem já foi emitida.
+- No lote, cada linha traz a sua: `latitude; longitude; tipo de serviço; nº da OS`, porque pontos diferentes costumam
+  ser clientes e ordens diferentes; quando a ordem é a mesma, a empresa repete.
+- O banco impõe a regra no gatilho `comunicacoes_servico_exige_ordem_servico` (migração `20261229120000`, teste `86`),
+  só na inclusão: o serviço já gravado sem ordem (havia um em produção) continua válido, e a nova data de um adiamento
+  copia o que o original tinha, porque `confirmar_execucao` não pede a ordem de novo.

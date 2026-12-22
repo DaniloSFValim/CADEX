@@ -146,8 +146,8 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
         <Field label="Descrição do serviço" required>
           <input className={inputClass} required value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </Field>
-        <Field label="Nº da ordem de serviço interna" hint="Opcional. A mesma ordem de serviço que a equipe leva em campo (art. 25).">
-          <input className={`${inputClass} tabular`} maxLength={MAX_ORDEM_SERVICO} value={ordemServico} onChange={(e) => setOrdemServico(e.target.value)} />
+        <Field label="Nº da ordem de serviço interna" required hint="A mesma ordem de serviço que a equipe leva em campo (art. 25).">
+          <input className={`${inputClass} tabular`} required maxLength={MAX_ORDEM_SERVICO} value={ordemServico} onChange={(e) => setOrdemServico(e.target.value)} />
         </Field>
 
         <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 md:col-span-2">

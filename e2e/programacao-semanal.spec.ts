@@ -49,6 +49,7 @@ test.describe('programação semanal de serviços', () => {
     // Tipo fora da lista: "Outro" abre o campo para descrever.
     await campo('Tipo de serviço').selectOption({ label: 'Outro (descrever)' });
     await campo('Qual serviço').fill('Troca de poste');
+    await campo('Nº da ordem de serviço interna').fill('OS 2026/777');
     await campo('Responsável').fill('Fulano de Tal');
     await campo('Placas dos veículos').fill('abc1234');
     await campo('Local do serviço').fill('Rua B, 20');
@@ -60,7 +61,7 @@ test.describe('programação semanal de serviços', () => {
 
     await expect.poll(() => backend.de('comunicacoes_servico', 'POST').length).toBe(1);
     const corpo = backend.de('comunicacoes_servico', 'POST')[0].corpo as Record<string, unknown>;
-    expect(corpo).toMatchObject({ empresa_id: 'ter1', tipo: 'programado', programacao_id: uuid(9701), inicio_previsto: quarta });
+    expect(corpo).toMatchObject({ empresa_id: 'ter1', tipo: 'programado', programacao_id: uuid(9701), inicio_previsto: quarta, ordem_servico: 'OS 2026/777' });
     const itens = secao.getByRole('list', { name: 'Serviços da semana' });
     await expect(itens).toContainText('Troca de poste · Rua B, 20');
     // Rascunho ainda não foi comunicado à Prefeitura.

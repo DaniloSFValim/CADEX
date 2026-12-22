@@ -55,9 +55,9 @@ do $$
 declare
   c uuid;
   ins constant text := $q$insert into comunicacoes_servico (empresa_id, responsavel, placas, local_servico, descricao, tipo_servico,
-      inicio_lat, inicio_lng, inicio_previsto, fim_previsto, registrado_por)
+      inicio_lat, inicio_lng, inicio_previsto, fim_previsto, registrado_por, ordem_servico)
     values ('00000000-0000-4000-8000-00000000a077', 'Fulano', array['ABC1234'], 'Rua %s', 'Serviço', 'Cabeamento',
-      -22.9, -43.1, current_date + 5, current_date + 6, %L)$q$;
+      -22.9, -43.1, current_date + 5, current_date + 6, %L, 'OS-TESTE')$q$;
 begin
   perform pg_temp.assert(not has_table_privilege('authenticated', 'public.comunicacoes_servico', 'UPDATE'), 'authenticated não deveria ter UPDATE');
   perform pg_temp.assert(not has_table_privilege('authenticated', 'public.comunicacoes_servico', 'DELETE'), 'authenticated não deveria ter DELETE');

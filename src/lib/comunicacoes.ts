@@ -104,8 +104,8 @@ export interface NovaComunicacao {
   fim_lng?: number | null;
   /** Caminho com vários pontos; o banco grava o primeiro e o último em início e fim. */
   trajeto?: PontoMapa[] | null;
-  /** Ordem de serviço interna da empresa (opcional). */
-  ordem_servico?: string | null;
+  /** Ordem de serviço interna da empresa (art. 25): obrigatória em todo registro novo. */
+  ordem_servico: string;
   /** Item de programação semanal ainda não enviada. */
   programacao_id?: string | null;
 }
@@ -126,6 +126,7 @@ export function normalizarPlacas(texto: string): string[] {
  */
 export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora = new Date(), semana?: string): string | null {
   if (!c.tipo_servico.trim()) return 'Informe o tipo de serviço.';
+  if (!c.ordem_servico.trim()) return 'Informe o número da ordem de serviço interna, a que a equipe leva em campo.';
   if (!c.responsavel.trim()) return 'Informe o responsável pelo serviço.';
   if (c.placas.length === 0) return 'Informe as placas dos veículos que serão usados.';
   const invalida = c.placas.find((p) => !PADRAO_PLACA.test(p));
@@ -135,7 +136,7 @@ export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora =
   if (c.trajeto && c.trajeto.length > MAX_PONTOS_CAMINHO) return `O caminho pode ter até ${MAX_PONTOS_CAMINHO} pontos.`;
   if (c.inicio_lat == null || c.inicio_lng == null) return 'Marque o local no mapa ou cole as coordenadas.';
   if (!c.descricao.trim()) return 'Descreva o serviço.';
-  if ((c.ordem_servico?.trim().length ?? 0) > MAX_ORDEM_SERVICO) return `A ordem de serviço pode ter até ${MAX_ORDEM_SERVICO} caracteres.`;
+  if (c.ordem_servico.trim().length > MAX_ORDEM_SERVICO) return `A ordem de serviço pode ter até ${MAX_ORDEM_SERVICO} caracteres.`;
 
   if (c.tipo === 'emergencia') {
     if (!c.ocorrido_em) return 'Informe a data e a hora em que a emergência começou.';
@@ -189,7 +190,7 @@ export function linhaComunicacao(c: NovaComunicacao) {
     fim_lat: c.fim_lat ?? null,
     fim_lng: c.fim_lng ?? null,
     ...(c.trajeto && c.trajeto.length >= 2 ? { trajeto: c.trajeto } : {}),
-    ...(c.ordem_servico?.trim() ? { ordem_servico: c.ordem_servico.trim() } : {}),
+    ordem_servico: c.ordem_servico.trim(),
     ...(c.programacao_id ? { programacao_id: c.programacao_id } : {}),
   };
 }

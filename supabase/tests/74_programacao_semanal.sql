@@ -119,22 +119,22 @@ begin
   perform set_config('cadex.test_aal', 'aal2', true);
   prog := abrir_programacao(proxima);
   insert into comunicacoes_servico (empresa_id, programacao_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a074', prog, 'Fulano', array['ABC1234'], 'Rua A, 1', 'Lançamento de cabo', 'Cabeamento',
-          -22.9, -43.1, proxima + 1, proxima + 2)
+          -22.9, -43.1, proxima + 1, proxima + 2, 'OS-TESTE')
   returning id into item1;
   insert into comunicacoes_servico (empresa_id, programacao_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a074', prog, 'Fulano', array['ABC1234'], 'Rua B, 2', 'Troca de poste', 'Poste',
-          -22.9, -43.1, proxima + 3, proxima + 3)
+          -22.9, -43.1, proxima + 3, proxima + 3, 'OS-TESTE')
   returning id into item2;
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, programacao_id, responsavel, placas, local_servico,
-      descricao, tipo_servico, inicio_lat, inicio_lng, inicio_previsto, fim_previsto)
-    values (%L, %L, 'Fulano', array['ABC1234'], 'Rua C', 'Fora da semana', 'Teste', -22.9, -43.1, %L, %L)$q$,
+      descricao, tipo_servico, inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ordem_servico)
+    values (%L, %L, 'Fulano', array['ABC1234'], 'Rua C', 'Fora da semana', 'Teste', -22.9, -43.1, %L, %L, 'OS-TESTE')$q$,
     '00000000-0000-4000-8000-00000000a074', prog, proxima + 8, proxima + 8), 'semana da programação');
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, programacao_id, tipo, responsavel, placas, local_servico,
-      descricao, tipo_servico, inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ocorrido_em)
-    values (%L, %L, 'emergencia', 'Plantão', array['ABC1234'], 'Rua D', 'Reparo', 'Rompimento', -22.9, -43.1, current_date, current_date, now() - interval '1 hour')$q$,
+      descricao, tipo_servico, inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ocorrido_em, ordem_servico)
+    values (%L, %L, 'emergencia', 'Plantão', array['ABC1234'], 'Rua D', 'Reparo', 'Rompimento', -22.9, -43.1, current_date, current_date, now() - interval '1 hour', 'OS-TESTE')$q$,
     '00000000-0000-4000-8000-00000000a074', prog), 'não entra na programação');
 
   -- Rascunho não aparece no mapa público.
@@ -177,8 +177,8 @@ begin
   enviada := enviar_programacao(prog);
   perform pg_temp.recusa(format('select enviar_programacao(%L)', prog), 'já foi enviada');
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, programacao_id, responsavel, placas, local_servico,
-      descricao, tipo_servico, inicio_lat, inicio_lng, inicio_previsto, fim_previsto)
-    values (%L, %L, 'Fulano', array['ABC1234'], 'Rua E', 'Depois do envio', 'Teste', -22.9, -43.1, %L, %L)$q$,
+      descricao, tipo_servico, inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ordem_servico)
+    values (%L, %L, 'Fulano', array['ABC1234'], 'Rua E', 'Depois do envio', 'Teste', -22.9, -43.1, %L, %L, 'OS-TESTE')$q$,
     '00000000-0000-4000-8000-00000000a074', prog, proxima + 4, proxima + 4), 'já foi enviada');
   perform pg_temp.recusa(format('select remover_item_programacao(id) from comunicacoes_servico where programacao_id = %L', prog),
     'ainda não enviada');
@@ -218,9 +218,9 @@ begin
   perform set_config('cadex.test_aal', 'aal2', true);
   prog := abrir_programacao(semana);
   insert into comunicacoes_servico (empresa_id, programacao_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a074', prog, 'Fulano', array['ABC1234'], 'Rua F', 'Vistoria de rede', 'Rede',
-          -22.9, -43.1, semana, semana)
+          -22.9, -43.1, semana, semana, 'OS-TESTE')
   returning id into item;
   reset role;
   alter table comunicacoes_servico disable trigger user;
@@ -263,17 +263,17 @@ begin
 
   -- Emergência já nasce executada.
   insert into comunicacoes_servico (empresa_id, tipo, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a074', 'emergencia', 'Plantão', array['ABC1234'], 'Rua G', 'Reparo', 'Rompimento',
-          -22.9, -43.1, current_date, current_date, now() - interval '1 hour', 'PROTO-74')
+          -22.9, -43.1, current_date, current_date, now() - interval '1 hour', 'PROTO-74', 'OS-TESTE')
   returning id into emerg;
   perform pg_temp.recusa(format($q$select confirmar_execucao(%L, 'executada')$q$, emerg), 'já foi confirmada');
 
   -- Comunicação avulsa (fora da programação), também confirmável.
   insert into comunicacoes_servico (empresa_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a074', 'Fulano', array['ABC1234'], 'Rua H', 'Avulso', 'Cabeamento',
-          -22.9, -43.1, current_date + 5, current_date + 5)
+          -22.9, -43.1, current_date + 5, current_date + 5, 'OS-TESTE')
   returning id into avulso;
   perform confirmar_execucao(avulso, 'cancelada', 'Cliente desistiu');
   reset role;
@@ -294,9 +294,9 @@ begin
 
   -- Serviço que já terminou (datas ajustadas como dono): pendente; a empresa confirma executado.
   insert into comunicacoes_servico (empresa_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, comunicado_em)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, comunicado_em, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a074', 'Fulano', array['ABC1234'], 'Rua I', 'Passado', 'Cabeamento',
-          -22.9, -43.1, current_date + 5, current_date + 5, now() - interval '20 days')
+          -22.9, -43.1, current_date + 5, current_date + 5, now() - interval '20 days', 'OS-TESTE')
   returning id into passado;
   update comunicacoes_servico set inicio_previsto = hoje_niteroi() - 10, fim_previsto = hoje_niteroi() - 9 where id = passado;
   perform pg_temp.assert((select confirmar_ate < hoje_niteroi() and execucao = 'prevista' from comunicacoes_servico where id = passado),
