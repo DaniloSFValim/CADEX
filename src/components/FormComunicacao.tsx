@@ -2,8 +2,7 @@ import { Suspense, lazy, useState } from 'react';
 import { Dialogo } from './Dialogo';
 import { PublicIcon } from './PublicIcon';
 import { Button, Field, inputClass } from './ui';
-import { dataBR } from './Situacao';
-import { hojeISO, somaDias } from '../lib/empresas';
+import { hojeISO } from '../lib/empresas';
 import { coordenadaTexto, lerCoordenada } from '../lib/licencas';
 import { caminhoTexto, lerCaminho, metrosCaminho, textoDistancia } from '../lib/caminho';
 import {
@@ -24,16 +23,13 @@ const lerPonto = (texto: string): Ponto | null => {
 const isoDoCampo = (valor: string): string | null => (valor ? new Date(valor).toISOString() : null);
 
 /**
- * Registro de um serviço no CADEX, em janela. Com `programacao`, é um serviço programado da semana
- * da programação; sem ela, é o serviço programado fora da programação ou a emergência (`tipo`).
+ * Registro de um serviço no CADEX, em janela: o serviço programado ou a emergência (`tipo`).
  * A emergência é o registro posterior do que já foi comunicado ao CISP (153): exige o protocolo.
  */
-export function FormComunicacao({ empresa, tipo = 'programado', programacao, onRegistrado, onFechar }: {
+export function FormComunicacao({ empresa, tipo = 'programado', onRegistrado, onFechar }: {
   empresa: { id: string; codigo_cadex: string };
-  /** Serviço programado ou emergência; na programação, sempre programado. */
+  /** Serviço programado ou emergência. */
   tipo?: TipoComunicacao;
-  /** Item de programação semanal: id da programação e a segunda-feira da semana. */
-  programacao?: { id: string; semana: string };
   onRegistrado: (mensagem: string) => void | Promise<void>;
   onFechar: () => void;
 }) {
@@ -56,15 +52,13 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
   const [problema, setProblema] = useState<string | null>(null);
 
   const hoje = hojeISO();
-  const emergencia = !programacao && tipo === 'emergencia';
+  const emergencia = tipo === 'emergencia';
   const tipos = TIPOS_SERVICO[emergencia ? 'emergencia' : 'programado'];
   const tipoServico = tipoEscolhido === OUTRO_TIPO ? tipoOutro : tipoEscolhido;
-  const titulo = programacao ? 'Novo serviço na programação' : emergencia ? 'Registrar emergência' : 'Registrar serviço programado';
-  // O serviço pode ser registrado até o próprio dia, antes de a equipe sair (art. 17); na
-  // programação, o início fica dentro da semana.
-  const minInicio = programacao && programacao.semana > hoje ? programacao.semana : hoje;
+  const titulo = emergencia ? 'Registrar emergência' : 'Registrar serviço programado';
+  // O serviço pode ser registrado até o próprio dia, antes de a equipe sair (art. 17).
+  const minInicio = hoje;
   const lidoCaminho = lerCaminho(caminho);
-  const maxInicio = programacao ? somaDias(programacao.semana, 6) : undefined;
 
   const enviar = async () => {
     if (usaCaminho && lidoCaminho.invalida) {
@@ -92,19 +86,16 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
       fim_lat: fimPonto?.lat ?? null,
       fim_lng: fimPonto?.lng ?? null,
       trajeto: usaCaminho ? pontos : null,
-      programacao_id: programacao?.id ?? null,
     };
-    const msg = validarComunicacao(dados, hoje, new Date(), programacao?.semana);
+    const msg = validarComunicacao(dados, hoje, new Date());
     setProblema(msg);
     if (msg) return;
     setBusy(true);
     try {
       await criarComunicacao(dados);
-      await onRegistrado(programacao
-        ? `Serviço incluído na programação: ${tipoServico.trim()}. Envie a programação para comunicar.`
-        : emergencia
-          ? `Emergência registrada para ${responsavel.trim()}, com o protocolo CISP ${protocolo.trim()}.`
-          : `Serviço programado registrado para ${responsavel.trim()}.`);
+      await onRegistrado(emergencia
+        ? `Emergência registrada para ${responsavel.trim()}, com o protocolo CISP ${protocolo.trim()}.`
+        : `Serviço programado registrado para ${responsavel.trim()}.`);
     } catch (e) {
       setProblema(e instanceof Error ? e.message : 'Não foi possível registrar.');
     } finally {
@@ -114,11 +105,9 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
 
   return (
     <Dialogo aberto onFechar={onFechar} titulo={titulo}
-             descricao={programacao
-               ? `Semana de ${dataBR(programacao.semana)} a ${dataBR(somaDias(programacao.semana, 6))} · cadastro ${empresa.codigo_cadex}`
-               : emergencia
-                 ? `Registro posterior da emergência já comunicada ao CISP (153) · cadastro ${empresa.codigo_cadex}`
-                 : `Antes de a equipe sair · cadastro ${empresa.codigo_cadex}`}>
+             descricao={emergencia
+               ? `Registro posterior da emergência já comunicada ao CISP (153) · cadastro ${empresa.codigo_cadex}`
+               : `Antes de a equipe sair · cadastro ${empresa.codigo_cadex}`}>
       <form aria-label={titulo} className="grid gap-4 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <div className="space-y-3">
           <Field label="Tipo de serviço" required>
@@ -208,8 +197,8 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
         ) : (
           <>
             <Field label="Início previsto" required
-                   hint={programacao ? 'Dentro da semana. Pode ser hoje, desde que antes de a equipe sair.' : 'Pode ser hoje, desde que antes de a equipe sair.'}>
-              <input type="date" className={inputClass} required min={minInicio} max={maxInicio} value={inicio} onChange={(e) => setInicio(e.target.value)} />
+                   hint="Pode ser hoje, desde que antes de a equipe sair.">
+              <input type="date" className={inputClass} required min={minInicio} value={inicio} onChange={(e) => setInicio(e.target.value)} />
             </Field>
             <Field label="Fim previsto" required>
               <input type="date" className={inputClass} required min={inicio || minInicio} value={fim} onChange={(e) => setFim(e.target.value)} />
@@ -220,7 +209,7 @@ export function FormComunicacao({ empresa, tipo = 'programado', programacao, onR
         {problema && <p role="alert" className="flex items-start gap-2 rounded-lg border border-baixa/30 bg-baixa-suave px-3 py-2 text-sm text-baixa md:col-span-2"><PublicIcon name="alert" className="mt-0.5 flex-none" />{problema}</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-tinta-200 pt-4 md:col-span-2">
           <Button type="submit" disabled={busy}>
-            {busy ? 'Registrando…' : programacao ? 'Incluir na programação' : emergencia ? 'Registrar emergência' : 'Registrar serviço'}
+            {busy ? 'Registrando…' : emergencia ? 'Registrar emergência' : 'Registrar serviço'}
           </Button>
           <Button variant="secondary" onClick={onFechar}>Cancelar</Button>
         </div>

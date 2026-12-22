@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import ComunicacaoServico from '../components/ComunicacaoServico';
-import ProgramacaoServicos from '../components/programacao/ProgramacaoServicos';
+import ServicosAConfirmar from '../components/programacao/ServicosAConfirmar';
 import { Aviso } from '../components/Aviso';
 import { Indicadores } from '../components/Indicadores';
 import { PublicIcon } from '../components/PublicIcon';
@@ -17,10 +17,10 @@ import { buscarMinhaEmpresa, listarLicencasDaEmpresa, venceEmBreve, type Cadastr
 
 type Icone = ComponentProps<typeof PublicIcon>['name'];
 /** Menu lateral: cada item leva a uma seção da página (o portal é uma página só). */
-const MENU: { id: string; rotulo: string; icone: Icone; telecom?: boolean }[] = [
+const MENU: { id: string; rotulo: string; icone: Icone }[] = [
   { id: 'visao-geral', rotulo: 'Visão geral', icone: 'home' },
-  { id: 'programacao', rotulo: 'Programação semanal', icone: 'calendar', telecom: true },
   { id: 'comunicacoes', rotulo: 'Serviços e emergências', icone: 'megaphone' },
+  { id: 'confirmacoes', rotulo: 'Confirmações', icone: 'check' },
   { id: 'licencas', rotulo: 'Licenças', icone: 'file' },
   { id: 'cadastro', rotulo: 'Cadastro', icone: 'company' },
   { id: 'conta', rotulo: 'Minha conta', icone: 'user' },
@@ -33,16 +33,17 @@ const TOM_LICENCA: Record<string, string> = {
 
 
 /**
- * Portal das empresas: casca com menu lateral, visão geral com indicadores, programação semanal
- * (telecom), serviços programados e emergências (estas, comunicadas antes ao CISP pelo 153), licenças em que a empresa executa ou contrata e o cadastro (só leitura).
+ * Portal das empresas: casca com menu lateral, visão geral com indicadores, serviços programados e
+ * emergências (estas, comunicadas antes ao CISP pelo 153), um por registro, a confirmação de execução
+ * dos serviços, licenças em que a empresa executa ou contrata e o cadastro (só leitura).
  */
 export default function PortalEmpresa() {
   const { empresa, session, signOut } = useAuth();
   const [cadastro, setCadastro] = useState<CadastroEmpresa | null>(null);
   const [licencas, setLicencas] = useState<LicencaEmpresa[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
-  // Programação e comunicações avulsas leem as mesmas comunicações: a mudança numa recarrega a outra.
-  const [versaoProgramacao, setVersaoProgramacao] = useState(0);
+  // Serviços e confirmações leem as mesmas comunicações: a mudança numa recarrega a outra.
+  const [versaoConfirmacoes, setVersaoConfirmacoes] = useState(0);
   const [versaoComunicacoes, setVersaoComunicacoes] = useState(0);
 
   useEffect(() => {
@@ -64,12 +65,10 @@ export default function PortalEmpresa() {
   }, [licencas]);
 
   if (!empresa) return null;
-  // A programação semanal é só para empresas de telecom.
-  const telecom = !!cadastro?.setores.includes('telecom');
 
   return (
     <CascaLateral subtitulo="Portal das empresas" rotuloMenu="Portal das empresas"
-      itens={MENU.filter((m) => !m.telecom || telecom).map((m) => ({ rotulo: m.rotulo, icone: m.icone, ancora: m.id }))}
+      itens={MENU.map((m) => ({ rotulo: m.rotulo, icone: m.icone, ancora: m.id }))}
       papel="Empresa" titulo={cadastro?.razao_social ?? 'Portal das empresas'}
       acoesRodape={(compacto) => <BotaoSair compacto={compacto} onSair={() => void signOut()} />}>
         <div className="mx-auto max-w-5xl space-y-6">
@@ -86,15 +85,13 @@ export default function PortalEmpresa() {
               )}
               <Indicadores itens={indicadores} colunas={4} />
 
-              {telecom && cadastro.ativa && (
-                <ProgramacaoServicos empresa={cadastro} versao={versaoProgramacao}
-                  onAlterado={() => setVersaoComunicacoes((v) => v + 1)} />
-              )}
-
               <div id="comunicacoes" className="scroll-mt-20">
-                <ComunicacaoServico empresa={cadastro} podeEditar emLote programacaoSemanal={telecom}
-                  versao={versaoComunicacoes} onAlterado={() => setVersaoProgramacao((v) => v + 1)} />
+                <ComunicacaoServico empresa={cadastro} podeEditar
+                  versao={versaoComunicacoes} onAlterado={() => setVersaoConfirmacoes((v) => v + 1)} />
               </div>
+
+              <ServicosAConfirmar empresa={cadastro} versao={versaoConfirmacoes}
+                onAlterado={() => setVersaoComunicacoes((v) => v + 1)} />
 
               <SecaoFormulario id="licencas" icone="file" titulo="Licenças da empresa" descricao="Licenças em que a empresa executa ou contrata. Só leitura.">
                 {licencas.length === 0 ? <Empty>Nenhuma licença em que a empresa execute ou contrate.</Empty> : (

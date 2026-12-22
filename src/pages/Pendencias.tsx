@@ -211,13 +211,13 @@ export default function Pendencias() {
         )}
       </section>
 
-      {/* Programação semanal: a empresa não disse se executou, cancelou ou adiou o serviço programado. */}
+      {/* A empresa não disse se executou, cancelou ou adiou o serviço programado. */}
       <section aria-labelledby="confirmacoes-titulo">
         <CabecalhoSecao
           id="confirmacoes-titulo"
           titulo="Confirmações de execução vencidas"
           descricao="Serviços programados sem confirmação da empresa 2 dias úteis depois do fim previsto. A mais antiga primeiro."
-          acao={<Link to="/programacao" className={`${linkTexto} text-sm`}>Ver a programação</Link>}
+          acao={<Link to="/programacao" className={`${linkTexto} text-sm`}>Ver os serviços</Link>}
         />
         {erroVencidas ? <ErrorNote error={erroVencidas} /> : confirmacoes.length === 0 ? (
           <Empty>Nenhuma confirmação de execução vencida.</Empty>

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { instalarBackend } from './apoio/backend';
 import { empresasPadrao, licenca } from './apoio/dados';
 
-// O CISP só consulta: vê cadastro, licenças e o painel da programação, mas nenhuma tela
+// O CISP só consulta: vê cadastro, licenças e o painel dos serviços, mas nenhuma tela
 // de criação abre e a ficha da licença não o põe como emissor do documento oficial.
 
 test.describe('perfil CISP: só consulta', () => {
@@ -15,7 +15,7 @@ test.describe('perfil CISP: só consulta', () => {
     }
     // O menu não leva a nada que o CISP não possa usar.
     const menu = page.getByRole('navigation', { name: 'Menu principal' });
-    await expect(menu.getByRole('link', { name: 'Programação' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Serviços' })).toBeVisible();
     for (const item of ['Vistorias', 'Avisos', 'Acessos', 'Administração', 'Anatel']) {
       await expect(menu.getByRole('link', { name: item })).toHaveCount(0);
     }

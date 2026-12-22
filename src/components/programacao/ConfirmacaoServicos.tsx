@@ -10,7 +10,7 @@ import { hojeISO } from '../../lib/empresas';
 import type { ComunicacaoServico } from '../../lib/comunicacoes';
 import {
   DIAS_UTEIS_CONFIRMACAO, aConfirmar, confirmacaoVencida, confirmarAte, confirmarExecucao, validarConfirmacao,
-  type Confirmacao, type ProgramacaoSemanal,
+  type Confirmacao,
 } from '../../lib/programacao';
 
 type Acao = { servico: ComunicacaoServico; execucao: Confirmacao['execucao'] };
@@ -24,13 +24,12 @@ const TITULO: Record<Acao['execucao'], string> = {
  * ou adiado (com nova data, que vira nova comunicação). Prazo: 2 dias úteis depois do fim.
  * A confirmação é definitiva.
  */
-export function ConfirmacaoServicos({ lista, programacoes, onAlterado }: {
+export function ConfirmacaoServicos({ lista, onAlterado }: {
   lista: ComunicacaoServico[];
-  programacoes: ProgramacaoSemanal[];
   onAlterado: () => Promise<void>;
 }) {
   const hoje = hojeISO();
-  const pendentes = aConfirmar(lista, programacoes);
+  const pendentes = aConfirmar(lista);
   const vencidas = pendentes.filter((c) => confirmacaoVencida(c, hoje)).length;
   const [acao, setAcao] = useState<Acao | null>(null);
   const [motivo, setMotivo] = useState('');
@@ -87,7 +86,7 @@ export function ConfirmacaoServicos({ lista, programacoes, onAlterado }: {
                   <div className="min-w-0">
                     <p className="font-medium text-tinta-900">{c.tipo_servico} · {c.local_servico}</p>
                     <p className="text-xs text-tinta-500">
-                      {dataBR(c.inicio_previsto)} a {dataBR(c.fim_previsto)} · {c.programacao_id ? 'programação semanal' : 'fora da programação'}
+                      {dataBR(c.inicio_previsto)} a {dataBR(c.fim_previsto)}{c.ordem_servico ? ` · OS ${c.ordem_servico}` : ''}
                     </p>
                     <p className={`mt-1 inline-flex items-center gap-1 text-xs font-semibold ${vencida ? 'text-baixa' : 'text-tinta-700'}`}>
                       <PublicIcon name="clock" width={13} height={13} />

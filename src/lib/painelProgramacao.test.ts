@@ -1,45 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  diasVencida, ehRascunho, origemServico, pendente, resumoPainel, semanasDoPainel, situacaoEnvio, type LinhaPainel,
+  diasVencida, ehRascunho, origemServico, pendente, semanasDoPainel,
 } from './painelProgramacao';
 import type { ComunicacaoServico } from './comunicacoes';
-
-const PRAZO = '2026-12-18T02:59:59.999Z'; // quinta 17/12, 23h59 em Brasília
-const antes = new Date('2026-12-17T20:00:00Z');
-const depois = new Date('2026-12-18T12:00:00Z');
-
-const linha = (o: Partial<LinhaPainel>): LinhaPainel => ({
-  empresa_id: 'e', razao_social: 'Empresa', codigo_cadex: 'CADEX-1', com_acesso: true, programacao_id: null,
-  enviada_em: null, fora_do_prazo: null, prazo: PRAZO, itens: 0, confirmacoes_vencidas: 0, ...o,
-});
-
-describe('situação do envio da programação', () => {
-  it('enviada no prazo ou fora dele, pelo que o banco gravou', () => {
-    expect(situacaoEnvio(linha({ enviada_em: '2026-12-16T10:00:00Z', fora_do_prazo: false }), depois)).toBe('enviada');
-    expect(situacaoEnvio(linha({ enviada_em: '2026-12-19T10:00:00Z', fora_do_prazo: true }), depois)).toBe('fora_do_prazo');
-  });
-
-  it('antes do prazo aguarda ou está em montagem; depois, não enviada', () => {
-    expect(situacaoEnvio(linha({}), antes)).toBe('aguardando');
-    expect(situacaoEnvio(linha({ programacao_id: 'p' }), antes)).toBe('em_montagem');
-    expect(situacaoEnvio(linha({}), depois)).toBe('nao_enviada');
-    expect(situacaoEnvio(linha({ programacao_id: 'p' }), depois)).toBe('nao_enviada');
-  });
-
-  it('empresa sem acesso ao portal não conta como atrasada', () => {
-    expect(situacaoEnvio(linha({ com_acesso: false }), depois)).toBe('sem_acesso');
-  });
-
-  it('resume as empresas e conta só serviços de programações enviadas', () => {
-    const r = resumoPainel([
-      linha({ enviada_em: '2026-12-16T10:00:00Z', fora_do_prazo: false, itens: 3 }),
-      linha({ enviada_em: '2026-12-19T10:00:00Z', fora_do_prazo: true, itens: 2 }),
-      linha({ programacao_id: 'p', itens: 5 }),
-      linha({ com_acesso: false }),
-    ], depois);
-    expect(r).toEqual({ empresas: 4, comAcesso: 3, noPrazo: 1, foraDoPrazo: 1, naoEnviadas: 1, servicos: 5 });
-  });
-});
 
 describe('semanas do painel', () => {
   it('oferece a próxima, a atual e quatro anteriores, começando na segunda', () => {

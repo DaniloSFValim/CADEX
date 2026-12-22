@@ -2,15 +2,13 @@ import { AvisoFlutuante } from './AvisoFlutuante';
 import { useCallback, useEffect, useState } from 'react';
 import { PublicIcon } from './PublicIcon';
 import { Button, Empty, ErrorNote, Spinner } from './ui';
-import ComunicacaoLote from './ComunicacaoLote';
 import { FormComunicacao } from './FormComunicacao';
 import { dataBR } from './Situacao';
 import {
   PRAZO_EMERGENCIA_HORAS, TIPO_COMUNICACAO_LABEL, listarComunicacoes, type ComunicacaoServico as Comunicacao,
   type TipoComunicacao,
 } from '../lib/comunicacoes';
-import { Dialogo } from './Dialogo';
-import { EXECUCAO_LABEL, TOM_EXECUCAO, listarProgramacoes, rascunho, type ProgramacaoSemanal } from '../lib/programacao';
+import { EXECUCAO_LABEL, TOM_EXECUCAO } from '../lib/programacao';
 
 /** Dados da empresa que a comunicação usa: o número de cadastro e o identificador. */
 type EmpresaComunicacao = { id: string; codigo_cadex: string };
@@ -18,32 +16,25 @@ type EmpresaComunicacao = { id: string; codigo_cadex: string };
 /**
  * Serviços e emergências da empresa (Resolução Conjunta SECONSER/SEOP nº 001/2026, art. 9º):
  * - serviço programado (manutenção rotineira): autodeclaração prévia no CADEX, antes de a equipe
- *   sair (art. 17), um por um ou em lote; não se comunica ao CISP;
+ *   sair (art. 17), até no próprio dia do serviço; não se comunica ao CISP;
  * - emergência: a empresa liga primeiro para o 153 (CISP), ao sair para o atendimento (art. 19), e
  *   registra no CADEX depois, com o protocolo do CISP (art. 20). O registro não substitui a ligação.
- * Os dois exigem o local marcado no mapa e são públicos. Itens de programação semanal ainda não
- * enviada não entram aqui: ainda não foram comunicados.
+ * Os dois exigem o local marcado no mapa e são públicos. Um serviço por registro: não há programação
+ * semanal nem lote no portal (decisão do gestor de 22/12/2026).
  */
-export default function ComunicacaoServico({ empresa, podeEditar, emLote = false, programacaoSemanal = false, versao = 0, onAlterado }: {
+export default function ComunicacaoServico({ empresa, podeEditar, versao = 0, onAlterado }: {
   empresa: EmpresaComunicacao; podeEditar: boolean;
-  /** Cadastro em lote: só no portal da própria empresa (login de empresa). */
-  emLote?: boolean;
-  /** Empresa de telecom: os serviços da semana vão pela programação semanal. */
-  programacaoSemanal?: boolean;
-  /** Muda quando outra seção altera as comunicações (programação, confirmação). */
+  /** Muda quando outra seção altera as comunicações (a confirmação de execução). */
   versao?: number;
   onAlterado?: () => void;
 }) {
   const [lista, setLista] = useState<Comunicacao[] | null>(null);
-  const [programacoes, setProgramacoes] = useState<ProgramacaoSemanal[]>([]);
   const [erro, setErro] = useState<unknown>(null);
-  const [aberto, setAberto] = useState<TipoComunicacao | 'lote' | null>(null);
+  const [aberto, setAberto] = useState<TipoComunicacao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   const carregar = useCallback(
-    () => Promise.all([listarComunicacoes(empresa.id), listarProgramacoes(empresa.id)])
-      .then(([c, p]) => { setLista(c); setProgramacoes(p); })
-      .catch(setErro),
+    () => listarComunicacoes(empresa.id).then(setLista).catch(setErro),
     [empresa.id],
   );
   useEffect(() => { void carregar(); }, [carregar, versao]);
@@ -54,8 +45,6 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
     await carregar();
     onAlterado?.();
   };
-
-  const comunicadas = lista?.filter((c) => !rascunho(c, programacoes)) ?? null;
 
   return (
     <section aria-label="Serviços e emergências" className="rounded-lg border border-tinta-200 bg-white p-5 shadow-sm">
@@ -72,14 +61,8 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
           <p className="mt-1 text-sm text-tinta-800">
             Manutenção rotineira não tem licença: a empresa declara no CADEX o local e o período do serviço{' '}
             <strong className="text-tinta-900">antes</strong> de a equipe sair (Resolução Conjunta nº 001/2026, art. 17), até no próprio dia
-            do serviço. Pode registrar um serviço por vez ou vários locais de uma vez. <strong className="text-tinta-900">Não se comunica ao CISP.</strong>
+            do serviço. <strong className="text-tinta-900">Não se comunica ao CISP.</strong>
           </p>
-          {programacaoSemanal && (
-            <p className="mt-1 text-sm text-tinta-800">
-              Os serviços já previstos para a semana vão na <strong className="text-tinta-900">programação semanal</strong>. O que surgir
-              depois do envio (um cliente novo, por exemplo) é registrado aqui, até o dia do serviço: fica marcado como fora da programação.
-            </p>
-          )}
         </div>
         <div className="rounded-lg border border-baixa/30 bg-baixa/5 px-4 py-3">
           <p className="font-display text-base font-bold text-tinta-900">Emergência: primeiro o CISP (153), depois o CADEX</p>
@@ -104,9 +87,9 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
 
       <h3 className="mb-2 font-display text-base font-bold text-tinta-900">Registros da empresa</h3>
       {erro ? <ErrorNote error={erro} /> : null}
-      {!comunicadas && !erro ? <Spinner /> : comunicadas && comunicadas.length === 0 ? <Empty>Nenhum serviço ou emergência registrado.</Empty> : (
+      {!lista && !erro ? <Spinner /> : lista && lista.length === 0 ? <Empty>Nenhum serviço ou emergência registrado.</Empty> : (
         <ul className="divide-y divide-tinta-100 text-sm">
-          {comunicadas?.map((c) => (
+          {lista?.map((c) => (
             <li key={c.id} className="py-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-tinta-900">
                 <span className={c.tipo === 'emergencia' ? 'text-baixa' : 'text-atencao'}>{TIPO_COMUNICACAO_LABEL[c.tipo]}</span>
@@ -114,9 +97,7 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
                 {c.tipo === 'programado' && (
                   <>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${TOM_EXECUCAO[c.execucao]}`}>{EXECUCAO_LABEL[c.execucao]}</span>
-                    <span className="text-xs font-normal text-tinta-500">
-                      {c.programacao_id ? 'Programação semanal' : c.remarcada_de ? 'Nova data de serviço adiado' : 'Fora da programação'}
-                    </span>
+                    {c.remarcada_de && <span className="text-xs font-normal text-tinta-500">Nova data de serviço adiado</span>}
                   </>
                 )}
               </div>
@@ -138,22 +119,11 @@ export default function ComunicacaoServico({ empresa, podeEditar, emLote = false
       {podeEditar && (
         <div className="mt-4 flex flex-wrap gap-2">
           <Button onClick={() => { setAberto('programado'); setAviso(null); }}>Registrar serviço programado</Button>
-          {emLote && (
-            <Button variant="secondary" onClick={() => { setAberto('lote'); setAviso(null); }}>Vários serviços de uma vez</Button>
-          )}
           <Button variant="secondary" onClick={() => { setAberto('emergencia'); setAviso(null); }}>Registrar emergência</Button>
         </div>
       )}
 
-      {podeEditar && emLote && aberto === 'lote' && (
-        <Dialogo aberto onFechar={() => setAberto(null)} titulo="Vários serviços programados de uma vez"
-                 descricao={`Número de cadastro ${empresa.codigo_cadex}`}>
-          <ComunicacaoLote empresaId={empresa.id}
-            onRegistrado={(n) => registrado(`${n} ${n === 1 ? 'serviço programado registrado' : 'serviços programados registrados'} de uma vez.`)} />
-        </Dialogo>
-      )}
-
-      {podeEditar && (aberto === 'programado' || aberto === 'emergencia') && (
+      {podeEditar && aberto && (
         <FormComunicacao empresa={empresa} tipo={aberto} onRegistrado={registrado} onFechar={() => setAberto(null)} />
       )}
     </section>

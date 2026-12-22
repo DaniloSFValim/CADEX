@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { hojeISO, somaDias } from './empresas';
+import { hojeISO } from './empresas';
 import type { Execucao } from './programacao';
 import { MAX_PONTOS_CAMINHO, type PontoMapa } from './caminho';
 
@@ -73,7 +73,7 @@ export interface ComunicacaoServico {
   trajeto?: PontoMapa[] | null;
   /** Número da ordem de serviço interna da empresa (art. 25), a que a equipe leva em campo. */
   ordem_servico?: string | null;
-  /** Programação semanal de que o serviço faz parte; nulo = comunicação fora da programação. */
+  /** Programação semanal de que o serviço fez parte (histórico até 22/12/2026); nulo nos registros avulsos. */
   programacao_id: string | null;
   /** Confirmação de execução: emergência já nasce executada. */
   execucao: Execucao;
@@ -106,8 +106,6 @@ export interface NovaComunicacao {
   trajeto?: PontoMapa[] | null;
   /** Ordem de serviço interna da empresa (art. 25): obrigatória em todo registro novo. */
   ordem_servico: string;
-  /** Item de programação semanal ainda não enviada. */
-  programacao_id?: string | null;
 }
 
 const PADRAO_PLACA = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/;
@@ -120,11 +118,8 @@ export function normalizarPlacas(texto: string): string[] {
     .filter((p) => p.length > 0);
 }
 
-/**
- * Mensagem do primeiro problema encontrado, ou null se a comunicação pode ser enviada.
- * `semana` (segunda-feira): item de programação semanal, que precisa começar naquela semana.
- */
-export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora = new Date(), semana?: string): string | null {
+/** Mensagem do primeiro problema encontrado, ou null se a comunicação pode ser enviada. */
+export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora = new Date()): string | null {
   if (!c.tipo_servico.trim()) return 'Informe o tipo de serviço.';
   if (!c.ordem_servico.trim()) return 'Informe o número da ordem de serviço interna, a que a equipe leva em campo.';
   if (!c.responsavel.trim()) return 'Informe o responsável pelo serviço.';
@@ -156,9 +151,6 @@ export function validarComunicacao(c: NovaComunicacao, hoje = hojeISO(), agora =
   if (!c.inicio_previsto) return 'Informe a data de início prevista.';
   if (c.inicio_previsto < hoje) return 'Serviço programado precisa ser registrado até o dia do serviço, antes de a equipe sair. A data de início já passou.';
   if (!c.fim_previsto || c.fim_previsto < c.inicio_previsto) return 'A data de fim não pode ser anterior ao início.';
-  if (semana && (c.inicio_previsto < semana || c.inicio_previsto > somaDias(semana, 6))) {
-    return 'O início do serviço precisa estar na semana da programação.';
-  }
   return null;
 }
 
@@ -191,20 +183,10 @@ export function linhaComunicacao(c: NovaComunicacao) {
     fim_lng: c.fim_lng ?? null,
     ...(c.trajeto && c.trajeto.length >= 2 ? { trajeto: c.trajeto } : {}),
     ordem_servico: c.ordem_servico.trim(),
-    ...(c.programacao_id ? { programacao_id: c.programacao_id } : {}),
   };
 }
 
 export async function criarComunicacao(c: NovaComunicacao): Promise<void> {
   const { error } = await supabase.from('comunicacoes_servico').insert(linhaComunicacao(c));
-  if (error) throw error;
-}
-
-/**
- * Grava várias comunicações em um único pedido: ou entram todas, ou nenhuma (o banco
- * valida cada linha pelo mesmo gatilho da gravação individual).
- */
-export async function criarComunicacoesEmLote(lista: NovaComunicacao[]): Promise<void> {
-  const { error } = await supabase.from('comunicacoes_servico').insert(lista.map(linhaComunicacao));
   if (error) throw error;
 }
