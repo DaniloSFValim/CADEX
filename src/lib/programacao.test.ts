@@ -97,6 +97,7 @@ describe('item de programação: início dentro da semana', () => {
   const base: NovaComunicacao = {
     empresa_id: 'e', tipo: 'programado', tipo_servico: 'Cabo', responsavel: 'F', placas: ['ABC1234'], local_servico: 'Rua A',
     descricao: 'd', inicio_previsto: '2026-12-28', fim_previsto: '2026-12-28', inicio_lat: -22.9, inicio_lng: -43.1,
+    ordem_servico: 'OS 1',
   };
   it('recusa início fora da semana e aceita dentro', () => {
     const agora = new Date('2026-12-16T12:00:00Z');

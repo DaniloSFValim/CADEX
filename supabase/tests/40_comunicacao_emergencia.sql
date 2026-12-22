@@ -36,35 +36,35 @@ begin
 
   -- 1. Emergência válida, registrada 2 h depois do fato.
   insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng, fim_lat, fim_lng)
+    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng, fim_lat, fim_lng, ordem_servico)
   values (emp, 'emergencia', 'Rompimento de cabo', 'Plantão', array['ABC1234'], 'Rua A, 10', 'Reparo emergencial',
-    current_date, current_date, now() - interval '2 hours', 'PROTO-1', -22.900000, -43.120000, -22.901000, -43.121000);
+    current_date, current_date, now() - interval '2 hours', 'PROTO-1', -22.900000, -43.120000, -22.901000, -43.121000, 'OS-TESTE');
   select count(*) into n from comunicacoes_servico where empresa_id = emp and tipo = 'emergencia' and inicio_previsto = ((now() - interval '2 hours') at time zone 'America/Sao_Paulo')::date;
   perform pg_temp.assert(n = 1, 'emergência não ganhou a data do fato');
 
   -- 2. Emergência com mais de 72 h é recusada.
   perform pg_temp.recusa(format($f$insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng, ordem_servico)
     values (%L, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua B', 'Reparo', current_date, current_date,
-    now() - interval '73 hours', -22.9, -43.1)$f$, emp), '72 horas', 'emergência antiga foi aceita');
+    now() - interval '73 hours', -22.9, -43.1, 'OS-TESTE')$f$, emp), '72 horas', 'emergência antiga foi aceita');
 
   -- 3. Fato no futuro é recusado.
   perform pg_temp.recusa(format($f$insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng, ordem_servico)
     values (%L, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua C', 'Reparo', current_date, current_date,
-    now() + interval '1 hour', -22.9, -43.1)$f$, emp), 'futuro', 'fato futuro foi aceito');
+    now() + interval '1 hour', -22.9, -43.1, 'OS-TESTE')$f$, emp), 'futuro', 'fato futuro foi aceito');
 
   -- 4. Programado sem local no mapa é recusado.
   perform pg_temp.recusa(format($f$insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto)
-    values (%L, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua D', 'Manutenção', current_date + 3, current_date + 3)$f$, emp),
+    inicio_previsto, fim_previsto, ordem_servico)
+    values (%L, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua D', 'Manutenção', current_date + 3, current_date + 3, 'OS-TESTE')$f$, emp),
     'mapa', 'programado sem local foi aceito');
 
   -- 5. Programado registrado depois do dia de início é recusado (o próprio dia é aceito: teste 85).
   perform pg_temp.recusa(format($f$insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng, ordem_servico)
     values (%L, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua E', 'Manutenção', hoje_niteroi() - 1, hoje_niteroi(),
-    now(), -22.9, -43.1)$f$, emp), 'já passou', 'programado registrado depois do início foi aceito');
+    now(), -22.9, -43.1, 'OS-TESTE')$f$, emp), 'já passou', 'programado registrado depois do início foi aceito');
 
   -- 6. Tipo e data do fato não mudam depois do registro.
   perform pg_temp.recusa(format($f$update comunicacoes_servico set tipo = 'programado' where empresa_id = %L and tipo = 'emergencia'$f$, emp),

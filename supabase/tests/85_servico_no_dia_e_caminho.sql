@@ -61,18 +61,18 @@ begin
 
   -- 1. Serviço para hoje e para amanhã: aceitos (antes eram recusados pelas 24 horas).
   insert into comunicacoes_servico (empresa_id, tipo_servico, responsavel, placas, local_servico, descricao,
-                                    inicio_previsto, fim_previsto, inicio_lat, inicio_lng)
-  values (emp, 'Lançamento de rede', 'Fulano', array['ABC1D23'], 'Rua A, 30', 'Cliente novo', hoje, hoje, -22.9, -43.1)
+                                    inicio_previsto, fim_previsto, inicio_lat, inicio_lng, ordem_servico)
+  values (emp, 'Lançamento de rede', 'Fulano', array['ABC1D23'], 'Rua A, 30', 'Cliente novo', hoje, hoje, -22.9, -43.1, 'OS-TESTE')
   returning id into do_dia;
   insert into comunicacoes_servico (empresa_id, tipo_servico, responsavel, placas, local_servico, descricao,
-                                    inicio_previsto, fim_previsto, inicio_lat, inicio_lng)
-  values (emp, 'Lançamento de rede', 'Fulano', array['ABC1D23'], 'Rua B, 40', 'Cliente novo', hoje + 1, hoje + 1, -22.9, -43.1)
+                                    inicio_previsto, fim_previsto, inicio_lat, inicio_lng, ordem_servico)
+  values (emp, 'Lançamento de rede', 'Fulano', array['ABC1D23'], 'Rua B, 40', 'Cliente novo', hoje + 1, hoje + 1, -22.9, -43.1, 'OS-TESTE')
   returning id into amanha;
 
   -- 2. Início em dia que já passou: recusado.
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, tipo_servico, responsavel, placas, local_servico,
-      descricao, inicio_previsto, fim_previsto, inicio_lat, inicio_lng)
-    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua C', 'Atrasado', %L, %L, -22.9, -43.1)$q$, emp, hoje - 1, hoje),
+      descricao, inicio_previsto, fim_previsto, inicio_lat, inicio_lng, ordem_servico)
+    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua C', 'Atrasado', %L, %L, -22.9, -43.1, 'OS-TESTE')$q$, emp, hoje - 1, hoje),
     'até o dia do serviço');
 
   -- 3. Caminho: arredonda a 6 casas e grava as pontas em início e fim.
@@ -85,16 +85,16 @@ begin
 
   -- 4. Caminho fora de Niterói, com um ponto só ou mal formado: recusado.
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, tipo_servico, responsavel, placas, local_servico,
-      descricao, inicio_previsto, fim_previsto, trajeto)
-    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua D', 'Fora', %L, %L, '[[-43.07, -22.93], [-43.5, -22.93]]')$q$, emp, hoje + 2, hoje + 2),
+      descricao, inicio_previsto, fim_previsto, trajeto, ordem_servico)
+    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua D', 'Fora', %L, %L, '[[-43.07, -22.93], [-43.5, -22.93]]', 'OS-TESTE')$q$, emp, hoje + 2, hoje + 2),
     'precisa ficar em Niterói');
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, tipo_servico, responsavel, placas, local_servico,
-      descricao, inicio_previsto, fim_previsto, trajeto)
-    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua D', 'Um ponto', %L, %L, '[[-43.07, -22.93]]')$q$, emp, hoje + 2, hoje + 2),
+      descricao, inicio_previsto, fim_previsto, trajeto, ordem_servico)
+    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua D', 'Um ponto', %L, %L, '[[-43.07, -22.93]]', 'OS-TESTE')$q$, emp, hoje + 2, hoje + 2),
     'de 2 a 100 pontos');
   perform pg_temp.recusa(format($q$insert into comunicacoes_servico (empresa_id, tipo_servico, responsavel, placas, local_servico,
-      descricao, inicio_previsto, fim_previsto, trajeto)
-    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua D', 'Texto', %L, %L, '[["a", "b"], [-43.07, -22.93]]')$q$, emp, hoje + 2, hoje + 2),
+      descricao, inicio_previsto, fim_previsto, trajeto, ordem_servico)
+    values (%L, 'Rede', 'Fulano', array['ABC1D23'], 'Rua D', 'Texto', %L, %L, '[["a", "b"], [-43.07, -22.93]]', 'OS-TESTE')$q$, emp, hoje + 2, hoje + 2),
     '[longitude, latitude]');
 
   -- 5. Adiamento copia o caminho; a nova data pode ser hoje.

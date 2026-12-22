@@ -5,11 +5,11 @@ import { normalizarPlacas } from '../lib/comunicacoes';
 import { criarComunicacoesEmLote } from '../lib/comunicacoes';
 import { interpretarLote, montarLote, type ErroLote } from '../lib/comunicacoesLote';
 
-const EXEMPLO = '-22.900000; -43.120000; Manutenção de rede\n-22.905000; -43.125000; Troca de poste';
+const EXEMPLO = '-22.900000; -43.120000; Emenda de fios ou cabos; OS 2026/101\n-22.905000; -43.125000; Ajuste ou substituição de componentes; OS 2026/102';
 
 /**
  * Vários serviços programados de uma vez: os dados comuns valem para todos os locais, e cada linha
- * traz um ponto (latitude; longitude) e o tipo de serviço. Tudo é validado antes; a gravação é tudo
+ * traz um ponto (latitude; longitude), o tipo de serviço e o número da ordem de serviço interna. Tudo é validado antes; a gravação é tudo
  * ou nada. Só serviço programado: a emergência é registrada uma a uma, com o protocolo do CISP.
  * Com `programacao`, os serviços entram na programação semanal, na semana.
  */
@@ -51,7 +51,7 @@ export default function ComunicacaoLote({ empresaId, onRegistrado, programacao }
     setProblema(null);
     const lidas = interpretarLote(linhas);
     if (lidas.linhas.length === 0 && lidas.erros.length === 0) {
-      setErros([]); setProntas(0); setProblema(new Error('Cole ao menos uma linha: latitude; longitude; tipo de serviço.'));
+      setErros([]); setProntas(0); setProblema(new Error('Cole ao menos uma linha: latitude; longitude; tipo de serviço; nº da OS.'));
       return null;
     }
     const b = base();
@@ -81,8 +81,9 @@ export default function ComunicacaoLote({ empresaId, onRegistrado, programacao }
   return (
     <section aria-label={programacao ? 'Vários serviços na programação' : 'Vários serviços programados'}>
       <p className="mb-4 text-sm text-tinta-600">
-        Os dados comuns valem para todos os locais. Cada linha tem um ponto e o tipo de serviço:
-        <span className="tabular"> latitude; longitude; tipo de serviço</span>.
+        Os dados comuns valem para todos os locais. Cada linha tem um ponto, o tipo de serviço e o número da ordem
+        de serviço interna (obrigatório):
+        <span className="tabular"> latitude; longitude; tipo de serviço; nº da OS</span>.
         {!programacao && ' Só serviço programado: emergência é registrada uma a uma, com o protocolo do CISP.'}
       </p>
 

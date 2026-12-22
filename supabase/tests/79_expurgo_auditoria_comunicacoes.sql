@@ -49,9 +49,9 @@ begin
   alter table empresas enable trigger user;
 
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng, ordem_servico)
   select x, emp, 'programado', 'Manutenção', 'Fulano de Tal', array['ABC1234'], 'Rua X', 'Manutenção',
-         hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1
+         hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1, 'OS-TESTE'
     from unnest(array[vencida, guardada, apagada_v, apagada_r, encurtada, alongada]) x;
   update comunicacoes_servico set inicio_previsto = velho_fim, fim_previsto = velho_fim
    where id in (vencida, apagada_v);

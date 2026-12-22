@@ -4,7 +4,7 @@ import { normalizarPlacas, validarComunicacao, type NovaComunicacao } from './co
 const base: NovaComunicacao = {
   empresa_id: 'e1', tipo: 'programado', tipo_servico: 'Manutenção de rede', responsavel: 'Fulano', placas: ['ABC1234'],
   local_servico: 'Rua A', descricao: 'Manutenção', inicio_previsto: '2026-12-10', fim_previsto: '2026-12-12',
-  inicio_lat: -22.9, inicio_lng: -43.1,
+  inicio_lat: -22.9, inicio_lng: -43.1, ordem_servico: 'OS 2026/1',
 };
 const HOJE = '2026-12-01';
 const AGORA = new Date('2026-12-01T12:00:00Z');
@@ -52,6 +52,13 @@ describe('validarComunicacao: serviço programado', () => {
   });
   it('exige o tipo de serviço', () => {
     expect(validarComunicacao({ ...base, tipo_servico: ' ' }, HOJE, AGORA)).toMatch(/tipo de serviço/);
+  });
+  it('exige o número da ordem de serviço interna (art. 25), também na emergência', () => {
+    expect(validarComunicacao({ ...base, ordem_servico: '  ' }, HOJE, AGORA)).toMatch(/ordem de serviço interna/);
+    expect(validarComunicacao({ ...emergencia('2026-12-01T10:00:00Z'), ordem_servico: '' }, HOJE, AGORA)).toMatch(/ordem de serviço interna/);
+  });
+  it('limita a ordem de serviço a 60 caracteres', () => {
+    expect(validarComunicacao({ ...base, ordem_servico: 'x'.repeat(61) }, HOJE, AGORA)).toMatch(/60 caracteres/);
   });
 });
 

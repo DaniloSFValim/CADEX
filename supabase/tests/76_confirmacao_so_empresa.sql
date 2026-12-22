@@ -59,14 +59,14 @@ declare
 begin
   -- Dois serviços avulsos já terminados, registrados como dono (sem usuário).
   insert into comunicacoes_servico (empresa_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, comunicado_em)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, comunicado_em, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a076', 'Fulano', array['ABC1234'], 'Rua 1', 'Serviço', 'Cabeamento',
-          -22.9, -43.1, current_date + 5, current_date + 5, now() - interval '20 days')
+          -22.9, -43.1, current_date + 5, current_date + 5, now() - interval '20 days', 'OS-TESTE')
   returning id into c1;
   insert into comunicacoes_servico (empresa_id, responsavel, placas, local_servico, descricao, tipo_servico,
-                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, comunicado_em)
+                                    inicio_lat, inicio_lng, inicio_previsto, fim_previsto, comunicado_em, ordem_servico)
   values ('00000000-0000-4000-8000-00000000a076', 'Fulano', array['ABC1234'], 'Rua 2', 'Serviço', 'Cabeamento',
-          -22.9, -43.1, current_date + 5, current_date + 5, now() - interval '20 days')
+          -22.9, -43.1, current_date + 5, current_date + 5, now() - interval '20 days', 'OS-TESTE')
   returning id into c2;
   update comunicacoes_servico set inicio_previsto = hoje_niteroi() - 10, fim_previsto = hoje_niteroi() - 9 where id in (c1, c2);
 

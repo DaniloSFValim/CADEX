@@ -37,23 +37,23 @@ begin
 
   -- 1. Emergência sem protocolo é recusada, com a mensagem da tela.
   perform pg_temp.recusa(format($f$insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas,
-      local_servico, descricao, inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng)
+      local_servico, descricao, inicio_previsto, fim_previsto, ocorrido_em, inicio_lat, inicio_lng, ordem_servico)
     values (%L, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua A', 'Reparo', current_date, current_date,
-      now() - interval '1 hour', -22.9, -43.1)$f$, emp),
+      now() - interval '1 hour', -22.9, -43.1, 'OS-TESTE')$f$, emp),
     'Informe o protocolo do CISP', 'emergência sem protocolo foi aceita');
 
   -- 2. Protocolo em branco vale como ausente.
   perform pg_temp.recusa(format($f$insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas,
-      local_servico, descricao, inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng)
+      local_servico, descricao, inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng, ordem_servico)
     values (%L, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua A', 'Reparo', current_date, current_date,
-      now() - interval '1 hour', '   ', -22.9, -43.1)$f$, emp),
+      now() - interval '1 hour', '   ', -22.9, -43.1, 'OS-TESTE')$f$, emp),
     'Informe o protocolo do CISP', 'emergência com protocolo em branco foi aceita');
 
   -- 3. Com protocolo, grava (aparado).
   insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng, ordem_servico)
   values (emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua B', 'Reparo', current_date, current_date,
-    now() - interval '1 hour', '  153-2026-0001 ', -22.9, -43.1)
+    now() - interval '1 hour', '  153-2026-0001 ', -22.9, -43.1, 'OS-TESTE')
   returning id into emerg;
   perform pg_temp.assert((select protocolo_cisp from comunicacoes_servico where id = emerg) = '153-2026-0001',
     'protocolo não foi gravado aparado');
@@ -66,9 +66,9 @@ begin
 
   -- 5. Serviço programado segue sem protocolo (não se comunica ao CISP).
   insert into comunicacoes_servico (empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, inicio_lat, inicio_lng, ordem_servico)
   values (emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua C', 'Manutenção', current_date + 3, current_date + 3,
-    -22.9, -43.1)
+    -22.9, -43.1, 'OS-TESTE')
   returning id into prog;
   perform pg_temp.assert((select protocolo_cisp from comunicacoes_servico where id = prog) is null,
     'serviço programado ganhou protocolo');

@@ -28,24 +28,24 @@ begin
 
   -- Programado de hoje (no dia) e de daqui a 5 dias (dentro da janela).
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng, ordem_servico)
   values ('00000000-0000-4000-8000-000000004301', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua A', 'Manutenção',
-    hoje, hoje, now() - interval '3 days', -22.9, -43.1),
+    hoje, hoje, now() - interval '3 days', -22.9, -43.1, 'OS-TESTE'),
     ('00000000-0000-4000-8000-000000004302', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua B', 'Manutenção',
-    hoje + 5, hoje + 5, now() - interval '3 days', -22.9, -43.1),
+    hoje + 5, hoje + 5, now() - interval '3 days', -22.9, -43.1, 'OS-TESTE'),
     ('00000000-0000-4000-8000-000000004303', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua C', 'Manutenção',
-    hoje + 20, hoje + 20, now() - interval '3 days', -22.9, -43.1);
+    hoje + 20, hoje + 20, now() - interval '3 days', -22.9, -43.1, 'OS-TESTE');
 
   -- Emergência de agora, depois ajustada para 10 e 20 dias atrás (o gatilho
   -- só valida o fato na gravação; o ajuste de data não altera o tipo).
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, ocorrido_em, protocolo_cisp, inicio_lat, inicio_lng, ordem_servico)
   values ('00000000-0000-4000-8000-000000004311', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua D', 'Reparo',
-    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1),
+    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1, 'OS-TESTE'),
     ('00000000-0000-4000-8000-000000004312', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua E', 'Reparo',
-    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1),
+    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1, 'OS-TESTE'),
     ('00000000-0000-4000-8000-000000004313', emp, 'emergencia', 'Rompimento', 'Plantão', array['ABC1234'], 'Rua F', 'Reparo',
-    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1);
+    hoje, hoje, now() - interval '1 hour', 'PROTO-43', -22.9, -43.1, 'OS-TESTE');
   -- No mapa, a emergência conta 24 horas do registro (não do fato): 4312 tem o
   -- fato de 2 dias atrás, mas acabou de ser registrada; 4313 foi registrada há 25 horas.
   update comunicacoes_servico set inicio_previsto = hoje - 2, fim_previsto = hoje - 2
@@ -55,11 +55,11 @@ begin
 
   -- Programado que terminou ontem (ainda no mapa) e anteontem (já saiu).
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng, ordem_servico)
   values ('00000000-0000-4000-8000-000000004304', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua G', 'Manutenção',
-    hoje - 3, hoje - 1, now() - interval '5 days', -22.9, -43.1),
+    hoje - 3, hoje - 1, now() - interval '5 days', -22.9, -43.1, 'OS-TESTE'),
     ('00000000-0000-4000-8000-000000004305', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua H', 'Manutenção',
-    hoje - 3, hoje - 2, now() - interval '5 days', -22.9, -43.1);
+    hoje - 3, hoje - 2, now() - interval '5 days', -22.9, -43.1, 'OS-TESTE');
 
   -- Janela pública.
   select count(*) into n from comunicacoes_publicas
@@ -80,11 +80,11 @@ begin
   -- Retenção: venceu há 5 anos e 10 dias (sai); venceu há 30 dias e há
   -- 5 anos menos 1 dia (ficam).
   insert into comunicacoes_servico (id, empresa_id, tipo, tipo_servico, responsavel, placas, local_servico, descricao,
-    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng)
+    inicio_previsto, fim_previsto, comunicado_em, inicio_lat, inicio_lng, ordem_servico)
   values ('00000000-0000-4000-8000-000000004321', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua G', 'Manutenção',
-    hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1),
+    hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1, 'OS-TESTE'),
     ('00000000-0000-4000-8000-000000004322', emp, 'programado', 'Manutenção', 'Fulano', array['ABC1234'], 'Rua H', 'Manutenção',
-    hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1);
+    hoje + 1, hoje + 1, now() - interval '1 day', -22.9, -43.1, 'OS-TESTE');
   update comunicacoes_servico set inicio_previsto = (hoje - interval '5 years')::date - 10,
                                   fim_previsto = (hoje - interval '5 years')::date - 10
    where id = '00000000-0000-4000-8000-000000004321';
